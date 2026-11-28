@@ -1,0 +1,10 @@
+# 12. Testimi dhe Cilësia
+
+Data: 2026-11-22 | Versioni: `v2.9.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
+
+## Gjendja e Ekzekutimit dhe Mjedisit
+- **Menaxheri i Paketave & Varësitë:** `package.json` deklaron në mënyrë eksplicite `jspdf` (`^4.2.1`), `jspdf-autotable`, `qrcode` (+ `@types/qrcode`), `three`, `react` 19 dhe `lucide-react` (`html2pdf.js` është hequr plotësisht). Lockfile-i i repos është `bun.lock` (me përputhshmëri me `npm install`).
+- **TypeScript (`tsc --noEmit`) & Lint:** Verifikimi i tipeve dhe `lint_applet` kalojnë pastër pa gabime.
+- **Ndarja e Chunks në Vite (`vite.config.ts`):** Bundle-i ndahet në `vendor-three`, `vendor-pdf` (`jspdf`, `jspdf-autotable`, `qrcode`), `vendor-icons` dhe `vendor-react`, duke zgjidhur kufizimin e chunk-ut monolit 2.76 MB (`BUG-007`).
+- **Paralajmërimi WebGL në Teste (`BUG-014`):** `THREE.WebGLRenderer: Error creating WebGL context` shfaqet në stderr gjatë ekzekutimit headless në JSDOM (sepse JSDOM nuk ofron WebGL kontekst të plotë), por izolohet me siguri nga `useWebglGuard` / `ErrorBoundary` dhe nuk pengon kalimin e testeve.
+- **Rezultatet e Verifikimit:** **200/200 teste në 13 skedarë** kaluan 100% me Vitest (`app.test.tsx`: 40, `specV2.test.tsx`: 22, `parity.test.tsx`: 20, `linkageDoor.test.tsx`: 18, `nesting.test.tsx`: 16, `labelsAndPdf.test.tsx`: 12, `stability.test.tsx`: 12, `wardrobe.test.tsx`: 12, `tvFurniture.test.tsx`: 12, `hallway.test.tsx`: 10, `autoFill.test.tsx`: 10, `projectDocument.test.tsx`: 10, `cad2dStandard.test.tsx`: 6), duke mbuluar paritetin 2D/3D/BOM për të **18 tipet `BaseModuleType` × 5 lloje dorezash**, Standardin Unik CAD 2D, motorin e nesting-ut 2D (`sheetNestingEngine`, `cutListAdapter`, `NestingViewer` & `nestingVectorPdf`), etiketat vektoriale QR (`panelLabelPdf.ts`), eksportet e unifikuara vektoriale BOM PDF (`bomVectorPdf.ts`), motorin `CabinetRun Stretch` / `Auto-Fill` (`kitchenAutoFill.ts`, 1-step Undo), modulin e 5-të `Mobilje TV` (`tvFurniture.test.tsx`), dhe Skenën e Unifikuar `ProjectDocument` (`1:N`) mbi IndexedDB + `BUILD_PROJECT` (`projectDocument.test.tsx`).

@@ -1,0 +1,96 @@
+{
+  "schema": "3dpanel.rules.v2",
+  "catalogVersion": "2026.11.1",
+  "units": "cm",
+  "bomUnits": "mm",
+  "carcassThicknessCm": 1.8,
+  "backThicknessCm": 0.3,
+  "doorThicknessCm": 1.8,
+  "doorGapCm": 0.2,
+  "baseDepthCm": 56,
+  "wallDepthCm": 35,
+  "tallDepthOptionsCm": [56, 58],
+  "defaultTallDepthCm": 58,
+  "tallOverallHeightCm": 217.8,
+  "tallCarcassHeightCm": 207.8,
+  "baseHeightCm": 82,
+  "wallClearanceCm": 60,
+  "ceiling": {
+    "defaultHeightCm": 260,
+    "minHeightCm": 220,
+    "maxHeightCm": 360,
+    "topBoxGapCm": 0.3,
+    "minTopBoxHeightCm": 20
+  },
+  "plinth": {
+    "defaultHeightCm": 10,
+    "minHeightCm": 0,
+    "maxHeightCm": 30,
+    "setbackCm": 5,
+    "variants": ["recessed", "flush", "black", "inset_grille"]
+  },
+  "worktop": {
+    "frontOverhangCm": 2,
+    "canonicalDepthCm": 59.8,
+    "deepNicheDepthCm": 75,
+    "thicknessesCm": [1.2, 2, 3.8, 6, 12],
+    "defaultThicknessCm": 3.8,
+    "maxSlabLengthCm": 360,
+    "seatingOverhangMinCm": 25,
+    "seatingOverhangMaxCm": 35,
+    "cutoutCornerRadiusMm": 8
+  },
+  "nicheBacksplash": {
+    "depthCm": 15,
+    "outletBandHeightCm": 18
+  },
+  "fluted": {
+    "thicknessMm": 22,
+    "pitchMm": 20,
+    "maxDepthMm": 8,
+    "hingeSafeMarginMm": 45
+  },
+  "curved": {
+    "defaultMethod": "kerf_mdf_18",
+    "minRadiusCm": 15,
+    "maxRadiusCm": 50
+  },
+  "backsplash": {
+    "defaultHeightCm": 60,
+    "minThicknessCm": 1.2,
+    "maxThicknessCm": 2.0,
+    "defaultThicknessCm": 1.6
+  },
+  "island": {
+    "minLengthCm": 120,
+    "maxLengthCm": 360,
+    "minDepthCm": 60,
+    "maxDepthCm": 120,
+    "defaultDepthCm": 100,
+    "walkwayWarningCm": 90,
+    "walkwayErrorCm": 75
+  },
+  "cornice": {
+    "minHeightCm": 8,
+    "maxHeightCm": 12,
+    "defaultHeightCm": 10
+  },
+  "edgeBandingMm": {
+    "visible": 2,
+    "internal": 0.4,
+    "none": 0
+  },
+  "nesting": {
+    "defaultSheetLengthMm": 2800,
+    "defaultSheetWidthMm": 2070,
+    "defaultTrimMarginMm": 10,
+    "defaultSawKerfMm": 4,
+    "defaultPresets": ["2800x2070", "2440x1220"]
+  },
+  "limits": {
+    "maxModules": 60,
+    "maxIslands": 8,
+    "maxPayloadBytes": 1048576,
+    "bridgeTimeoutMs": 30000
+  }
+}

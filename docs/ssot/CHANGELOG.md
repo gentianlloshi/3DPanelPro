@@ -1,0 +1,131 @@
+# Regjistri i Ndryshimeve (CHANGELOG.md)
+
+Data: 2026-11-22
+Versioni: `v2.9.0`
+Shtrihet në skedarët burim: `src/`, `tests/`, `app/applet/docs/ssot/`
+
+## [2.9.0] - 2026-11-22
+### Shtuar (Faza 4: Skena e Unifikuar `ProjectDocument` `1:N` mbi IndexedDB & `BUILD_PROJECT`)
+- Krijuar kontrata **`src/types/projectDocument.ts`** (`PROJECT_DOCUMENT_SCHEMA = '3dpanel.project.v3'`, `BUILD_PROJECT_SCHEMA = '3dpanel.project.build.v1'`, `ProjectScenePlacement`, `MaxCoordinatesMm`, `PlacedModule<T>`, `ProjectDocument 1:N`, `BuildProjectPayload`).
+- Krijuar adapteri **`src/services/projectBuildRequest.ts`**: konvertimi `cmToMm`, transformimi strikt *right-handed* $(\text{Max.X}, \text{Max.Y}, \text{Max.Z}) = (\text{xMm}, -\text{zMm}, \text{yMm})$ ($\det = +1$), validimi & ndërtimi i të 5 vertikaleve (`buildProjectPayload`), dhe `collectProjectCuttableParts` për Nesting/QR të kombinuar.
+- Krijuar ruajtja **`src/services/projectDocumentStorage.ts`** mbi **IndexedDB (`3dpanel_projects_db`, store `projects`)** me fallback të sigurt në `localStorage` (`5 MB`), migrimi `importActiveWorkspacesToProjectDocument`, dhe menaxheri grafik **`src/components/project/ProjectDocumentModal.tsx`** (`Projekti i Unifikuar (1:N)` në `ModuleLauncherHome.tsx` & `App.tsx`).
+- Implementuar **`BUILD_PROJECT`** dhe fushat `supportsUnifiedProject` / `coordinateMapping` në `src/services/maxBridge.ts`, si dhe **10 teste të reja** në `tests/projectDocument.test.tsx`, duke e çuar suitën në **200 teste në 13 skedarë (100% kaluese)**. Për detajet e plota, shih [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.8.5] - 2026-11-21
+### Shtuar (Sprint 3B: Moduli i 5-të `"Mobilje TV"` / Living Room TV Wall Unit)
+- Krijuar modeli dhe presetet e **`Mobilje TV`** (`src/types/tvFurniture.ts`, `src/config/tvFurniturePresets.ts`, `src/services/tvFurnitureStorage.ts`) me lowboard (`Drawers`, `DropDownDoor`, `HingedDoors`, `OpenMediaShelf`), TV (`55"`, `65"`, `75"`), panel akustik `12 mm` + listela `25×22 mm` me LED, dollapë të sipërm opsionalë (`ClosedCabinet`, `GlassVitrine`, `OpenShelf`), 3 presete industriale dhe ruajtje `1 MB` / `NaN`-safe në `localStorage`.
+- Implementuar validimi me zgjidhje 1-klikim (`src/services/tvFurnitureValidation.ts`), BOM-i vektorial + panele akustike modulare `<= 600 mm` + HDF `4 mm` (`src/services/tvFurnitureBom.ts`), integrimi me Nesting 2D & Etiketat QR (`cutListAdapter.ts`, `TvFurnitureBomModal.tsx`), dhe pamjet CAD 2D **`TV_FURNITURE_2D_BLUEPRINT`** (`0.4 cm` HDF, Ballore/Planimetri/Prerje Anësore + White-Mode PDF) në `TvFurnitureSchematicView.tsx`.
+- Implementuar skena 3D studioje me listela 3D, LED pas TV-së, `Edged Faces` & `Ambient` + PNG transparent (`TvFurnitureThreeView.tsx`), kontrata 3ds Max (`tvFurniturePayload.ts` + **`BUILD_TV_FURNITURE`** dhe `'tvFurniture'` në `HELLO` te `src/services/maxBridge.ts`), karta e 5-të `Hap Mobilje TV` në `ModuleLauncherHome.tsx`, workspace-i i plotë (`src/components/tvFurniture/*`), dhe `tests/tvFurniture.test.tsx` (12 teste), duke e çuar suitën në **190 teste në 12 skedarë (100% kaluese)**. Për detajet e plota, shih [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.8.0] - 2026-11-21
+### Shtuar (Sprint 3A: `CabinetRun Stretch (Auto vs Fixed)` & `Auto-Fill` i Murit)
+- Shtuar fusha opsionale `widthMode?: 'Fixed' | 'Auto'` (`ModuleWidthMode`, `getDefaultWidthMode`, `getEffectiveWidthMode`) në `src/types/kitchen.ts` me përputhshmëri të plotë prapa (`undefined -> 'Fixed'`) dhe validim `V-02` në `src/services/kitchenValidation.ts`.
+- Krijuar **`src/services/kitchenAutoFill.ts`** (`getModuleWidthBounds`, `stretchKitchenRun` me ruajtje të `'Fixed'`, rishpërndarje proporcionale mbi `'Auto'` brenda kufijve `BASE_MODULE_METAS`, `WallFiller` `0.5–15 cm`, sugjerim `BaseSpiceCabinet` `15–30 cm`, gabim bllokues për mure shumë të ngushta, dhe `autoFillKitchenRun` me ergonomi `>= 60 cm`).
+- Integruar çelësi `[Fiks (Fixed)]` / `[Automatik (Auto)]` në `src/components/ModuleInspector.tsx`, butonat dhe modalet e parapamjes *Live Preview* (`Përshtat me Murin (Stretch)` & `Plotëso Automatikisht`) në `src/components/ModuleTimeline.tsx`, dhe transaksioni 1-hapësh Undo/Redo (`commitHistory()`) në `src/App.tsx`.
+- Shtuar `tests/autoFill.test.tsx` (10 teste), duke e çuar suitën në **178 teste në 11 skedarë (100% kaluese)**. Për detajet e plota, shih [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.7.0] - 2026-11-21
+### Shtuar & Unifikuar (Sprint 2: Etiketat QR të Prodhimit & Unifikimi Vektorial i BOM PDF)
+- Krijuar gjeneruesi vektorial i etiketave të prodhimit **`src/services/panelLabelPdf.ts`** (`QRCode.create` + `jsPDF.rect` 100% vektorial, zero `<canvas>`, format A4 Portrait `2 × 5 = 10` etiketa/faqe, skemë 4-anësore kantimi `2 mm` / `0.4 mm` / `0 mm`, koordinatë `Fleta #X · Pjesa #Y`, `CNC Poligonale`, dhe mbrojtje kur plani i nesting-ut është i skaduar).
+- Përditësuar `computeCutListRevisionHash` (`src/services/cutListAdapter.ts`, `src/services/sheetNestingEngine.ts`) që të përfshijë `PanelOverride` (`materialKey`, `grainLocked`, `edgeBandingMm`) dhe shtuar butoni **`Printo Etiketat (QR)`** në `NestingViewer.tsx`, `BomModal.tsx`, `WardrobeBomModal.tsx` dhe `HallwayBomModal.tsx`.
+- Hequr plotësisht varësia **`html2pdf.js`** (`package.json`, `vite.config.ts`) dhe unifikuar të 4 eksportet BOM PDF (Kuzhinë, Dollap, Korridor, `LinkageDoor`) mbi motorin vektorial **`jsPDF` + `jspdf-autotable`** (`src/services/bomVectorPdf.ts`).
+- Shtuar `tests/labelsAndPdf.test.tsx` (12 teste), duke e çuar suitën në **168 teste në 10 skedarë (100% kaluese)**. Për detajet e plota, shih [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.6.0] - 2026-11-21
+### Shtuar (Sprint 1: 2D Sheet Nesting, `CuttablePanelPart` & Eksport Vektorial PDF)
+- Krijuar kontrata e përbashkët `CuttablePanelPart` (`src/types/cutList.ts`), presetet e fletëve `2800×2070` / `2440×1220` (`src/types/nesting.ts`, `src/config/rules.json`) dhe adaptorët për Kuzhinë, Dollap & Korridor (`src/services/cutListAdapter.ts`) me detektim fije druri (`grainLocked`) dhe `computeCutListRevisionHash`.
+- Implementuar motori i pastër 2D Guillotine Bin-Packing (`src/services/sheetNestingEngine.ts`) me grupim `(materialKey, thicknessMm)`, kufij `trimMarginMm` / `sawKerfMm`, bllokim rrotullimi për `grainLocked`, verifikim `oversizedParts`, mbetje `offcuts` dhe `calculateSheetNestingKpis`.
+- Integruar tab-i **`Plani i Prerjes (Nesting)`** (`src/components/bom/NestingViewer.tsx`) brenda `BomModal`, `WardrobeBomModal` dhe `HallwayBomModal`, me banner invalidimi `"I skaduar — Rillogarit"` dhe eksport vektorial A4 Landscape me `jsPDF` (`src/services/nestingVectorPdf.ts`).
+- Shtuar `tests/nesting.test.tsx` (16 teste), duke e çuar suitën në **156 teste në 9 skedarë (100% kaluese)**. Për detajet e plota, shih [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.5.0 – 2.5.1] - 2026-11-20
+### Shtuar & Rregulluar (Standardi Unik CAD 2D, Korridori 3D/2D, Dollapi `Edged Faces` & Auditimi SSOT)
+- Krijuar **Standardi Unik Inxhinierik CAD 2D** (`src/services/cad2dStandard.ts`, `src/components/cad/Cad2dPrimitives.tsx`) me `CAD_2D_STANDARD`, `getCadHdfThicknessCm` (`0.3 cm` / `3 mm` për Kuzhinën nga `rules.json` vs `0.4 cm` / `4 mm` për Dollapin & Korridorin), `computeNonClippingSvgHeight`, komponentët vektorialë White-Mode PDF dhe blueprint-in e detyrueshëm **`TV_FURNITURE_2D_BLUEPRINT`** (`Mobilje TV`, Receta #13).
+- Aplikuar standardi në **Kuzhinë** (`SchematicView` Top View + `SideSectionView` me `3 mm` HDF), **Dollap** (`WardrobeSchematicView` Top & Side + `Edged Faces`/`Ambient` në `WardrobeThreeView`), **Korridor** (`HallwayThreeView` shufra paralele + hapja e dyerve/sirtarëve + `HallwayPreviewMode3D` + `Edged Faces` + plan/prerje 2D, `BUG-027`), dhe **Linkage Pocket Door** (tab-i i 4-t **`Prerje Tërthore (Section)`** me eksport PDF, `BUG-029`).
+- Unifikuar skedari qendror **`SSOT_v2.5.1.md`**, etiketuar qartë `ProjectDocument`/`BUILD_PROJECT` si `[PLANNED / SPEC v2.6]` (ndryshe nga `BUILD_LINKAGE_DOOR` `[IMPLEMENTED]`), dhe fiksuar rregulli i prerë *right-handed* $(\text{Max.X}, \text{Max.Y}, \text{Max.Z}) = (\text{xMm}, -\text{zMm}, \text{yMm})$.
+- Suita e testeve u zgjerua në **140 teste në 8 skedarë (100% kaluese)**. Për detajet e plota, shih [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.4.0] - 2026-11-19
+### Shtuar & Rregulluar (Katalogu 18-Module, CNC & Pariteti BOM)
+- Shtuar **5 modulet e reja baze të kuzhinës** (`BaseBlindCorner`, `BaseDiagonalCorner`, `BaseCornerBiFold`, `BaseSpiceCabinet`, `DustbinCabinet`) në `catalog.json` (`3dpanel.catalog.v2` / `2026.11.1`), `kitchen.ts`, `kitchenValidation.ts` (`V-02`/`V-03`/`V-04`/`V-08` me mbrojtje `isFiniteInRange` ndaj `NaN`), `partSpecGenerator.ts` (prerje eksplicite CNC `lengthMm`/`widthMm`, plint 3-pjesësh 45° dhe plint 2-pjesësh L 90°), `bomCalculator.ts` (metrat e ekspozuar J-Pull/Gola dhe plinthit, plus mekanizmat 40kg/16L/20L/shportë 3-katëshe/mentesha 45°/95°/165°+135°) dhe pamjet 2D/3D/Preview3D.
+- Rregulluar ballët asimetrikë `1+2` / `1+1+2` për `DrawerPack` (`BUG-024`), unifikimi i `SinkUnit` pa tavan të mbyllur (`BUG-025`), dhe numërimi i 1 doreze + menteshave `135°` për `BaseCornerBiFold` (`BUG-026`).
+- Suita e testeve u zgjerua në **128 teste në 7 skedarë (100% kaluese)**. Për detajet e plota, shih [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.3.3] - 2026-11-18
+### Përmirësuar & Ndryshuar (P0 — Konsolidim SSOT)
+- **Kontrata `SolvedLinkageSpec` (`3dpanel.linkage.spec.v1`)**: `linkageDoorSolver.ts` prodhon JSON-in kanonik të zgjidhur (`buildSolvedLinkageSpec` / `exportSolvedLinkageSpecJson`), kurse C# (`LinkageDoorSpecLoader`) e konsumon pa dubluar formulat `Solve()`.
+- **Deklarimi eksplicit i `jspdf` (`^4.2.1`)**: Shtuar në `package.json` për eksportin vektorial 2D (`svgVectorPdf.ts`).
+- **Sinkronizimi i Plotë SSOT**: Kapitujt `00`–`17` të `app/applet/docs/ssot/` u përditësuan për të mbuluar modulin e 4-t `Linkage Pocket Door`, `schematicViewport.ts`, `svgVectorPdf.ts` dhe **122 teste në 7 skedarë**.
+
+## [2.3.0 – 2.3.2] - 2026-11-18
+- Shtuar moduli i 4-t **Linkage Pocket Door** (`6063-T5`, *Pivot & Slide*, animacion kinematik 3D/2D, BOM CSV/PDF, MaxScript rig, White Mode Vector 2D PDF) dhe shërbimi `schematicViewport.ts` për shkallëzimin proporcional `ceilingHeightCm` (`BUG-016` – `BUG-023` zgjidhur). Për detajet e plota të këtyre versioneve, referojuni [`/CHANGELOG.md`](/CHANGELOG.md).
+
+## [2.2.0] - 2026-11-17
+### Shtuar
+- **Sistemi i Çzgjedhjes së Modulit (Deselect)**:
+  - Shtuar butoni `Çzgjidh` në shiritin 3D, në kokën e `ModuleInspector`/`WardrobeInspector`/`HallwayInspector` dhe në shiritin e sekuencës (`ModuleTimeline`, `WardrobeTimeline`, `HallwayTimeline`).
+  - Çzgjedhje me klikim në hapësirë boshe të skenës 3D (Three.js `Raycaster`), riklikim mbi modulin e përzgjedhur, klikim në sfondin bosh 2D SVG, dhe me tastin `Escape`.
+- **Eksport PNG me Sfond Transparent & Çzgjedhje Automatike për AI (Nano Banana & Image-to-Image)**:
+  - Sfond 100% Transparent (Alpha Channel): Aktivizuar `alpha: true` në të gjithë WebGLRenderers. Gjatë eksportit PNG, `scene.background` dhe `scene.fog` bëhen `null`, clearColor vendoset me `(0x000000, 0)`, dhe rrafshi i dyshemesë (`studio-floor-plane`) me rrjetën (`studio-grid-helper`) fshihen përkohësisht.
+  - Deselektim Automatik: Në klikim të `Eksporto PNG` ose `Kopjo`, çdo modul aktiv çzgjidhet automatikisht (`onSelectModule(null)`), dhe `runWithoutSelectionHighlight()` siguron zero konture ose shkëlqime selektimi në imazh.
+  - Butoni i Ndërrimit të Sfondit: Butoni ndërveprues `[Sfond Transparent]` / `[Sfond Studio]` në shiritin 3D për kalim të menjëhershëm midis kanvasit pa sfond dhe studios neutrale.
+  - Butonat `Eksporto PNG (Transparent)` (HD 1920px supersampling) dhe `Kopjo` (clipboard PNG me shkarkim fallback) në të gjitha pamjet 3D.
+  - Emërtim me etiketë `_Transparent`: `3DPanel_<Zona>_Transparent_YYYY-MM-DD_HHMMSS.png`.
+- **Pamja Anësore Teknike (Side Elevation / Section View)**:
+  - Prerje tërthore teknike 2D (SVG) e profilit të kuzhinës me bazë 56×82 cm, plint 10×5 cm (Notch Variant B i tërhequr 5 cm), banak 3.8 cm që del 2 cm, backsplash 60 cm me linjë ndriçimi LED, dhe të sipërme 35 cm me kuota CAD.
+- **Sistemi i Formës së Kuzhinës (Straight, L-Shape, U-Shape)**:
+  - Përzgjedhës i formës në Top Bar: I Drejtë (Straight), Në Formë L (me Krahun A, Krahun B me kënd 90° dhe CornerBase), dhe Në Formë U (Krahët A, B, C me 2 module qosheje).
+  - Përditësimi i eksportit JSON për 3ds Max me `layout`, `runA`, `runB`, `runC`.
+- **Standardet Pascal3D & Unifikimi i Kuotave Vertikale**:
+  - Kuota fikse e tavanit të kolonave: `Tall Datum = 217.8 cm` (Plinti 10 cm + Karkasa 207.8 cm).
+  - Përmasat standarde europiane për nishat: furrë 59.5 cm, mikrovalë 39.0 cm, frigorifer 178.0 cm, lavastovilje 60/45 cm, vatër 60/75 cm.
+  - Formula e Urës së Qoshes për format L/U: `bridgeWidth = BaseDepth (56 cm) - WallDepth (35 cm) = 21 cm`.
+- **Sistemi i Ndriçimit 3D (Studio 3-Point Lighting Rig)**:
+  - Sfondi gri neutrale studioje (`#323949`), ndriçim 3-point (`HemisphereLight`, `Key Light` me hije të buta PCF 2048, `Fill Light`, `Rim Light`), ndriçim linear LED nën të sipërmet, dhe reflektime PBR me `RoomEnvironment`.
+- **Stabiliteti & Mbrojtja e Kodit**:
+  - `ErrorBoundary` me ndërfaqe rikthimi në shqip, hook `useWebglGuard` për menaxhimin e humbjes/rikthimit të kontekstit WebGL, pastrim me `disposeThreeSubtree()`, kufizim 1 MB në `localStorage`, dhe chunking i optimizuar në `vite.config.ts`.
+- **Regjistri i Bug-eve (`bug-registry.md`)**:
+  - Krijimi i regjistrit të plotë të defekteve me status aktiv/zgjidhur.
+
+### Ndryshuar
+- Ruajtja e këndit të kamerës gjatë përzgjedhjes së moduleve në Dollap dhe Garderobë 3D (nuk rivendoset më kamera).
+- Pastrim i plotë i kohëmatësve `timersRef` dhe referencave të çmontimit `isMountedRef`.
+- Hierarki vertikale e saktë në skicën 2D: Baza (0–82 cm), Banaku 3.8 cm (82–85.8 cm), Backsplash (85.8–145.8 cm me vijë të ndërprerë 60 cm), Të sipërmet (145.8–217.8 cm).
+- Suita e testeve u zgjerua në **99 teste** që kalojnë 100% me sukses.
+
+## [2.1.1] - 2026-11-17
+### Shtuar
+- Eksporti i pamjes **3D Perspektivë si imazh PNG me rezolucion të lartë (HD)** (`src/utils/webglImageExport.ts`) dhe kopjimi i drejtpërdrejtë në clipboard (`Kopjo` / `Ctrl+V`) në `ThreePerspectiveView`, `PreviewMode3D`, `WardrobeThreeView` dhe `HallwayThreeView`, plus opsioni `Rrjeta` / `Pa Rrjetë` për sfond të pastër studioje në input-e image-to-image me Nano Banana ose modele të tjera AI.
+- Komponenti `ErrorBoundary` (`src/components/ErrorBoundary.tsx`) për izolimin e gabimeve të renderimit dhe rikuperimin e drejtpërdrejtë në UI (`Provo përsëri` / `Kthehu në Home`) rreth moduleve lazy (`WardrobeWorkspace`, `HallwayWorkspace`) dhe të gjitha skenave 3D WebGL (`SchematicView`, `WardrobeSchematicView`, `HallwaySchematicView`).
+- Moduli i përbashkët `src/utils/webglUtils.ts` me zbulim të memorizuar `detectSoftwareGl()` dhe pastrim rekursiv të deduplikuar `disposeThreeSubtree()` për geometri, materiale, tekstura dhe `LineSegments` (`EdgesGeometry`, `Box3Helper`).
+- Testet e regresionit të stabilitetit në `tests/stability.test.tsx` (100% izolim `ErrorBoundary`, validim strikt i parserëve JSON dhe pastrimi i resurseve Three.js).
+
+### Ndryshuar
+- **Stabiliteti Three.js & WebGL**: Integrimi i `useWebglGuard` dhe mbrojtja ndaj humbjes/rikthimit të kontekstit (`contextLost`, `retryCount`), pastrimi i `RoomEnvironment`, `PMREMGenerator` `envTarget`, `GridHelper`, `OrbitControls`, `ResizeObserver`, dhe fshirja e sigurt e `gl.deleteSync` në `WardrobeThreeView`, `HallwayThreeView`, `ThreePerspectiveView` dhe `PreviewMode3D`.
+- **Cikli i jetës React & eksporti**: Shtuar vargjet e sakta të varësive për eksportin PDF 2D, pastrim i `isMountedRef` / `setTimeout` / `URL.revokeObjectURL` në `App`, `WardrobeWorkspace`, `HallwayWorkspace` dhe modalet BOM/Bridge; rregulluar `handleUndo`/`handleRedo` në `WardrobeWorkspace` me përditësim funksional të gjendjes.
+- **Siguria e parserëve & paketimi**: Përforcim strukturor në `projectStorage.ts`, `wardrobeStorage.ts` dhe `hallwayStorage.ts` (kufi `1 MB`, kontrolle për objekte/vargje/numra të fundëm, `localStorage` guards); ndarje optimale e chunk-eve (`vendor-three`, `vendor-pdf`, `vendor-icons`, `vendor-react`) në `vite.config.ts`.
+
+## [2.1.0] - 2026-11-16
+### Shtuar
+- Varianti i ri për `CooktopUnit`: `"Furrë + sirtar"` (`oven_drawer`) si parazgjedhje për modulet e reja, duke integruar nishë furre 59.5 cm (`ovenOpeningHeightCm`), panel mbështetës furre me prerje ventilimi, trup furre si pajisje e jashtme (`OVEN60` + `HOB`), dhe një sirtar të cekët poshtë.
+- Seksioni vizual 3D i furrës (`ovenPlaceholder3D.ts`) për pamjet Perspective dhe Preview Mode 3D.
+- Llogaritja e saktë e brendësisë së sirtarit (`calculateCooktopOvenDrawerDimensions`) në `App.tsx` me zbritjen e plinthit, nishës 59.5 cm dhe paneleve mbështetëse (3.6 cm total), duke garantuar lartësi minimale dhe front sirtari të linjëzuar (`11.9 cm` standard / `10.3 cm` Gola).
+- Afishimi i detajeve të llogaritura të furrës dhe sirtarit në `ModuleInspector`.
+- Përmirësime në shfrytëzimin e hapësirës UI dhe skajet e paneleve transparente në Preview Mode 3D.
+
+### Ndryshuar
+- Shtohet opsioni i përzgjedhjes së variantit të vatrës në katalog dhe inspektor (`Furrë e Integruar + 1 Sirtar Poshtë` vs `2 Sirtarë (Pa Furrë)`).
+- Ruajtja e përputhshmërisë prapa (projektet e vjetra pa variant mbeten `two_drawers`).
+- Zgjeruar `parity.test.tsx` me 13 teste për verifikimin e specifikimit të vatrës dhe dimensionimit.
+
+## [2.0.0] - 2026-11-14
+### Shtuar
+- Moduli i Dollapëve (Wardrobe v2) i plotëuar në 4 faza (`N-01..N-18`, `G-01..G-28`, `WS01..WS10`), me pamje 2D/3D për dyer të harkuara (arched), doreza (Butterfly, HalfMoon, RingPull), rafte me skaje të lakuar në OpenTower, dhe kompozite (`BedBridge`, `IntegratedDesk`, `VanityTable`, `TvTower`, `Nightstand`).
+- Funksioni `handleAutoFixErgonomics` në `App.tsx` dhe butoni 'Fix' në `ModuleInspector` për rregullimin e lartësisë së varëses (`≤ 190 cm`).
+- Paneli në kohë reale i listës së komponentëve (BOM) për modulin e selektuar në `ModuleInspector`.
+- Dokumentacioni SSOT i plotë te `docs/ssot/`.
+
+### Ndryshuar
+- Përditësuar udhëzuesi teknik për integrimin C# + MAXScript dhe React/Vite.
+- Përmirësuar logjika e gjeometrisë 3D dhe raporteve BOM.
+

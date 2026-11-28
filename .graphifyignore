@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.git/
+coverage/
+package-lock.json
+public/
+docs/archive/
+*.png
+*.pdf
+*.xlsx
+*.svg
+graphify-out/
+app/
