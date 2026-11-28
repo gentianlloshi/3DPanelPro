@@ -4,6 +4,12 @@ Data: 2026-11-22
 Versioni: `v2.9.0`
 Shtrihet në skedarët burim: `src/`, `tests/`, `app/applet/docs/ssot/`
 
+## [Unreleased] - 2026-11-28
+### Shtuar (Sprint 0 / Detyra 0.1: `3dpanel-mcp`, protokolli i urës)
+- Krijuar **`server/mcp/protocol.ts`** (skedar i pastër: vetëm `zod`, pa Node/DOM, i përdorshëm nga serveri MCP dhe nga shfletuesi): skema `3dpanel.mcp.v1`, WebSocket `ws://127.0.0.1:3945`, zarfet `request` / `response` / `progress` / `hello` / `hello_ack` me `requestId` (UUID), timeout parazgjedhur `10000 ms` (30000 ms për `run_2d_nesting`, `sync_to_3dsmax`, `export_dxf_or_labels`, `export_glb`), rilidhje çdo `2000 ms`, regjistri i 18 veprimeve me skema parametrash (`capture_viewport`, `undo`, `redo`, `clear_project`, `get_scene_state` të finalizuara; të tjerat vendmbajtëse deri në Detyrën 0.3), `PendingRequestRegistry` (korrelacioni dhe timeout), dhe `ToolResult` `{ ok, data?, error? }`.
+- Shtuar **20 teste** te `tests/mcpProtocol.test.ts`.
+- Shtuar në `devDependencies`: `@modelcontextprotocol/sdk`, `zod`, `ws`, `@types/ws`, `tsx`.
+
 ## [2.9.0] - 2026-11-22
 ### Shtuar (Faza 4: Skena e Unifikuar `ProjectDocument` `1:N` mbi IndexedDB & `BUILD_PROJECT`)
 - Krijuar kontrata **`src/types/projectDocument.ts`** (`PROJECT_DOCUMENT_SCHEMA = '3dpanel.project.v3'`, `BUILD_PROJECT_SCHEMA = '3dpanel.project.build.v1'`, `ProjectScenePlacement`, `MaxCoordinatesMm`, `PlacedModule<T>`, `ProjectDocument 1:N`, `BuildProjectPayload`).
