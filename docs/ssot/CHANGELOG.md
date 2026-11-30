@@ -4,7 +4,118 @@ Data: 2026-11-22
 Versioni: `v2.9.0`
 Shtrihet në skedarët burim: `src/`, `tests/`, `app/applet/docs/ssot/`
 
+## [Unreleased] - 2026-11-30
+### Shtuar (Sprint LRGX-6: Projekti i Unifikuar 1:N & MCP Multi-Room Workflow)
+- Zgjeruar **`src/services/maxBridge.ts`** (`encodeLrgxRecipePayload(settings, placements?)`) me parametrin opsional `placements: LrgxModulePlacement[]`, duke eksportuar `modulePlacements` **1:N** (kitchen / wardrobe / hallway / tvFurniture / linkageDoor → `level` + `roomId` + `wallIndex` + `offsetCm`) drejtpërsëdrejti drejt 3ds Max. Kur `lrgxEnabled=true`, handler `sync_to_3dsmax` në **`src/App.tsx`** dërgon placements bashkë me recetën LRGX.
+- Shtuar veprimi MCP **`assign_module_to_room`** (5-i i grupit `building`) në **`server/mcp/protocol.ts`**, **`server/mcp/index.ts`** dhe **`src/App.tsx`** (**20 veprime MCP gjithsej**: 5 scene, 4 cabinetry, 3 production, 3 quoting, 5 building).
+- `mcpStateRef` tani ekspozon `lrgxPlacements` (placements 1:N) që lexohet nga handler `sync_to_3dsmax`.
+- Shtuar **`Sprint LRGX-6`** describe block në **`tests/lrgxMultiRoom.test.tsx`** me 2 teste: `encodeLrgxRecipePayload` me dhe pa placements.
+- Përditësuar **`tests/mcpProtocol.test.ts`** (20 veprime, 5 building group, `assign_module_to_room`) dhe **`tests/mcpServer.test.ts`** (toHaveLength 20).
+- **Test live `capture_viewport` LRGX-6.2 i kryer me sukses** nëpërmjet MCP:
+  - `building_set_outline` → Drejtkëndësh 1200×800cm, `lrgxEnabled: true`, 4 pika konturi ✅
+  - `building_update_params` → `stories: 2`, `wallHeight: 270cm` ✅
+  - `building_manage_room` → `Kuzhina` (Kati 1, `room_mx3eub9x_1`) + `Dhoma e Gjumit` (Kati 2, `room_mx3eue2g_2`) ✅
+  - `assign_module_to_room` → kitchen → Kuzhina (W0, +0cm) ✅ | wardrobe → Dhoma e Gjumit (W1, +20cm) ✅
+  - `capture_viewport 1280×720 JPEG` → Struktura LRGX e dukshme me dysheme + mure ✅
+- **395 teste në 29 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅.
+
+### Shtuar (Sprint LRGX-5: `RoomPlacementBar`, Transparenca e Mureve & Konteksti 3D LRGX në të 5 Modulet)
+- Krijuar **`src/components/lrgx/RoomPlacementBar.tsx`**: bar i përbashkët `<RoomPlacementBar moduleType="..." />` me selektore **Kati → Dhoma → Muri Wn → Offset cm** dhe çelësin e mënyrës së mureve 3D (**Solid / Transparent / Fsheh Muret**), i integruar në **Kitchen** (`App.tsx`), **Wardrobe**, **Hallway**, **TvFurniture** dhe **LinkageDoor** (`Workspace.tsx`).
+- Krijuar **`src/components/lrgx/useLrgxRoomContext3D.ts`**: hook i ripërdorshëm `useLrgxRoomContext3D` që monton grupin 3D `LRGX_Building` brenda skenës Three.js të çdo moduli (respekton `wallDisplayMode`) dhe ekspozon funksionin `applyLrgxPlacementToGroup` (Kati, Offset, snap me `extractLrgxWallSnapZones`).
+- Zgjeruar **`src/components/lrgx/buildLrgxBuilding.ts`** (`BuildLrgxBuildingOptions.wallDisplayMode`) dhe **`src/components/lrgx/LrgxBuilding3D.tsx`** (`wallDisplayMode` prop) për muret transparente ose të fshehura kur kamera ndodhet brenda dhomës.
+- Integruar `useLrgxRoomContext3D` në **`WardrobeThreeView.tsx`**, **`HallwayThreeView.tsx`**, **`TvFurnitureThreeView.tsx`**, **`LinkageDoorThreeView.tsx`**.
+- Gjeneratori i kuzhinës **`ThreePerspectiveView.tsx`** tani lexon `wallDisplayMode` nga `useLrgxBuilding()` dhe snap-on me `applyLrgxPlacementToGroup`.
+- Shtuar 3 teste të reja **Sprint LRGX-5** në **`tests/lrgxMultiRoom.test.tsx`** (**386 teste në 28 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar (Sprint LRGX-4: Ndarja si Modul i Pavarur `BuildingWorkspace`, Muret Ndarëse & Dhomat `RoomZone`)
+- Krijuar **`src/context/LrgxBuildingContext.tsx`** (`LrgxBuildingProvider`, `useLrgxBuilding`) me ruajtje automatike në `localStorage` (`3dpanel.lrgx.building.v1`) për `settings`, `enabled`, `wallDisplayMode` dhe `placements`, duke e shkëputur gjendjen LRGX nga **`src/App.tsx`** që të aksesohet nga të gjitha modulet.
+- Krijuar moduli i pavarur **`src/components/lrgx/BuildingWorkspace.tsx`** (`activeModule === 'building'`) me skenë të dedikuar 3D Three.js, `OrbitControls`, kapje viewport-i për MCP dhe **`BuildingGeneratorPanel`** të integruar (`embedded`), i aksesueshëm nga karta **"Ndërtesa & Dhomat (LRGX)"** në **`src/components/ModuleLauncherHome.tsx`**.
+- Zgjeruar **`src/types/lrgx.ts`**, **`src/components/lrgx/buildLrgxBuilding.ts`**, **`src/components/lrgx/PlanEditor2D.tsx`**, **`src/components/lrgx/BuildingGeneratorPanel.tsx`** dhe **`src/services/maxBridge.ts`** (`encodeLrgxRecipePayload`) me muret ndarëse të brendshme (`interiorWalls: LrgxInteriorWall[]`) dhe zonat e dhomave (`rooms: LrgxRoomZone[]`).
+- Shtuar veprimi MCP **`building_manage_room`** (`add`, `update`, `remove`, `list`) në **`server/mcp/protocol.ts`**, **`server/mcp/index.ts`** dhe **`src/App.tsx`** (**19 veprime MCP**).
+- Shtuar **`tests/lrgxMultiRoom.test.tsx`** dhe përditësuar **`tests/mcpProtocol.test.ts`**, **`tests/mcpServer.test.ts`**, **`tests/linkageDoor.test.tsx`** (**383 teste në 28 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar (Sprint LRGX-3+: Çatia Hip, Undo/Redo LRGX & Wall Snap Live në 3D)
+- Shtuar çatia **Hip (4 ujëra, `roof === 5`)** me 4 panele (`LRGX_Roof_Hip_1..4`) në **`src/components/lrgx/buildLrgxBuilding.ts`**.
+- Shtuar **Undo/Redo** i dedikuar dhe selektori **Ngjit Kuzhinën 3DPanel (Wall Snap)** në **`src/components/lrgx/BuildingGeneratorPanel.tsx`**, duke e pozicionuar dhe rrotulluar automatikisht `kitchenGroup` te muri i brendshëm i zgjedhur në **`src/components/ThreePerspectiveView.tsx`** (**379 teste në 27 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar (Sprint LRGX-3: UI-ja e Ndërtesës, Wall Snapping & Ura 3ds Max)
+- Krijuar **`src/components/lrgx/PlanEditor2D.tsx`**: editor interaktiv 2D SVG për konturin poligonal (drag kulmesh me snap 10 cm), muret e klikueshme `W0..Wn-1`, hapjet dhe vrimën e shkallëve.
+- Krijuar **`src/components/lrgx/BuildingGeneratorPanel.tsx`** dhe lidhur në **`src/App.tsx`** (butoni `Ndërtesa LRGX`): 6 seksionet e `LRGX_Main` (Base Plan, Walls & Levels, Doors & Windows, Roof & Chimney, Interior Trim, Straight Stairs), Presetet (`Drejtkëndësh`, `L-Shape`, `U-Shape`, `Vilë 2K`) dhe validimi live `lrgxValidate`.
+- Krijuar **`src/services/lrgxWallSnap.ts`**: `extractLrgxWallSnapZones` dhe `snapFurnitureToLrgxWall` për ngjitjen magnetike të mobiljeve 3DPanel përgjatë mureve të brendshme pa bllokuar dyert dhe dritaret e ulëta.
+- Zgjeruar **`src/services/maxBridge.ts`** (`encodeLrgxRecipePayload`) dhe **`src/App.tsx`** (`sync_to_3dsmax`): dërgon recetën e plotë JSON Schema v3/v4 (`engine_version: "0.6"`, `units: "cm"`, indekse 1-based) së bashku me mobiljet në 3ds Max.
+- Shtuar **`tests/lrgxSprint3.test.tsx`** me 5 teste (**378 teste në 27 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar (Sprint LRGX-2: Gjeneratori 3D Three.js & Zgjerimi i `3dpanel-mcp`)
+- Krijuar **`src/components/lrgx/buildLrgxBuilding.ts`** dhe **`src/components/lrgx/LrgxBuilding3D.tsx`**:
+  - Muret me prerje rrjete `xs`/`zs` (`lrgxWallSubdivide`) dhe qoshe miter pa CSG, plus kornizat, xhamat dhe kanatet e hapura të dyerve.
+  - Dyshemetë dhe tavanet me `THREE.Shape` + `shape.holes` për vrimën e shkallëve (`stairData.hole`).
+  - Shkallët e drejta me `InstancedMesh` (hapa & ballina) dhe parmakët (`Rail`/`Post`).
+  - Plintat (`skirting`), kornizat e tavanit (`crown`), çatia Flat/Shed/Gable (+ trekëndëshat e fasadës) dhe oxhaku (`LRGX_Chimney`).
+- Zgjeruar **`server/mcp/protocol.ts`** dhe **`src/App.tsx`** (`building_set_outline`, `building_update_params`, `building_manage_opening`) për konture të lira `points` / `rectangle`, të gjitha fushat LRGX dhe hapjet me `wallIndex`/`level`/`centerPercent`, pa prekur logjikën ekzistuese të kuzhinës.
+- Integruar në **`src/components/ThreePerspectiveView.tsx`** dhe **`src/components/SchematicView.tsx`** me pastrim automatik `disposeThreeSubtree`.
+- Shtuar **`tests/lrgxBuilding3d.test.ts`** (**373 teste në 26 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+- Verifikuar live me `3dpanel-mcp` ndërtimi i godinës 2-katëshe me çati Gable, oxhak, shkallë dhe 4 dritare (`lrgxValidation.valid = true`).
+
+### Shtuar (Sprint LRGX-1: Motori Matematikor & Validimi LRGX 0.6)
+- Vendosur rregulla dhe guardrail në **`docs/skills/lrgx_building_engine.md`** (`SKILL: LRGX-BUILDING-ENGINE`).
+- Krijuar **`src/types/lrgx.ts`**: skema e plotë `LrgxSettings` & `LrgxOpening` (`schema: 3 | 4`, `units: 'cm'`) në përputhje të plotë me `Room_Generator_Next_0_6.ms` (përfshirë çatinë `1..5` me Hip, `stairOffset`, `stairKind`, `landingDepth`, `chimneyX/Y`, `SlidingDoor`, `Arch`, `entranceSteps`, `autoTerraces`), plus gjeneratorët `createRectangleOutline`, `createLShapeOutline`, `createUShapeOutline`, `createDefaultLrgxSettings`.
+- Krijuar **`src/engine/lrgx/lrgxMath.ts`**: portimi në cm i `lrgxArea`, `lrgxGetBounds`, `lrgxOnSegment`, `lrgxIntersects`, `lrgxValidatePolygon` (deri në 256 segmente, horizontalitet Z, kolinearitet, vetë-prerje), `lrgxOffsetSingle` / `lrgxOffset` (miter limit & kontrollet e shembjes së brinjëve), `lrgxInside`, `lrgxInsideContour`, `lrgxWallSubdivide` (rrjeta `xs`/`zs` pa CSG), `lrgxStairData` (me `stairOffset` + `hole` + `landing`) dhe `lrgxRoofBasis` / `lrgxRoofZ` (Flat/Shed/Gable + `ridge90`).
+- Krijuar **`src/engine/lrgx/lrgxValidation.ts`**: portimi i `lrgxOpeningValidation` (distancat `>= max(5cm, wallThickness)`, kufijtë miter, prag 0 për dyert/harqet, hapja/mentesha, panelet e dyerve rrëshqitëse) dhe `lrgxValidate` (headroom `>= 220 cm`, `stairOffset >= stairWidth`, konturi dhe përplasja e shkallëve me hapjet).
+- Shtuar **`tests/lrgxMath.test.ts`** me **26 teste unitare** (**370 teste në 25 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar (Sprint 3: Arkitektura & Dhoma LRGX — `building_*`)
+- Finalizuar të **3 skemat e mbetura** (`refined: true` — **18/18 veprime të kompletuara** në **`server/mcp/protocol.ts`**): **`building_set_outline`**, **`building_update_params`** dhe **`building_manage_opening`**.
+- Regjistruar handler-at në **`src/App.tsx`** për konfigurimin e konturit (`layoutShape`, `wallLengthCm`, `cornerAB`, `cornerAC`), parametrave arkitekturorë (`ceilingHeightCm`, `plinthHeightCm`, `worktopDepthCm`, `worktopThicknessCm`, `backsplashMode`, `topBoxEnabled`, `corniceEnabled`) dhe hapjeve (`buildingOpenings` — `add`/`update`/`remove`/`list`).
+- Përditësuar `tests/mcpProtocol.test.ts` (**344 teste në 24 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar & Rregulluar (Sprint 2: Prodhimi/Preventivi + Rregullimi i `capture_viewport`)
+- **Rregulluar `capture_viewport` (imazhi i zi WebGL):** Shtuar `setViewportCapturer` / `getViewportCapturer` në **`src/bridge/mcpClientBridge.ts`** dhe regjistruar në **`src/components/ThreePerspectiveView.tsx`** mbi `runWithoutSelectionHighlight` + `captureThreeCanvasImage` që pamja 3D të renderohet freskët para leximit të pikselave.
+- **Sprint 2 (`production` + `quoting` — 6 veprime):**
+  - Finalizuar skemat Zod (`refined: true`) në **`server/mcp/protocol.ts`** për **`run_2d_nesting`**, **`get_cutlist_bom`**, **`export_dxf_or_labels`**, **`calculate_quote`**, **`sync_to_3dsmax`** dhe **`export_glb`**.
+  - Regjistruar të 6 handler-at në **`src/App.tsx`** mbi `generateBomFromConfig`, `kitchenPartSpecsToCuttableParts`, `runSheetNesting`, `calculateProjectCosting`, `sendTo3dsMax` dhe `buildKitchenPayload`.
+- Shtuar testet e Sprint 2 në `tests/mcpProtocol.test.ts` (**344 teste në 24 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
 ## [Unreleased] - 2026-11-28
+### Shtuar (Sprint 1: Mjetet `cabinet_*` të `3dpanel-mcp`)
+- Finalizuar skemat Zod (`refined: true`) në **`server/mcp/protocol.ts`** për **`cabinet_add`**, **`cabinet_update`**, **`cabinet_delete`** dhe **`cabinet_list_presets`**.
+- Regjistruar handler-at **`cabinet_list_presets`**, **`cabinet_add`**, **`cabinet_update`** dhe **`cabinet_delete`** në **`src/App.tsx`** mbi `getMcpBridge().registerHandler(...)`.
+- Përditësuar **`src/bridge/mcpClientBridge.ts`** (`setActiveModule` ridërgon `hello` kur është i lidhur që `get_bridge_status` të jetë gjithmonë i sinkronizuar).
+- Rregulluar `CaptureViewportParamsSchema` në **`server/mcp/protocol.ts`** (`cameraPreset`, `cameraPosition`, `cameraTarget` pa `z.union`/`z.tuple`) për kompatibilitet të plotë me JSON Schema-n e Antigravity MCP.
+- Shtuar testet e Sprint 1 në `tests/mcpProtocol.test.ts` (**343 teste në 24 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar (Sprint 0 / Detyra 0.3: Serveri stdio MCP `3dpanel-mcp` & Handler-at bazë)
+- Krijuar **`server/mcp/index.ts`**: serveri `McpServer` mbi `StdioServerTransport` (`@modelcontextprotocol/sdk`), që nis `WsBridge` në `127.0.0.1:3945` (ose `MCP_WS_PORT`), ekspozon `get_bridge_status` + të **18 veprimet** e `BRIDGE_ACTION_SPECS` (`registerTool` me `inputSchema` Zod dhe `annotations`), dhe kthen bllok `image` + `text` për `capture_viewport`.
+- Shtuar skripti `"mcp": "tsx server/mcp/index.ts"` te `package.json`.
+- Regjistruar handler-at bazë në **`src/App.tsx`** (`get_scene_state`, `undo`, `redo`, `clear_project`, `capture_viewport`) mbi `getMcpBridge().registerHandler(...)`.
+- Shtuar **`tests/mcpServer.test.ts`** me **4 teste** (duke e çuar suitën në **342 teste në 24 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅).
+
+### Shtuar (Sprint 0 / Detyra 0.2: `mcpClientBridge.ts` + Hapi 4: Galeria e Preseteve v3.0.0)
+
+#### Sprint 0 — Detyra 0.2: Ura WebSocket e Klientit (`src/bridge/mcpClientBridge.ts`)
+- Krijuar **`src/bridge/mcpClientBridge.ts`** — ura WebSocket e anës së shfletuesit që lidhet me `server/mcp/wsBridge.ts` nëpërmjet `ws://127.0.0.1:3945` (skema `3dpanel.mcp.v1`):
+  - `McpClientBridge` — klasa singleton me `connect()`, `destroy()`, `call<A>(action, params): Promise<ToolResult>`, `subscribeStatus()`.
+  - Rilidhje automatike çdo `MCP_RECONNECT_INTERVAL_MS` (2000 ms) kur serveri nuk është aktiv.
+  - `PendingRequestRegistry` i importuar nga `protocol.ts` — korrelacion `requestId`-based, timeout, `failAll()` kur WebSocket mbyllet.
+  - `BridgeHello` dërguar menjëherë pas `open` me `clientId` (UUID sesioni), `appVersion: '3.0.0'`, `activeModule`, dhe `actions: BRIDGE_ACTIONS`.
+  - Kalim në `'connected'` vetëm pasi vjen `hello_ack` nga serveri.
+  - `getMcpBridge()` — singleton global (për `App.tsx`).
+  - `useMcpBridge()` — hook React që ekspozon `{ call, status }` te komponentët (`ThreePerspectiveView`, etj.).
+- Shtuar **`tests/mcpClientBridge.test.ts`** me **17 teste** (mock WebSocket, `vi.useFakeTimers()`): lidhja, `hello`, `call()` me përgjigje/timeout/gabim, kërkesat hyrëse (`registerHandler` / `NOT_IMPLEMENTED_YET`), rilidhja, `subscribeStatus`, `destroy`, mesazhe të pavlefshme.
+- Lidhur në `src/App.tsx`: kur URL-ja përmban `?mcp=true`, `getMcpBridge().connect(activeModule)` aktivizohet automatikisht dhe `setActiveModule` sinkronizohet me modulin aktiv.
+
+#### Hapi 4 — Galeria e Preseteve v3.0.0
+- **Kitchen K09–K12** (`src/config/referenceScenarios.ts`): K09 *Walnut • Ivory • Amber* (LShape), K10 *Taupe • Marble • Brass* (Straight + Fluted + HiddenBacksplashNiche), K11 *Forest • Marble • Brass* (UShape), K12 *Luxury Reveal* (Fluted 22 mm + WalnutVeneer + HiddenBacksplashNiche). Eksportohen `REFERENCE_SCENARIOS_BASE` (K01–K08) dhe `REFERENCE_SCENARIOS` (K01–K12).
+- **TV Furniture R04–R36** (`src/config/tvFurniturePresets.ts`): 33 presete të reja (R04 Dark Walnut → R36 Luxury Reveal Fluted) duke sjellë totalin në **36 presete**.
+- **`TvScreenSizeInch`** zgjeruar me **`85`** (`src/types/tvFurniture.ts`) dhe shtuar dimensionet: `85: { widthCm: 190, heightCm: 109, depthCm: 5.5 }`.
+- Shtuar **`tests/v3Presets.test.ts`** me **20 teste** (Kitchen, Wardrobe, TVSET, FLUTED_STANDARDS).
+
+#### Rregullime TypeScript (0 gabime `strict: true`)
+- `src/components/PreviewMode3D.tsx`: Rregulluar qasja `mod.style` → `(mod as unknown as Record<string, unknown>)['style']`.
+- `src/config/tvFurniturePresets.ts`: Rregulluar `'BrassBar'` → `'LinearBar'`, `'RingPull'` → `'Knob'`, `50` → `55`, `43` → `65`.
+- `tests/v3Presets.test.ts`: Rregulluar cast-et me `as unknown as Array<Record<string, unknown>>` dhe assertions e `layoutShape` (`'LShape'`, `'UShape'`).
+
+#### Metrika: **338 teste kalojnë (23 skedarë)** · `tsc --noEmit` = **0 gabime** · `npm run build` = ✅
+
 ### Shtuar (Sprint 0 / Detyra 0.1: `3dpanel-mcp`, protokolli i urës)
 - Krijuar **`server/mcp/protocol.ts`** (skedar i pastër: vetëm `zod`, pa Node/DOM, i përdorshëm nga serveri MCP dhe nga shfletuesi): skema `3dpanel.mcp.v1`, WebSocket `ws://127.0.0.1:3945`, zarfet `request` / `response` / `progress` / `hello` / `hello_ack` me `requestId` (UUID), timeout parazgjedhur `10000 ms` (30000 ms për `run_2d_nesting`, `sync_to_3dsmax`, `export_dxf_or_labels`, `export_glb`), rilidhje çdo `2000 ms`, regjistri i 18 veprimeve me skema parametrash (`capture_viewport`, `undo`, `redo`, `clear_project`, `get_scene_state` të finalizuara; të tjerat vendmbajtëse deri në Detyrën 0.3), `PendingRequestRegistry` (korrelacioni dhe timeout), dhe `ToolResult` `{ ok, data?, error? }`.
 - Shtuar **20 teste** te `tests/mcpProtocol.test.ts`.

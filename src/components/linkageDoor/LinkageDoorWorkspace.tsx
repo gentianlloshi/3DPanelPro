@@ -24,6 +24,7 @@ import {
 } from '../../services/linkageDoorSolver';
 import { exportLinkageBomToPdf } from '../../services/pdfExport';
 import { LinkageDoorThreeView } from './LinkageDoorThreeView';
+import { RoomPlacementBar } from '../lrgx/RoomPlacementBar';
 import { LinkageDoorSchematicView } from './LinkageDoorSchematicView';
 import { CostingAndQuotePanel } from '../bom/CostingAndQuotePanel';
 import { StudioAndFactorySettingsModal } from '../settings/StudioAndFactorySettingsModal';
@@ -442,6 +443,8 @@ export const LinkageDoorWorkspace: React.FC<LinkageDoorWorkspaceProps> = ({
           </AppTooltip>
         </div>
       </header>
+
+      <RoomPlacementBar moduleType="linkageDoor" />
 
       {schematicPdfError && (
         <div role="alert" className="px-4 py-1.5 bg-red-950/70 border-b border-red-800/70 text-xs text-red-200">

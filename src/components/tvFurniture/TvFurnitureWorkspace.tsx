@@ -5,6 +5,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { UnifiedFooterBar } from '../shared/UnifiedFooterBar';
+import { RoomPlacementBar } from '../lrgx/RoomPlacementBar';
 import { UserGuideModal } from '../modals/UserGuideModal';
 import { OnboardingTour } from '../../features/onboarding/OnboardingTour';
 import { useUserGuideShortcut } from '../../hooks/useUserGuideShortcut';
@@ -537,6 +538,7 @@ export const TvFurnitureWorkspace: React.FC<TvFurnitureWorkspaceProps> = ({
       )}
 
       {/* Main Split Workspace */}
+      <RoomPlacementBar moduleType="tvFurniture" />
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2 sm:gap-2.5 lg:gap-3 p-2 sm:p-2.5 lg:p-3 overflow-visible lg:overflow-hidden">
         <div className="flex-1 flex flex-col gap-2 sm:gap-2.5 lg:gap-3 min-w-0 min-h-0">
           <div className="flex-1 min-h-[300px] sm:min-h-[380px] lg:min-h-0 relative">

@@ -34,17 +34,15 @@ export const MCP_MAX_MESSAGE_BYTES = 16 * 1024 * 1024;
 // Skemat e parametrave
 // ---------------------------------------------------------------------------
 
-const Vec3 = z.tuple([z.number(), z.number(), z.number()]);
-
 export const CameraPresetSchema = z.enum(['iso', 'front', 'top', 'inside']);
-export const CameraSpecSchema = z.union([
-  CameraPresetSchema,
-  z.strictObject({ position: Vec3, target: Vec3.optional() }),
-]);
 
 export const CaptureViewportParamsSchema = z.strictObject({
-  /** Preset ose pozicion/target eksplicit; pa të, përdoret kamera aktuale. */
-  camera: CameraSpecSchema.optional(),
+  /** Preset i kamerës ('iso' | 'front' | 'top' | 'inside'); pa të, përdoret kamera aktuale. */
+  cameraPreset: CameraPresetSchema.optional(),
+  /** Pozicion eksplicit [x, y, z] i kamerës në cm. */
+  cameraPosition: z.array(z.number()).length(3).optional(),
+  /** Target eksplicit [x, y, z] i kamerës në cm. */
+  cameraTarget: z.array(z.number()).length(3).optional(),
   width: z.int().min(320).max(2560).default(1280),
   height: z.int().min(240).max(1440).default(720),
   format: z.enum(['jpeg', 'png']).default('jpeg'),
@@ -111,22 +109,247 @@ export const BRIDGE_ACTION_SPECS = {
     refined: true,
   },
   // Cabinetry
-  cabinet_add: { group: 'cabinetry', params: PendingParams, timeoutMs: T, mutates: true, refined: false },
-  cabinet_update: { group: 'cabinetry', params: PendingParams, timeoutMs: T, mutates: true, refined: false },
-  cabinet_delete: { group: 'cabinetry', params: PendingParams, timeoutMs: T, mutates: true, refined: false },
-  cabinet_list_presets: { group: 'cabinetry', params: NoParams, timeoutMs: T, mutates: false, refined: false },
+  cabinet_add: {
+    group: 'cabinetry',
+    params: z.strictObject({
+      run: z.enum(['A', 'B', 'C']).default('A'),
+      baseType: z.string().min(1),
+      widthCm: z.number().min(1).max(300).optional(),
+      depthCm: z.number().min(1).max(120).optional(),
+      heightCm: z.number().min(1).max(300).optional(),
+      wallType: z.string().optional(),
+      wallHeightCm: z.number().min(20).max(150).optional(),
+      wallDepthCm: z.number().min(15).max(60).optional(),
+      handle: z.string().optional(),
+      material: z.string().optional(),
+      hasLedStrip: z.boolean().optional(),
+      drawerCount: z.int().min(1).max(6).optional(),
+      insertIndex: z.int().min(0).optional(),
+    }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
+  cabinet_update: {
+    group: 'cabinetry',
+    params: z.strictObject({
+      id: z.string().min(1),
+      widthCm: z.number().min(1).max(300).optional(),
+      depthCm: z.number().min(1).max(120).optional(),
+      heightCm: z.number().min(1).max(300).optional(),
+      wallType: z.string().optional(),
+      wallHeightCm: z.number().min(20).max(150).optional(),
+      wallDepthCm: z.number().min(15).max(60).optional(),
+      handle: z.string().optional(),
+      material: z.string().optional(),
+      hasLedStrip: z.boolean().optional(),
+      drawerCount: z.int().min(1).max(6).optional(),
+      style: z.enum(['Flat', 'Fluted', 'Shaker']).optional(),
+      interiorCarcassMaterial: z.string().optional(),
+      hasHiddenBacksplashNiche: z.boolean().optional(),
+      interiorMechanism: z.string().optional(),
+      curvedMethod: z.enum(['kerf_mdf_18', 'flex_mdf_2x8']).optional(),
+      curvedRadiusCm: z.number().min(15).max(50).optional(),
+    }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
+  cabinet_delete: {
+    group: 'cabinetry',
+    params: z.strictObject({ id: z.string().min(1) }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
+  cabinet_list_presets: { group: 'cabinetry', params: NoParams, timeoutMs: T, mutates: false, refined: true },
   // Production & CNC
-  run_2d_nesting: { group: 'production', params: PendingParams, timeoutMs: 30_000, mutates: false, refined: false },
-  get_cutlist_bom: { group: 'production', params: PendingParams, timeoutMs: 15_000, mutates: false, refined: false },
-  export_dxf_or_labels: { group: 'production', params: PendingParams, timeoutMs: 30_000, mutates: false, refined: false },
+  run_2d_nesting: {
+    group: 'production',
+    params: z.strictObject({
+      sheetLengthMm: z.number().min(500).max(5000).optional(),
+      sheetWidthMm: z.number().min(500).max(3000).optional(),
+      includePlacements: z.boolean().default(false),
+    }),
+    timeoutMs: 30_000,
+    mutates: false,
+    refined: true,
+  },
+  get_cutlist_bom: {
+    group: 'production',
+    params: z.strictObject({
+      includeParts: z.boolean().default(true),
+      includeHardware: z.boolean().default(true),
+    }),
+    timeoutMs: 15_000,
+    mutates: false,
+    refined: true,
+  },
+  export_dxf_or_labels: {
+    group: 'production',
+    params: z.strictObject({
+      kind: z.enum(['labels_summary', 'dxf_summary']).default('labels_summary'),
+    }),
+    timeoutMs: 30_000,
+    mutates: false,
+    refined: true,
+  },
   // Quoting & Bridge
-  calculate_quote: { group: 'quoting', params: PendingParams, timeoutMs: T, mutates: false, refined: false },
-  sync_to_3dsmax: { group: 'quoting', params: PendingParams, timeoutMs: 30_000, mutates: false, refined: false },
-  export_glb: { group: 'quoting', params: PendingParams, timeoutMs: 30_000, mutates: false, refined: false },
-  // Arkitektura (LRGX) — regjistrohen në Sprint 0, kthejnë NOT_IMPLEMENTED_YET
-  building_set_outline: { group: 'building', params: PendingParams, timeoutMs: T, mutates: true, refined: false },
-  building_update_params: { group: 'building', params: PendingParams, timeoutMs: T, mutates: true, refined: false },
-  building_manage_opening: { group: 'building', params: PendingParams, timeoutMs: T, mutates: true, refined: false },
+  calculate_quote: {
+    group: 'quoting',
+    params: z.strictObject({
+      includeBreakdown: z.boolean().default(true),
+    }),
+    timeoutMs: T,
+    mutates: false,
+    refined: true,
+  },
+  sync_to_3dsmax: {
+    group: 'quoting',
+    params: z.strictObject({
+      action: z.enum(['BUILD_KITCHEN', 'EXPORT_BOM']).default('BUILD_KITCHEN'),
+    }),
+    timeoutMs: 30_000,
+    mutates: false,
+    refined: true,
+  },
+  export_glb: {
+    group: 'quoting',
+    params: z.strictObject({
+      includeMetadata: z.boolean().default(true),
+    }),
+    timeoutMs: 30_000,
+    mutates: false,
+    refined: true,
+  },
+  // Arkitektura (LRGX) — Sprint 3
+  building_set_outline: {
+    group: 'building',
+    params: z.strictObject({
+      layoutShape: z.enum(['Straight', 'LShape', 'UShape']).optional(),
+      wallLengthCm: z.number().min(100).max(1200).optional(),
+      cornerAB: z.enum(['blind', 'meeting', 'diagonal', 'leMans']).optional(),
+      cornerAC: z.enum(['blind', 'meeting', 'diagonal', 'leMans']).optional(),
+      points: z
+        .array(
+          z.strictObject({
+            x: z.number(),
+            y: z.number(),
+            z: z.number().optional(),
+          })
+        )
+        .min(3)
+        .max(256)
+        .optional(),
+      rectangle: z
+        .strictObject({
+          widthCm: z.number().min(100).max(5000),
+          lengthCm: z.number().min(100).max(5000),
+        })
+        .optional(),
+      lrgxEnabled: z.boolean().optional(),
+    }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
+  building_update_params: {
+    group: 'building',
+    params: z.strictObject({
+      ceilingHeightCm: z.number().min(200).max(400).optional(),
+      plinthHeightCm: z.number().min(6).max(20).optional(),
+      worktopDepthCm: z.number().min(55).max(90).optional(),
+      worktopThicknessCm: z.number().min(1.2).max(6).optional(),
+      backsplashMode: z.enum(['to_wall', 'to_ceiling']).optional(),
+      topBoxEnabled: z.boolean().optional(),
+      corniceEnabled: z.boolean().optional(),
+      lrgxEnabled: z.boolean().optional(),
+      wallHeight: z.number().min(100).max(1000).optional(),
+      wallThickness: z.number().min(5).max(100).optional(),
+      stories: z.number().int().min(1).max(20).optional(),
+      floors: z.boolean().optional(),
+      floorThickness: z.number().min(2).max(100).optional(),
+      addCeilings: z.boolean().optional(),
+      ceilingThickness: z.number().min(0.5).max(50).optional(),
+      roof: z.number().int().min(1).max(5).optional(),
+      pitch: z.number().min(1).max(70).optional(),
+      overhang: z.number().min(0).max(200).optional(),
+      roofThickness: z.number().min(2).max(100).optional(),
+      ridge90: z.boolean().optional(),
+      addChimney: z.boolean().optional(),
+      chimneySize: z.number().min(10).max(300).optional(),
+      chimneyHeight: z.number().min(10).max(500).optional(),
+      chimneyX: z.number().min(0).max(100).optional(),
+      chimneyY: z.number().min(0).max(100).optional(),
+      skirting: z.boolean().optional(),
+      skirtingHeight: z.number().min(1).max(50).optional(),
+      crown: z.boolean().optional(),
+      crownHeight: z.number().min(1).max(50).optional(),
+      trimDepth: z.number().min(0.5).max(20).optional(),
+      stairs: z.boolean().optional(),
+      stairWall: z.number().int().min(0).max(255).optional(),
+      stairWidth: z.number().min(40).max(300).optional(),
+      stairRun: z.number().min(100).max(1000).optional(),
+      stairSteps: z.number().int().min(2).max(80).optional(),
+      stairOffset: z.number().min(0).max(1000).optional(),
+      rails: z.boolean().optional(),
+      railHeight: z.number().min(20).max(200).optional(),
+      visuals: z.boolean().optional(),
+    }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
+  building_manage_opening: {
+    group: 'building',
+    params: z.strictObject({
+      operation: z.enum(['add', 'update', 'remove', 'list']).default('list'),
+      target: z.enum(['kitchen', 'lrgx']).optional(),
+      id: z.string().min(1).optional(),
+      kind: z.enum(['window', 'door']).optional(),
+      lrgxType: z.enum(['Door', 'Window', 'SlidingDoor', 'Arch']).optional(),
+      wall: z.enum(['A', 'B', 'C']).optional(),
+      wallIndex: z.number().int().min(0).max(255).optional(),
+      level: z.number().int().min(0).max(20).optional(),
+      centerPercent: z.number().min(1).max(99).optional(),
+      offsetCm: z.number().min(0).max(1200).optional(),
+      widthCm: z.number().min(30).max(400).optional(),
+      heightCm: z.number().min(40).max(300).optional(),
+      sillHeightCm: z.number().min(0).max(200).optional(),
+      doorOpenPercent: z.number().min(0).max(100).optional(),
+      hinge: z.number().int().min(1).max(2).optional(),
+    }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
+  building_manage_room: {
+    group: 'building',
+    params: z.strictObject({
+      operation: z.enum(['add', 'update', 'remove', 'list']).default('list'),
+      target: z.enum(['lrgx']).optional(),
+      id: z.string().min(1).optional(),
+      name: z.string().min(1).optional(),
+      level: z.number().int().min(1).max(20).optional(),
+      polygon: z.array(z.strictObject({ x: z.number(), y: z.number() })).min(3).max(256).optional(),
+    }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
+  assign_module_to_room: {
+    group: 'building',
+    params: z.strictObject({
+      moduleType: z.enum(['kitchen', 'wardrobe', 'hallway', 'tvFurniture', 'linkageDoor']),
+      roomId: z.string().nullable().optional(),
+      wallIndex: z.number().int().min(0).max(255).nullable().optional(),
+      level: z.number().int().min(1).max(20).optional(),
+      offsetCm: z.number().min(0).max(2000).optional(),
+    }),
+    timeoutMs: T,
+    mutates: true,
+    refined: true,
+  },
 } as const satisfies Record<string, ActionSpec>;
 
 export type BridgeAction = keyof typeof BRIDGE_ACTION_SPECS;

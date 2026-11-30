@@ -28,7 +28,7 @@ describe('Hapi 4 — Galeria e Preseteve v3.0.0', () => {
     it('K09 Walnut • Ivory • Amber ka L-Shape layout dhe WalnutWood material', () => {
       const k09 = REFERENCE_SCENARIOS.find(s => s.id === 'K09');
       expect(k09).toBeDefined();
-      expect(k09!.config.layoutShape).toBe('L-Shape');
+      expect(k09!.config.layoutShape).toBe('LShape');
       expect(k09!.config.globalMaterial).toBe('WalnutWood');
       expect(k09!.style).toBe('classic');
     });
@@ -40,14 +40,14 @@ describe('Hapi 4 — Galeria e Preseteve v3.0.0', () => {
       expect(k10!.config.globalMaterial).toBe('SlateGreyMatte');
       expect(k10!.style).toBe('luxury');
       // K10 duhet të ketë të paktën një modul me hasHiddenBacksplashNiche
-      const nicheMod = (k10!.config.modulesA as Array<Record<string, unknown>>).find(m => m['hasHiddenBacksplashNiche']);
+      const nicheMod = (k10!.config.modulesA as unknown as Array<Record<string, unknown>>).find(m => m['hasHiddenBacksplashNiche']);
       expect(nicheMod).toBeDefined();
     });
 
     it('K11 Forest • Marble • Brass ka U-Shape layout', () => {
       const k11 = REFERENCE_SCENARIOS.find(s => s.id === 'K11');
       expect(k11).toBeDefined();
-      expect(k11!.config.layoutShape).toBe('U-Shape');
+      expect(k11!.config.layoutShape).toBe('UShape');
       expect(k11!.config.globalMaterial).toBe('ForestGreenMatte');
       expect(k11!.style).toBe('nordic');
     });
@@ -57,7 +57,7 @@ describe('Hapi 4 — Galeria e Preseteve v3.0.0', () => {
       expect(k12).toBeDefined();
       expect(k12!.config.globalMaterial).toBe('FlutedIvoryPanel');
       expect(k12!.style).toBe('luxury');
-      const nicheMod = (k12!.config.modulesA as Array<Record<string, unknown>>).find(m => m['hasHiddenBacksplashNiche']);
+      const nicheMod = (k12!.config.modulesA as unknown as Array<Record<string, unknown>>).find(m => m['hasHiddenBacksplashNiche']);
       expect(nicheMod).toBeDefined();
     });
 

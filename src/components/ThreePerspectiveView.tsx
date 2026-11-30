@@ -48,6 +48,11 @@ import {
   downloadImageBlob,
   runWithoutSelectionHighlight,
 } from '../utils/webglImageExport';
+import { getMcpBridge } from '../bridge/mcpClientBridge';
+import type { LrgxSettings } from '../types/lrgx';
+import { buildLrgxBuildingGroup } from './lrgx/buildLrgxBuilding';
+import { applyLrgxPlacementToGroup } from './lrgx/useLrgxRoomContext3D';
+import { useLrgxBuilding } from '../context/LrgxBuildingContext';
 import {
   Box,
   Sparkles,
@@ -90,6 +95,9 @@ interface ThreePerspectiveViewProps {
   onToggleGlobalDoorsOpen?: (next: boolean) => void;
   ambientIntensity?: number;
   edgedFaces?: boolean;
+  lrgxSettings?: LrgxSettings;
+  lrgxEnabled?: boolean;
+  lrgxKitchenWallIndex?: number | null;
 }
 
 function addHollowCarcass(
@@ -505,6 +513,9 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
   onToggleGlobalDoorsOpen,
   ambientIntensity = 1.05,
   edgedFaces = false,
+  lrgxSettings,
+  lrgxEnabled = false,
+  lrgxKitchenWallIndex = null,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -520,6 +531,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
   const edgedFacesRef = useRef<boolean>(edgedFaces);
   edgedFacesRef.current = edgedFaces;
   const kitchenGroupRef = useRef<THREE.Group | null>(null);
+  const lrgxGroupRef = useRef<THREE.Group | null>(null);
   const gridHelperRef = useRef<THREE.GridHelper | null>(null);
   const reqAnimIdRef = useRef<number>(0);
   const lastCameraFrameKeyRef = useRef<string | null>(null);
@@ -695,10 +707,14 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
     gridHelperRef.current = gridHelper;
     scene.add(gridHelper);
 
-    // 7. Kitchen Group
+    // 7. Kitchen Group & LRGX Building Group
     const kitchenGroup = new THREE.Group();
     scene.add(kitchenGroup);
     kitchenGroupRef.current = kitchenGroup;
+
+    const lrgxGroup = new THREE.Group();
+    scene.add(lrgxGroup);
+    lrgxGroupRef.current = lrgxGroup;
 
     // Animation Render Loop
     let running = true;
@@ -769,6 +785,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       controls.dispose();
       disposeThreeSubtree(kitchenGroup);
+      disposeThreeSubtree(lrgxGroup);
       floorGeo.dispose();
       floorMat.dispose();
       gridHelper.geometry.dispose();
@@ -779,6 +796,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
       ambientLightRef.current = null;
       gridHelperRef.current = null;
       kitchenGroupRef.current = null;
+      lrgxGroupRef.current = null;
       controlsRef.current = null;
       cameraRef.current = null;
       sceneRef.current = null;
@@ -788,6 +806,81 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
       }
     };
   }, [retryCount, attachContextListeners, setGlError]);
+
+  const { wallDisplayMode, placements } = useLrgxBuilding();
+  const kitchenPlacement = placements.kitchen;
+  const effectiveWallIndex =
+    lrgxKitchenWallIndex !== null && lrgxKitchenWallIndex !== undefined
+      ? lrgxKitchenWallIndex
+      : kitchenPlacement?.wallIndex ?? null;
+
+  // Ndërto dhe pastro ndërtesën LRGX kur lrgxEnabled është aktiv
+  useEffect(() => {
+    const lrgxGroup = lrgxGroupRef.current;
+    if (!lrgxGroup) return;
+    while (lrgxGroup.children.length > 0) {
+      const child = lrgxGroup.children[0];
+      lrgxGroup.remove(child);
+      disposeThreeSubtree(child);
+    }
+    if (!lrgxEnabled || !lrgxSettings) return;
+    const building = buildLrgxBuildingGroup(lrgxSettings, { wallDisplayMode });
+    lrgxGroup.add(building);
+
+    const box = new THREE.Box3().setFromObject(building);
+    if (!box.isEmpty() && cameraRef.current && controlsRef.current) {
+      const center = new THREE.Vector3();
+      const size = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 300);
+      controlsRef.current.target.copy(center);
+      cameraRef.current.position.set(center.x + maxDim * 1.1, center.y + maxDim * 0.85, center.z + maxDim * 1.1);
+      controlsRef.current.update();
+    }
+
+    return () => {
+      while (lrgxGroup.children.length > 0) {
+        const child = lrgxGroup.children[0];
+        lrgxGroup.remove(child);
+        disposeThreeSubtree(child);
+      }
+    };
+  }, [lrgxEnabled, lrgxSettings, wallDisplayMode, retryCount]);
+
+  // Pozicionon grupin e kuzhinës te muri i brendshëm i zgjedhur LRGX (Wall Snapping)
+  useEffect(() => {
+    const kitchenGroup = kitchenGroupRef.current;
+    if (!kitchenGroup) return;
+
+    if (!lrgxEnabled || !lrgxSettings || effectiveWallIndex === null || effectiveWallIndex === undefined) {
+      kitchenGroup.position.set(0, 0, 0);
+      kitchenGroup.rotation.set(0, 0, 0);
+      return;
+    }
+
+    applyLrgxPlacementToGroup(kitchenGroup, lrgxSettings, {
+      moduleType: 'kitchen',
+      level: kitchenPlacement?.level ?? 1,
+      roomId: kitchenPlacement?.roomId ?? null,
+      wallIndex: effectiveWallIndex,
+      offsetCm: kitchenPlacement?.offsetCm ?? 0,
+    });
+  }, [
+    lrgxEnabled,
+    lrgxSettings,
+    effectiveWallIndex,
+    kitchenPlacement?.level,
+    kitchenPlacement?.roomId,
+    kitchenPlacement?.offsetCm,
+    canonicalParts,
+    layoutShape,
+    modulesA,
+    modulesB,
+    modulesC,
+    islands,
+    retryCount,
+  ]);
 
   // Update ambient light intensity live without recreating the WebGL context
   useEffect(() => {
@@ -3379,6 +3472,46 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
       if (isMountedRef.current) setIsExportingImage(false);
     }
   };
+
+  useEffect(() => {
+    const bridge = getMcpBridge();
+    return bridge.setViewportCapturer(async (params) => {
+      const renderer = rendererRef.current;
+      const scene = sceneRef.current;
+      const camera = cameraRef.current;
+      if (!renderer || !scene || !camera || glError || contextLost) {
+        throw new Error('VIEWPORT_UNAVAILABLE: Skena 3D nuk është gati.');
+      }
+      const format = params.format ?? 'jpeg';
+      const captured = await runWithoutSelectionHighlight(scene, () =>
+        captureThreeCanvasImage({
+          renderer,
+          scene,
+          camera,
+          targetWidthPx: params.width ?? 1280,
+          format,
+          quality: params.quality ?? 0.85,
+          transparentBackground: params.transparentBackground ?? false,
+          hideHelpers: params.hideHelpers ?? true,
+          isSoftwareGl: isSoftwareGl.current,
+        })
+      );
+      const buffer = await captured.blob.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      const imageBase64 = btoa(binary);
+      return {
+        imageBase64,
+        mimeType: format === 'png' ? 'image/png' : 'image/jpeg',
+        format,
+        width: captured.width,
+        height: captured.height,
+      };
+    });
+  }, [glError, contextLost]);
 
   return (
     <div className="flex flex-col h-full bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl relative select-none">

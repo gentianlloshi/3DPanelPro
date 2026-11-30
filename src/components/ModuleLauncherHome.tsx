@@ -6,7 +6,7 @@
 import React from 'react';
 import { ArrowRight, Database, Layers, Settings } from 'lucide-react';
 
-export type AppModuleKind = 'kitchen' | 'wardrobe' | 'hallway' | 'tvFurniture' | 'linkageDoor';
+export type AppModuleKind = 'building' | 'kitchen' | 'wardrobe' | 'hallway' | 'tvFurniture' | 'linkageDoor';
 
 interface ModuleLauncherHomeProps {
   onSelectModule: (moduleKind: AppModuleKind) => void;
@@ -26,6 +26,17 @@ interface ModuleOption {
 }
 
 const MODULE_OPTIONS: ModuleOption[] = [
+  {
+    id: 'building',
+    title: 'Ndërtesa & Ambientet (LRGX)',
+    subtitle: 'Gjenerator Arkitekturor Shumëkatësh',
+    description:
+      'Kontur poligonal i lirë, mure ndarëse të brendshme, dhoma të emërtuara, dyer/dritare, shkallë 3D, çati (Flat/Shed/Gable/Hip) dhe eksport në 3ds Max.',
+    ctaLabel: 'Hap Ndërtesën',
+    availabilityText: 'Gati · Schema v3/v4',
+    badges: ['2D Plan', '3D LRGX', 'Dhoma', '3ds Max'],
+    isActiveReady: true,
+  },
   {
     id: 'kitchen',
     title: 'Kuzhina',
@@ -87,6 +98,21 @@ const UNIFIED_PROJECT_BADGES = ['IndexedDB', 'Nesting 1:N', 'QR', 'BUILD_PROJECT
 
 function renderModuleSchematic(id: AppModuleKind) {
   const svgClass = 'w-full h-28 transition-transform duration-150 group-hover:scale-[1.03]';
+
+  if (id === 'building') {
+    return (
+      <svg viewBox="0 0 220 110" className={`${svgClass} text-sky-400`} aria-hidden="true">
+        <line x1="12" y1="98" x2="208" y2="98" stroke="#3f3f46" strokeWidth="1.5" />
+        <polygon points="35,44 110,16 185,44" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.6" />
+        <rect x="44" y="44" width="132" height="54" fill="#0f172a" stroke="#60a5fa" strokeWidth="1.4" />
+        <line x1="44" y1="71" x2="176" y2="71" stroke="#475569" strokeWidth="1.2" />
+        <rect x="60" y="51" width="22" height="14" fill="#1e293b" stroke="#38bdf8" strokeWidth="1" />
+        <rect x="138" y="51" width="22" height="14" fill="#1e293b" stroke="#38bdf8" strokeWidth="1" />
+        <rect x="98" y="75" width="22" height="23" fill="#1e293b" stroke="#f59e0b" strokeWidth="1.2" />
+        <rect x="148" y="20" width="12" height="16" fill="#334155" stroke="#94a3b8" strokeWidth="1" />
+      </svg>
+    );
+  }
 
   if (id === 'kitchen') {
     return (

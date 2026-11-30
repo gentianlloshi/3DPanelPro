@@ -33,6 +33,7 @@ import {
 import { Box } from 'lucide-react';
 import { AiPromptExportModal } from '../preview/AiPromptExportModal';
 import { UnifiedViewportHUD, type ViewportCameraPreset } from '../shared/UnifiedViewportHUD';
+import { useLrgxRoomContext3D } from '../lrgx/useLrgxRoomContext3D';
 
 interface HallwayThreeViewProps {
   config: HallwayConfig;
@@ -962,6 +963,14 @@ export const HallwayThreeView: React.FC<HallwayThreeViewProps> = ({
     controlsRef.current.update();
     requestRenderRef.current?.();
   };
+
+  useLrgxRoomContext3D({
+    sceneRef,
+    furnitureGroupRef: hallwayRootRef,
+    moduleType: 'hallway',
+    requestRenderRef,
+    geometryVersion: config,
+  });
 
   const handleCameraPreset = (preset: ViewportCameraPreset) => {
     setActiveCamPreset(preset);

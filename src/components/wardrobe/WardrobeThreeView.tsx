@@ -30,6 +30,7 @@ import {
 import { Box } from 'lucide-react';
 import { AiPromptExportModal } from '../preview/AiPromptExportModal';
 import { UnifiedViewportHUD, type ViewportCameraPreset } from '../shared/UnifiedViewportHUD';
+import { useLrgxRoomContext3D } from '../lrgx/useLrgxRoomContext3D';
 
 interface WardrobeThreeViewProps {
   config: WardrobeConfig;
@@ -1291,6 +1292,14 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
     controlsRef.current.update();
     requestRenderRef.current?.();
   };
+
+  useLrgxRoomContext3D({
+    sceneRef,
+    furnitureGroupRef: wardrobeRootRef,
+    moduleType: 'wardrobe',
+    requestRenderRef,
+    geometryVersion: config,
+  });
 
   const handleCameraPreset = (preset: ViewportCameraPreset) => {
     setActiveCamPreset(preset);

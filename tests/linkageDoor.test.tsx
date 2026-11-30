@@ -370,7 +370,7 @@ describe('Linkage Pocket Door — BOM and Code Generation', () => {
 });
 
 describe('ModuleLauncherHome — Dyer me Xhep Integration', () => {
-  it('renders 4 module launcher options including Dyer me Xhep and fires onSelectModule', () => {
+  it('renders module launcher options including Dyer me Xhep and fires onSelectModule', () => {
     const onSelect = vi.fn();
     render(<ModuleLauncherHome onSelectModule={onSelect} />);
 

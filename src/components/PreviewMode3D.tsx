@@ -130,7 +130,7 @@ function collectModulePanelAndHandleSpecs(
     ? mod.depthCm || KITCHEN_PRODUCTION_STANDARDS.tallDepthCm
     : mod.depthCm || KITCHEN_PRODUCTION_STANDARDS.baseDepthCm;
   const doorThk =
-    mod.style === 'Fluted'
+    (mod as unknown as Record<string, unknown>)['style'] === 'Fluted'
       ? (KITCHEN_PRODUCTION_STANDARDS as typeof KITCHEN_PRODUCTION_STANDARDS & { flutedDoorThicknessCm?: number }).flutedDoorThicknessCm ?? 2.2
       : KITCHEN_PRODUCTION_STANDARDS.doorThicknessCm;
   const baseH = 82;

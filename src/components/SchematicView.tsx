@@ -46,6 +46,7 @@ import {
 } from 'lucide-react';
 import { SideSectionView } from './SideSectionView';
 import { ThreePerspectiveView } from './ThreePerspectiveView';
+import type { LrgxSettings } from '../types/lrgx';
 import { PreviewMode3D } from './PreviewMode3D';
 import { ErrorBoundary } from './ErrorBoundary';
 import { export2dSvgToPdf } from '../services/pdfExport';
@@ -110,6 +111,9 @@ interface SchematicViewProps {
   globalMaterial?: CabinetMaterial;
   carcassMaterial?: CarcassMaterial;
   export2dPdfRef?: React.MutableRefObject<(() => Promise<void>) | null>;
+  lrgxSettings?: LrgxSettings;
+  lrgxEnabled?: boolean;
+  lrgxKitchenWallIndex?: number | null;
 }
 
 const DOOR_PRINT_TINTS: Record<CabinetMaterial, string> = {
@@ -169,6 +173,9 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
   globalMaterial = 'MatteAnthracite',
   carcassMaterial = 'White',
   export2dPdfRef,
+  lrgxSettings,
+  lrgxEnabled = false,
+  lrgxKitchenWallIndex = null,
 }) => {
   const [viewMode, setViewMode] = useState<'front' | 'top' | 'side' | 'preview' | '3d'>('front');
   const [zoomLevel, setZoomLevel] = useState<number>(1);
@@ -757,6 +764,9 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
               onToggleGlobalDoorsOpen={toggleDoorsOpen}
               ambientIntensity={ambientIntensity}
               edgedFaces={edgedFaces}
+              lrgxSettings={lrgxSettings}
+              lrgxEnabled={lrgxEnabled}
+              lrgxKitchenWallIndex={lrgxKitchenWallIndex}
             />
           </ErrorBoundary>
         </div>

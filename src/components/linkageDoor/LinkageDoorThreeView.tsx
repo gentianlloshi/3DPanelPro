@@ -27,6 +27,7 @@ import {
 import { Box, ShieldAlert } from 'lucide-react';
 import { AiPromptExportModal } from '../preview/AiPromptExportModal';
 import { UnifiedViewportHUD, type ViewportCameraPreset } from '../shared/UnifiedViewportHUD';
+import { useLrgxRoomContext3D } from '../lrgx/useLrgxRoomContext3D';
 
 interface LinkageDoorThreeViewProps {
   input: LinkageDoorInput;
@@ -635,6 +636,13 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
       if (isMountedRef.current) setIsExportingImage(false);
     }
   };
+
+  useLrgxRoomContext3D({
+    sceneRef,
+    furnitureGroupRef: dynamicGroupRef,
+    moduleType: 'linkageDoor',
+    geometryVersion: input,
+  });
 
   if (glError || contextLost) {
     return (

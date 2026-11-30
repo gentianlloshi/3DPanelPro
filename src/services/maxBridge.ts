@@ -8,6 +8,7 @@ import { validateKitchenV2, type BridgeErrorCode } from './kitchenValidation';
 import { validateWardrobe } from './wardrobeValidation';
 import { validateHallway } from './hallwayValidation';
 import { validateTvFurniture } from './tvFurnitureValidation';
+import type { LrgxFurnitureModuleType, LrgxModulePlacement, LrgxOpeningType, LrgxSettings } from '../types/lrgx';
 
 export const BRIDGE_SCHEMA_REQ = '3dpanel.msg.v2' as const;
 export const BRIDGE_SCHEMA_RES = '3dpanel.res.v2' as const;
@@ -819,3 +820,159 @@ export function createMaxBridge(
 export const sendTo3dsMax = createMaxBridge(() =>
   typeof window === 'undefined' ? undefined : window.chrome?.webview
 );
+
+const LRGX_OPENING_KIND_MAP: Record<LrgxOpeningType, 1 | 2 | 3 | 4> = {
+  Door: 1,
+  Window: 2,
+  SlidingDoor: 3,
+  Arch: 4,
+};
+
+export interface LrgxMaxScriptRecipePayload {
+  schema: 3 | 4;
+  engine_version: '0.6';
+  units: 'cm';
+  outline: Array<{ x: number; y: number; z: number }>;
+  params: Record<string, unknown>;
+  openings: Array<{
+    id: string;
+    wall: number;
+    level: number;
+    kind: 1 | 2 | 3 | 4;
+    centerPercent: number;
+    width: number;
+    height: number;
+    sill: number;
+    swing: number;
+    hinge: 1 | 2;
+    panels: number;
+    archRise: number;
+    archSegments: number;
+    entrance: boolean;
+  }>;
+  interiorWalls: Array<{
+    id: string;
+    level: number;
+    start: { x: number; y: number; z: number };
+    end: { x: number; y: number; z: number };
+    thickness: number;
+    height: number;
+  }>;
+  rooms: Array<{
+    id: string;
+    name: string;
+    level: number;
+    polygon: Array<{ x: number; y: number; z: number }>;
+  }>;
+  /** Vendosjet 1:N të moduleve të mobiljeve (kitchen, wardrobe, hallway, tvFurniture, linkageDoor) */
+  modulePlacements: Array<{
+    moduleType: LrgxFurnitureModuleType;
+    level: number;
+    roomId: string | null;
+    wallIndex: number | null;
+    offsetCm: number;
+  }>;
+}
+
+/**
+ * Kodifikon gjendjen LRGX 0.6 në recetën e saktë JSON Schema v3/v4 për `Room_Generator_Next_0_6.ms`
+ * (indekse 1-based për muret `wall` & `stairWall`, dhe njësitë në cm).
+ * Pranon opsionalisht `placements` (1:N) nga `LrgxBuildingContext` për të exportuar
+ * vendosjen e të 5 moduleve të mobiljeve në 3ds Max së bashku me ndërtesën.
+ */
+export function encodeLrgxRecipePayload(
+  settings: LrgxSettings,
+  placements?: Partial<Record<LrgxFurnitureModuleType, LrgxModulePlacement>>
+): LrgxMaxScriptRecipePayload {
+  const isV4 =
+    settings.roof === 5 ||
+    settings.stairKind > 1 ||
+    settings.entranceSteps ||
+    settings.autoTerraces ||
+    settings.levelsJSON !== '' ||
+    settings.terracesJSON !== '' ||
+    settings.openings.some((o) => o.type === 'SlidingDoor' || o.type === 'Arch');
+
+  return {
+    schema: isV4 ? 4 : 3,
+    engine_version: '0.6',
+    units: 'cm',
+    outline: settings.outline.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 })),
+    params: {
+      wallHeight: settings.wallHeight,
+      wallThickness: settings.wallThickness,
+      stories: settings.stories,
+      floors: settings.floors,
+      floorThickness: settings.floorThickness,
+      ceilings: settings.addCeilings,
+      ceilingThickness: settings.ceilingThickness,
+      roof: settings.roof,
+      pitch: settings.pitch,
+      overhang: settings.overhang,
+      roofThickness: settings.roofThickness,
+      ridge90: settings.ridge90,
+      chimney: settings.addChimney,
+      chimneySize: settings.chimneySize,
+      chimneyHeight: settings.chimneyHeight,
+      chimneyX: settings.chimneyX,
+      chimneyY: settings.chimneyY,
+      skirting: settings.skirting,
+      skirtingHeight: settings.skirtingHeight,
+      crown: settings.crown,
+      crownHeight: settings.crownHeight,
+      trimDepth: settings.trimDepth,
+      stairs: settings.stairs,
+      stairWall: settings.stairWall + 1,
+      stairWidth: settings.stairWidth,
+      stairRun: settings.stairRun,
+      stairSteps: settings.stairSteps,
+      stairOffset: settings.stairOffset,
+      stairKind: settings.stairKind,
+      landingDepth: settings.landingDepth,
+      stairGap: settings.stairGap,
+      turnSide: settings.turnSide,
+      rails: settings.rails,
+      railHeight: settings.railHeight,
+      visuals: settings.visuals,
+    },
+    openings: settings.openings.map((op) => ({
+      id: op.id,
+      wall: op.wallIndex + 1,
+      level: op.level ?? 0,
+      kind: LRGX_OPENING_KIND_MAP[op.type],
+      centerPercent: op.centerPercent,
+      width: op.width,
+      height: op.height,
+      sill: op.sillHeight,
+      swing: op.doorOpenPercent,
+      hinge: op.hinge ?? 1,
+      panels: op.panels ?? 2,
+      archRise: op.archRise ?? 30,
+      archSegments: op.archSegments ?? 16,
+      entrance: op.entrance ?? false,
+    })),
+    interiorWalls: (settings.interiorWalls ?? []).map((iw) => ({
+      id: iw.id,
+      level: iw.level,
+      start: { x: iw.start.x, y: iw.start.y, z: iw.start.z ?? 0 },
+      end: { x: iw.end.x, y: iw.end.y, z: iw.end.z ?? 0 },
+      thickness: iw.thickness,
+      height: iw.height ?? settings.wallHeight,
+    })),
+    rooms: (settings.rooms ?? []).map((r) => ({
+      id: r.id,
+      name: r.name,
+      level: r.level,
+      polygon: r.polygon.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 })),
+    })),
+    modulePlacements: placements
+      ? (Object.values(placements) as LrgxModulePlacement[]).map((pl) => ({
+          moduleType: pl.moduleType,
+          level: pl.level,
+          roomId: pl.roomId,
+          wallIndex: pl.wallIndex,
+          offsetCm: pl.offsetCm,
+        }))
+      : [],
+  };
+}

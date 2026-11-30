@@ -5,7 +5,7 @@
 
 import type { CabinetMaterial, HandleType } from './kitchen';
 
-export type TvScreenSizeInch = 55 | 65 | 75;
+export type TvScreenSizeInch = 55 | 65 | 75 | 85;
 
 export type TvLowboardBayKind = 'Drawers' | 'DropDownDoor' | 'HingedDoors' | 'OpenMediaShelf';
 
@@ -63,6 +63,7 @@ export const TV_SCREEN_DIMENSIONS_CM: Record<
   55: { inch: 55, widthCm: 123, heightCm: 71, depthCm: 4.5, label: '55" (123 × 71 cm)' },
   65: { inch: 65, widthCm: 145, heightCm: 83, depthCm: 4.8, label: '65" (145 × 83 cm)' },
   75: { inch: 75, widthCm: 168, heightCm: 96, depthCm: 5.2, label: '75" (168 × 96 cm)' },
+  85: { inch: 85, widthCm: 190, heightCm: 109, depthCm: 5.5, label: '85" (190 × 109 cm)' },
 };
 
 export const TV_FURNITURE_PRODUCTION_STANDARDS = {

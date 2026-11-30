@@ -29,7 +29,22 @@ import {
   GolaConfig,
   DEFAULT_GOLA_CONFIG,
 } from './types/kitchen';
-import { sendTo3dsMax } from './services/maxBridge';
+import { sendTo3dsMax, encodeLrgxRecipePayload } from './services/maxBridge';
+import { getMcpBridge } from './bridge/mcpClientBridge';
+import { LrgxBuildingProvider, useLrgxBuilding } from './context/LrgxBuildingContext';
+import { RoomPlacementBar } from './components/lrgx/RoomPlacementBar';
+import {
+  createRectangleOutline,
+  type LrgxFurnitureModuleType,
+  type LrgxOpening,
+  type LrgxRoofType,
+  type LrgxSettings,
+} from './types/lrgx';
+import { lrgxValidate } from './engine/lrgx/lrgxValidation';
+import { kitchenPartSpecsToCuttableParts, kitchenCuttingPiecesToCuttableParts } from './services/cutListAdapter';
+import { runSheetNesting, calculateSheetNestingKpis } from './services/sheetNestingEngine';
+import { calculateProjectCosting } from './services/costingEngine';
+import { getDefaultFactoryProfile } from './services/factoryStorage';
 import { buildKitchenPayload, type KitchenBuildConfig } from './services/kitchenBuildRequest';
 import { generateBom, generateBomFromConfig, type BomReport } from './services/bomCalculator';
 import { validateKitchenReport, validateHiddenBacksplashNiche, equalizeCatalogWidths } from './services/kitchenValidation';
@@ -44,7 +59,7 @@ import {
   parseProject,
   type CustomKitchenPreset,
 } from './services/projectStorage';
-import type { ReferenceScenarioMeta } from './config/referenceScenarios';
+import { REFERENCE_SCENARIOS, type ReferenceScenarioMeta } from './config/referenceScenarios';
 import { Header } from './components/Header';
 import { SchematicView } from './components/SchematicView';
 import { ModuleTimeline } from './components/ModuleTimeline';
@@ -65,6 +80,9 @@ import { projectRepository } from './services/projectRepository';
 import { setActiveProjectDocumentId } from './services/projectDocumentStorage';
 const WardrobeWorkspace = React.lazy(() =>
   import('./components/wardrobe/WardrobeWorkspace').then((m) => ({ default: m.WardrobeWorkspace }))
+);
+const BuildingWorkspace = React.lazy(() =>
+  import('./components/lrgx/BuildingWorkspace').then((m) => ({ default: m.BuildingWorkspace }))
 );
 const HallwayWorkspace = React.lazy(() =>
   import('./components/hallway/HallwayWorkspace').then((m) => ({ default: m.HallwayWorkspace }))
@@ -216,7 +234,7 @@ const INITIAL_MODULES_C: ModularItem[] = [
   },
 ];
 
-export default function App() {
+function AppInner() {
   const [activeModule, setActiveModule] = useState<'home' | AppModuleKind>('home');
   const [initialProject] = useState(readSavedProject);
   const projectFileInput = useRef<HTMLInputElement>(null);
@@ -265,6 +283,40 @@ export default function App() {
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [worktopDepthCm, setWorktopDepthCm] = useState<number>(RULES_CONFIG.worktop.canonicalDepthCm);
+  const [buildingOpenings, setBuildingOpenings] = useState<
+    Array<{
+      id: string;
+      kind: 'window' | 'door';
+      wall: 'A' | 'B' | 'C';
+      offsetCm: number;
+      widthCm: number;
+      heightCm: number;
+      sillHeightCm: number;
+    }>
+  >([]);
+  const {
+    settings: lrgxSettings,
+    setSettings: setLrgxSettings,
+    enabled: lrgxEnabled,
+    setEnabled: setLrgxEnabled,
+    placements: lrgxPlacements,
+    assignModulePlacement: assignLrgxModulePlacement,
+  } = useLrgxBuilding();
+  const [lrgxKitchenWallIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('mcp') !== 'true') return;
+    const bridge = getMcpBridge();
+    bridge.connect(activeModule);
+    return () => bridge.destroy();
+    // Lidhet një herë kur aktivizohet ?mcp=true
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    getMcpBridge().setActiveModule(activeModule);
+  }, [activeModule]);
 
   useEffect(() => {
     const onHelpKey = (e: KeyboardEvent) => {
@@ -598,6 +650,606 @@ export default function App() {
     setHistoryTick((t) => t + 1);
     showToast('Ndryshimi u ribë.', 'info');
   }, [applyConfig, showToast]);
+
+  const mcpStateRef = useRef({
+    activeModule,
+    projectConfig,
+    handleUndo,
+    handleRedo,
+    worktopDepthCm,
+    buildingOpenings,
+    lrgxSettings,
+    lrgxEnabled,
+    lrgxPlacements,
+  });
+  mcpStateRef.current = {
+    activeModule,
+    projectConfig,
+    handleUndo,
+    handleRedo,
+    worktopDepthCm,
+    buildingOpenings,
+    lrgxSettings,
+    lrgxEnabled,
+    lrgxPlacements,
+  };
+
+  useEffect(() => {
+    const bridge = getMcpBridge();
+    const unsubs = [
+      bridge.registerHandler('get_scene_state', (params) => {
+        const { activeModule: mod, projectConfig: cfg } = mcpStateRef.current;
+        const summary = {
+          activeModule: mod,
+          projectId: cfg.projectId,
+          layoutShape: cfg.layoutShape,
+          wallLengthCm: cfg.wallLengthCm,
+          wallLengthBCm: cfg.wallLengthBCm,
+          wallLengthCCm: cfg.wallLengthCCm,
+          globalMaterial: cfg.globalMaterial,
+          globalHandle: cfg.globalHandle,
+          modulesACount: cfg.modulesA.length,
+          modulesBCount: cfg.modulesB.length,
+          modulesCCount: cfg.modulesC.length,
+          islandsCount: (cfg.islands ?? []).length,
+        };
+        if (params.detail === 'full') {
+          return {
+            ...summary,
+            modulesA: cfg.modulesA,
+            modulesB: cfg.modulesB,
+            modulesC: cfg.modulesC,
+            islands: cfg.islands,
+          };
+        }
+        return summary;
+      }),
+      bridge.registerHandler('undo', (params) => {
+        const steps = Math.max(1, Math.min(20, params.steps ?? 1));
+        for (let i = 0; i < steps; i++) mcpStateRef.current.handleUndo();
+        return { undone: steps };
+      }),
+      bridge.registerHandler('redo', (params) => {
+        const steps = Math.max(1, Math.min(20, params.steps ?? 1));
+        for (let i = 0; i < steps; i++) mcpStateRef.current.handleRedo();
+        return { redone: steps };
+      }),
+      bridge.registerHandler('clear_project', () => {
+        setModulesA([]);
+        setModulesB([]);
+        setModulesC([]);
+        setIslands([]);
+        setSelectedId(null);
+        return { cleared: true };
+      }),
+      bridge.registerHandler('capture_viewport', async (params) => {
+        const capturer = bridge.getViewportCapturer();
+        if (capturer) {
+          return await capturer(params);
+        }
+        const canvas = document.querySelector('canvas');
+        if (!canvas) {
+          throw new Error('VIEWPORT_UNAVAILABLE: Nuk u gjet asnjë canvas 3D aktiv në skenë.');
+        }
+        const format = params.format ?? 'jpeg';
+        const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+        const quality = params.quality ?? 0.85;
+        const dataUrl = canvas.toDataURL(mimeType, quality);
+        const commaIdx = dataUrl.indexOf(',');
+        const imageBase64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+        return {
+          imageBase64,
+          mimeType,
+          format,
+          width: canvas.width,
+          height: canvas.height,
+        };
+      }),
+      bridge.registerHandler('cabinet_list_presets', () => ({
+        kitchenPresets: REFERENCE_SCENARIOS.map((s) => ({
+          id: s.id,
+          title: s.title,
+          style: s.style,
+          layoutShape: s.config.layoutShape,
+          wallLengthCm: s.config.wallLengthCm,
+        })),
+        baseModuleTypes: Object.keys(BASE_MODULE_METAS),
+      })),
+      bridge.registerHandler('cabinet_add', (params) => {
+        const baseType = params.baseType as keyof typeof BASE_MODULE_METAS;
+        const meta = BASE_MODULE_METAS[baseType];
+        if (!meta) {
+          throw new Error(`VALIDATION_ERROR: Lloji i modulit '${params.baseType}' nuk ekziston.`);
+        }
+        const cfg = mcpStateRef.current.projectConfig;
+        const run = params.run ?? 'A';
+        const newMod: ModularItem = {
+          id: `mcp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          baseType,
+          widthCm: params.widthCm ?? meta.defaultWidth,
+          depthCm: params.depthCm ?? (isTallModuleType(baseType) ? 58 : 56),
+          heightCm: params.heightCm ?? (isTallModuleType(baseType) ? 217.8 : 82),
+          wallType: (params.wallType as ModularItem['wallType']) ?? 'StandardDoor',
+          wallHeightCm: params.wallHeightCm ?? 72,
+          wallDepthCm: params.wallDepthCm ?? 35,
+          handle: (params.handle as HandleType) ?? cfg.globalHandle,
+          material: (params.material as CabinetMaterial) ?? cfg.globalMaterial,
+          hasLedStrip: params.hasLedStrip ?? false,
+          ...(params.drawerCount !== undefined ? { drawerCount: params.drawerCount as 2 | 3 | 4 } : {}),
+        };
+        const insertInto = (prev: ModularItem[]) => {
+          const idx = params.insertIndex;
+          if (idx !== undefined && idx >= 0 && idx <= prev.length) {
+            return [...prev.slice(0, idx), newMod, ...prev.slice(idx)];
+          }
+          return [...prev, newMod];
+        };
+        if (run === 'B') setModulesB(insertInto);
+        else if (run === 'C') setModulesC(insertInto);
+        else setModulesA(insertInto);
+        setSelectedId(newMod.id);
+        return { added: newMod, run };
+      }),
+      bridge.registerHandler('cabinet_update', (params) => {
+        const { id, ...patch } = params;
+        const applyPatch = (list: ModularItem[]): { next: ModularItem[]; updated: ModularItem | null } => {
+          let updated: ModularItem | null = null;
+          const next = list.map((m) => {
+            if (m.id !== id) return m;
+            updated = { ...m, ...(patch as Partial<ModularItem>) };
+            return updated;
+          });
+          return { next, updated };
+        };
+        const cfg = mcpStateRef.current.projectConfig;
+        const a = applyPatch(cfg.modulesA);
+        if (a.updated) { setModulesA(a.next); return { updated: a.updated, run: 'A' }; }
+        const b = applyPatch(cfg.modulesB);
+        if (b.updated) { setModulesB(b.next); return { updated: b.updated, run: 'B' }; }
+        const c = applyPatch(cfg.modulesC);
+        if (c.updated) { setModulesC(c.next); return { updated: c.updated, run: 'C' }; }
+        throw new Error(`NOT_FOUND: Moduli me id '${id}' nuk u gjet.`);
+      }),
+      bridge.registerHandler('cabinet_delete', (params) => {
+        const { id } = params;
+        const cfg = mcpStateRef.current.projectConfig;
+        if (cfg.modulesA.some((m) => m.id === id)) {
+          setModulesA((prev) => prev.filter((m) => m.id !== id));
+          setSelectedId((cur) => (cur === id ? null : cur));
+          return { deletedId: id, run: 'A' };
+        }
+        if (cfg.modulesB.some((m) => m.id === id)) {
+          setModulesB((prev) => prev.filter((m) => m.id !== id));
+          setSelectedId((cur) => (cur === id ? null : cur));
+          return { deletedId: id, run: 'B' };
+        }
+        if (cfg.modulesC.some((m) => m.id === id)) {
+          setModulesC((prev) => prev.filter((m) => m.id !== id));
+          setSelectedId((cur) => (cur === id ? null : cur));
+          return { deletedId: id, run: 'C' };
+        }
+        throw new Error(`NOT_FOUND: Moduli me id '${id}' nuk u gjet.`);
+      }),
+      bridge.registerHandler('get_cutlist_bom', (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        const bom = generateBomFromConfig(cfg);
+        const parts = bom.partSpecs?.length
+          ? kitchenPartSpecsToCuttableParts(bom.partSpecs)
+          : kitchenCuttingPiecesToCuttableParts(bom.cuttingList);
+        return {
+          projectId: cfg.projectId,
+          totalBoardAreaM2: bom.totalBoardAreaM2,
+          totalWorktopAreaM2: bom.totalWorktopAreaM2,
+          totalEdgeBandingM: bom.totalEdgeBandingM,
+          totalEdgeBanding04M: bom.totalEdgeBanding04M ?? 0,
+          partsCount: parts.length,
+          hardwareCount: bom.hardwareList.length,
+          ...(params.includeParts !== false ? { parts } : {}),
+          ...(params.includeHardware !== false ? { hardware: bom.hardwareList } : {}),
+          appliances: bom.appliancesList,
+        };
+      }),
+      bridge.registerHandler('run_2d_nesting', (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        const bom = generateBomFromConfig(cfg);
+        const parts = bom.partSpecs?.length
+          ? kitchenPartSpecsToCuttableParts(bom.partSpecs)
+          : kitchenCuttingPiecesToCuttableParts(bom.cuttingList);
+        const profile = getDefaultFactoryProfile();
+        const sheetCfg = {
+          sheetLengthMm: params.sheetLengthMm ?? profile.sheetLengthMm,
+          sheetWidthMm: params.sheetWidthMm ?? profile.sheetWidthMm,
+          trimMarginMm: profile.trimMarginMm,
+          sawKerfMm: profile.sawKerfMm,
+          respectGrain: true,
+        };
+        const nesting = runSheetNesting(parts, sheetCfg);
+        const kpis = calculateSheetNestingKpis(nesting.sheets);
+        return {
+          totalSheets: nesting.sheets.length,
+          oversizedCount: nesting.oversizedParts.length,
+          nonSheetCount: (nesting.nonSheetParts ?? []).length,
+          kpis,
+          sheets: nesting.sheets.map((s, idx) => ({
+            sheetIndex: idx + 1,
+            materialKey: s.materialKey,
+            thicknessMm: s.thicknessMm,
+            placedCount: s.placedParts.length,
+            efficiencyPct: s.efficiencyPct,
+            ...(params.includePlacements ? { placedParts: s.placedParts } : {}),
+          })),
+        };
+      }),
+      bridge.registerHandler('export_dxf_or_labels', (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        const bom = generateBomFromConfig(cfg);
+        const parts = bom.partSpecs?.length
+          ? kitchenPartSpecsToCuttableParts(bom.partSpecs)
+          : kitchenCuttingPiecesToCuttableParts(bom.cuttingList);
+        const profile = getDefaultFactoryProfile();
+        const nesting = runSheetNesting(parts, {
+          sheetLengthMm: profile.sheetLengthMm,
+          sheetWidthMm: profile.sheetWidthMm,
+          trimMarginMm: profile.trimMarginMm,
+          sawKerfMm: profile.sawKerfMm,
+          respectGrain: true,
+        });
+        const labels = nesting.sheets.flatMap((s, sheetIdx) =>
+          s.placedParts.map((p, partIdx) => ({
+            sheetIndex: sheetIdx + 1,
+            partIndex: partIdx + 1,
+            partId: p.part.id,
+            label: p.part.partName,
+            materialKey: s.materialKey,
+            thicknessMm: s.thicknessMm,
+            widthMm: p.placedLengthMm,
+            heightMm: p.placedWidthMm,
+            edgeBandingMm: p.part.edgeBandingMm,
+          }))
+        );
+        return {
+          kind: params.kind ?? 'labels_summary',
+          totalLabels: labels.length,
+          totalSheets: nesting.sheets.length,
+          labels,
+        };
+      }),
+      bridge.registerHandler('calculate_quote', (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        const bom = generateBomFromConfig(cfg);
+        const parts = bom.partSpecs?.length
+          ? kitchenPartSpecsToCuttableParts(bom.partSpecs)
+          : kitchenCuttingPiecesToCuttableParts(bom.cuttingList);
+        const profile = getDefaultFactoryProfile();
+        const nesting = runSheetNesting(parts, {
+          sheetLengthMm: profile.sheetLengthMm,
+          sheetWidthMm: profile.sheetWidthMm,
+          trimMarginMm: profile.trimMarginMm,
+          sawKerfMm: profile.sawKerfMm,
+          respectGrain: true,
+        });
+        const costing = calculateProjectCosting({
+          parts,
+          nestingResult: nesting,
+          edgeBandingLinearMeters: {
+            twoMm: bom.totalEdgeBandingM,
+            zeroPointFourMm: bom.totalEdgeBanding04M ?? 0,
+          },
+          hardware: bom.hardwareList.map((h) => ({ name: h.name, quantity: h.quantity })),
+          rates: {
+            sheetPrices: { default: 55, HDF: 22, MDF: 68 },
+            edgeBandingPricePerMl: { twoMm: 1.5, zeroPointFourMm: 0.7 },
+            hardwarePrices: {},
+            laborCost: 180,
+            assemblyCost: 150,
+            transportCost: 60,
+            marginPercent: 25,
+            vatPercent: 20,
+            currency: 'EUR',
+          },
+        });
+        return params.includeBreakdown === false
+          ? { currency: costing.currency, grandTotal: costing.grandTotal, sellingPrice: costing.sellingPrice }
+          : costing;
+      }),
+      bridge.registerHandler('sync_to_3dsmax', async (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        const basePayload = buildKitchenPayload(cfg);
+        const payload = mcpStateRef.current.lrgxEnabled
+          ? { ...basePayload, lrgxBuilding: encodeLrgxRecipePayload(mcpStateRef.current.lrgxSettings, mcpStateRef.current.lrgxPlacements) }
+          : basePayload;
+        const action = params.action ?? 'BUILD_KITCHEN';
+        const res = await sendTo3dsMax(action, payload);
+        return { action, hasLrgxBuilding: mcpStateRef.current.lrgxEnabled, result: res };
+      }),
+      bridge.registerHandler('export_glb', (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        const payload = buildKitchenPayload(cfg);
+        return {
+          status: 'metadata_ready',
+          projectId: cfg.projectId,
+          modulesCount: cfg.modulesA.length + cfg.modulesB.length + cfg.modulesC.length,
+          islandsCount: (cfg.islands ?? []).length,
+          ...(params.includeMetadata !== false ? { scenePayload: payload } : {}),
+        };
+      }),
+      bridge.registerHandler('building_set_outline', (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        if (params.layoutShape) setLayoutShape(params.layoutShape);
+        if (params.wallLengthCm !== undefined) setWallLengthCm(params.wallLengthCm);
+        if (params.cornerAB) setCornerAB(params.cornerAB);
+        if (params.cornerAC) setCornerAC(params.cornerAC);
+
+        let nextOutline = mcpStateRef.current.lrgxSettings.outline;
+        let nextEnabled = mcpStateRef.current.lrgxEnabled;
+        if (params.points && params.points.length >= 3) {
+          nextOutline = params.points.map((pt) => ({ x: pt.x, y: pt.y, z: pt.z ?? 0 }));
+          nextEnabled = params.lrgxEnabled ?? true;
+        } else if (params.rectangle) {
+          nextOutline = createRectangleOutline(params.rectangle.widthCm, params.rectangle.lengthCm);
+          nextEnabled = params.lrgxEnabled ?? true;
+        } else if (params.lrgxEnabled !== undefined) {
+          nextEnabled = params.lrgxEnabled;
+        }
+
+        const nextLrgx: LrgxSettings = { ...mcpStateRef.current.lrgxSettings, outline: nextOutline };
+        setLrgxSettings(nextLrgx);
+        setLrgxEnabled(nextEnabled);
+        const validation = lrgxValidate(nextLrgx);
+
+        return {
+          layoutShape: params.layoutShape ?? cfg.layoutShape,
+          wallLengthCm: params.wallLengthCm ?? cfg.wallLengthCm,
+          cornerAB: params.cornerAB ?? cfg.cornerAB,
+          cornerAC: params.cornerAC ?? cfg.cornerAC,
+          lrgxEnabled: nextEnabled,
+          outlineCount: nextOutline.length,
+          lrgxValidation: validation,
+        };
+      }),
+      bridge.registerHandler('building_update_params', (params) => {
+        const cfg = mcpStateRef.current.projectConfig;
+        if (params.ceilingHeightCm !== undefined) setCeilingHeightCm(params.ceilingHeightCm);
+        if (params.plinthHeightCm !== undefined) setPlinthHeightCm(params.plinthHeightCm);
+        if (params.worktopDepthCm !== undefined) setWorktopDepthCm(params.worktopDepthCm);
+        if (params.worktopThicknessCm !== undefined) setWorktopThicknessCm(params.worktopThicknessCm);
+        if (params.backsplashMode) setBacksplashMode(params.backsplashMode);
+        if (params.topBoxEnabled !== undefined) setTopBoxEnabled(params.topBoxEnabled);
+        if (params.corniceEnabled !== undefined) setCorniceEnabled(params.corniceEnabled);
+
+        const curLrgx = mcpStateRef.current.lrgxSettings;
+        const lrgxPatch: Partial<LrgxSettings> = {};
+        if (params.wallHeight !== undefined) lrgxPatch.wallHeight = params.wallHeight;
+        if (params.wallThickness !== undefined) lrgxPatch.wallThickness = params.wallThickness;
+        if (params.stories !== undefined) lrgxPatch.stories = params.stories;
+        if (params.floors !== undefined) lrgxPatch.floors = params.floors;
+        if (params.floorThickness !== undefined) lrgxPatch.floorThickness = params.floorThickness;
+        if (params.addCeilings !== undefined) lrgxPatch.addCeilings = params.addCeilings;
+        if (params.ceilingThickness !== undefined) lrgxPatch.ceilingThickness = params.ceilingThickness;
+        if (params.roof !== undefined) lrgxPatch.roof = params.roof as LrgxRoofType;
+        if (params.pitch !== undefined) lrgxPatch.pitch = params.pitch;
+        if (params.overhang !== undefined) lrgxPatch.overhang = params.overhang;
+        if (params.roofThickness !== undefined) lrgxPatch.roofThickness = params.roofThickness;
+        if (params.ridge90 !== undefined) lrgxPatch.ridge90 = params.ridge90;
+        if (params.addChimney !== undefined) lrgxPatch.addChimney = params.addChimney;
+        if (params.chimneySize !== undefined) lrgxPatch.chimneySize = params.chimneySize;
+        if (params.chimneyHeight !== undefined) lrgxPatch.chimneyHeight = params.chimneyHeight;
+        if (params.chimneyX !== undefined) lrgxPatch.chimneyX = params.chimneyX;
+        if (params.chimneyY !== undefined) lrgxPatch.chimneyY = params.chimneyY;
+        if (params.skirting !== undefined) lrgxPatch.skirting = params.skirting;
+        if (params.skirtingHeight !== undefined) lrgxPatch.skirtingHeight = params.skirtingHeight;
+        if (params.crown !== undefined) lrgxPatch.crown = params.crown;
+        if (params.crownHeight !== undefined) lrgxPatch.crownHeight = params.crownHeight;
+        if (params.trimDepth !== undefined) lrgxPatch.trimDepth = params.trimDepth;
+        if (params.stairs !== undefined) lrgxPatch.stairs = params.stairs;
+        if (params.stairWall !== undefined) lrgxPatch.stairWall = params.stairWall;
+        if (params.stairWidth !== undefined) lrgxPatch.stairWidth = params.stairWidth;
+        if (params.stairRun !== undefined) lrgxPatch.stairRun = params.stairRun;
+        if (params.stairSteps !== undefined) lrgxPatch.stairSteps = params.stairSteps;
+        if (params.stairOffset !== undefined) lrgxPatch.stairOffset = params.stairOffset;
+        if (params.rails !== undefined) lrgxPatch.rails = params.rails;
+        if (params.railHeight !== undefined) lrgxPatch.railHeight = params.railHeight;
+        if (params.visuals !== undefined) lrgxPatch.visuals = params.visuals;
+
+        const hasLrgxChanges = Object.keys(lrgxPatch).length > 0;
+        const nextLrgx: LrgxSettings = { ...curLrgx, ...lrgxPatch };
+        if (hasLrgxChanges) setLrgxSettings(nextLrgx);
+        const nextEnabled = params.lrgxEnabled ?? (hasLrgxChanges ? true : mcpStateRef.current.lrgxEnabled);
+        if (params.lrgxEnabled !== undefined || hasLrgxChanges) setLrgxEnabled(nextEnabled);
+
+        return {
+          ceilingHeightCm: params.ceilingHeightCm ?? cfg.ceilingHeightCm,
+          plinthHeightCm: params.plinthHeightCm ?? cfg.plinthHeightCm,
+          worktopDepthCm: params.worktopDepthCm ?? mcpStateRef.current.worktopDepthCm,
+          worktopThicknessCm: params.worktopThicknessCm ?? cfg.worktopThicknessCm,
+          backsplashMode: params.backsplashMode ?? cfg.backsplashMode,
+          topBoxEnabled: params.topBoxEnabled ?? cfg.topBoxEnabled,
+          corniceEnabled: params.corniceEnabled ?? cfg.corniceEnabled,
+          lrgxEnabled: nextEnabled,
+          lrgx: nextLrgx,
+          lrgxValidation: lrgxValidate(nextLrgx),
+        };
+      }),
+      bridge.registerHandler('building_manage_opening', (params) => {
+        const op = params.operation ?? 'list';
+        const isLrgx =
+          params.target === 'lrgx' ||
+          params.wallIndex !== undefined ||
+          params.lrgxType !== undefined ||
+          params.centerPercent !== undefined ||
+          (params.target === undefined && mcpStateRef.current.lrgxEnabled && !params.wall);
+
+        if (isLrgx) {
+          const curLrgx = mcpStateRef.current.lrgxSettings;
+          if (op === 'list') {
+            return { target: 'lrgx', operation: op, openings: curLrgx.openings };
+          }
+          if (op === 'add') {
+            const type =
+              params.lrgxType ?? (params.kind === 'door' ? 'Door' : 'Window');
+            const item: LrgxOpening = {
+              id: params.id ?? `lrgx_open_${Date.now().toString(36)}_${curLrgx.openings.length + 1}`,
+              wallIndex: params.wallIndex ?? 0,
+              level: params.level ?? 0,
+              type,
+              centerPercent: params.centerPercent ?? 50,
+              width: params.widthCm ?? (type === 'Door' ? 90 : 120),
+              height: params.heightCm ?? (type === 'Door' ? 210 : 110),
+              sillHeight: params.sillHeightCm ?? (type === 'Window' ? 90 : 0),
+              doorOpenPercent: params.doorOpenPercent ?? (type === 'Door' ? 25 : 0),
+              hinge: (params.hinge as 1 | 2 | undefined) ?? 1,
+            };
+            const nextLrgx: LrgxSettings = { ...curLrgx, openings: [...curLrgx.openings, item] };
+            setLrgxSettings(nextLrgx);
+            setLrgxEnabled(true);
+            return { target: 'lrgx', operation: op, added: item, openings: nextLrgx.openings, validation: lrgxValidate(nextLrgx) };
+          }
+          if (!params.id) {
+            throw new Error("VALIDATION_ERROR: 'id' është i detyrueshëm për update/remove.");
+          }
+          if (op === 'remove') {
+            const nextOpenings = curLrgx.openings.filter((o) => o.id !== params.id);
+            const nextLrgx: LrgxSettings = { ...curLrgx, openings: nextOpenings };
+            setLrgxSettings(nextLrgx);
+            return { target: 'lrgx', operation: op, removedId: params.id, openings: nextOpenings };
+          }
+          const nextOpenings = curLrgx.openings.map((o) =>
+            o.id !== params.id
+              ? o
+              : {
+                  ...o,
+                  ...(params.wallIndex !== undefined ? { wallIndex: params.wallIndex } : {}),
+                  ...(params.level !== undefined ? { level: params.level } : {}),
+                  ...(params.lrgxType ? { type: params.lrgxType } : {}),
+                  ...(params.centerPercent !== undefined ? { centerPercent: params.centerPercent } : {}),
+                  ...(params.widthCm !== undefined ? { width: params.widthCm } : {}),
+                  ...(params.heightCm !== undefined ? { height: params.heightCm } : {}),
+                  ...(params.sillHeightCm !== undefined ? { sillHeight: params.sillHeightCm } : {}),
+                  ...(params.doorOpenPercent !== undefined ? { doorOpenPercent: params.doorOpenPercent } : {}),
+                  ...(params.hinge !== undefined ? { hinge: params.hinge as 1 | 2 } : {}),
+                }
+          );
+          const nextLrgx: LrgxSettings = { ...curLrgx, openings: nextOpenings };
+          setLrgxSettings(nextLrgx);
+          return { target: 'lrgx', operation: op, openings: nextOpenings, validation: lrgxValidate(nextLrgx) };
+        }
+
+        const current = mcpStateRef.current.buildingOpenings;
+        if (op === 'list') {
+          return { operation: op, openings: current };
+        }
+        if (op === 'add') {
+          const item = {
+            id: params.id ?? `open_${Date.now().toString(36)}`,
+            kind: params.kind ?? ('window' as const),
+            wall: params.wall ?? ('A' as const),
+            offsetCm: params.offsetCm ?? 60,
+            widthCm: params.widthCm ?? 120,
+            heightCm: params.heightCm ?? 110,
+            sillHeightCm: params.sillHeightCm ?? 100,
+          };
+          const next = [...current, item];
+          setBuildingOpenings(next);
+          return { operation: op, added: item, openings: next };
+        }
+        if (!params.id) {
+          throw new Error("VALIDATION_ERROR: 'id' është i detyrueshëm për update/remove.");
+        }
+        if (op === 'remove') {
+          const next = current.filter((o) => o.id !== params.id);
+          setBuildingOpenings(next);
+          return { operation: op, removedId: params.id, openings: next };
+        }
+        const next = current.map((o) =>
+          o.id !== params.id
+            ? o
+            : {
+                ...o,
+                ...(params.kind ? { kind: params.kind } : {}),
+                ...(params.wall ? { wall: params.wall } : {}),
+                ...(params.offsetCm !== undefined ? { offsetCm: params.offsetCm } : {}),
+                ...(params.widthCm !== undefined ? { widthCm: params.widthCm } : {}),
+                ...(params.heightCm !== undefined ? { heightCm: params.heightCm } : {}),
+                ...(params.sillHeightCm !== undefined ? { sillHeightCm: params.sillHeightCm } : {}),
+              }
+        );
+        setBuildingOpenings(next);
+        return { operation: op, openings: next };
+      }),
+      bridge.registerHandler('building_manage_room', (params) => {
+        const op = params.operation ?? 'list';
+        const curLrgx = mcpStateRef.current.lrgxSettings;
+        const rooms = curLrgx.rooms ?? [];
+        if (op === 'list') {
+          return { target: 'lrgx', operation: op, rooms };
+        }
+        if (op === 'add') {
+          const fallbackPoly = curLrgx.outline.length >= 3
+            ? curLrgx.outline.map((p) => ({ ...p }))
+            : [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }];
+          const room = {
+            id: params.id ?? `room_${Date.now().toString(36)}_${rooms.length + 1}`,
+            name: params.name ?? `Dhoma ${rooms.length + 1}`,
+            level: params.level ?? 1,
+            polygon: params.polygon ?? fallbackPoly,
+          };
+          const nextLrgx: LrgxSettings = { ...curLrgx, rooms: [...rooms, room] };
+          setLrgxSettings(nextLrgx);
+          setLrgxEnabled(true);
+          return { target: 'lrgx', operation: op, added: room, rooms: nextLrgx.rooms };
+        }
+        if (!params.id) {
+          throw new Error("VALIDATION_ERROR: 'id' është i detyrueshëm për update/remove.");
+        }
+        if (op === 'remove') {
+          const nextRooms = rooms.filter((r) => r.id !== params.id);
+          const nextLrgx: LrgxSettings = { ...curLrgx, rooms: nextRooms };
+          setLrgxSettings(nextLrgx);
+          return { target: 'lrgx', operation: op, removedId: params.id, rooms: nextRooms };
+        }
+        const nextRooms = rooms.map((r) =>
+          r.id !== params.id
+            ? r
+            : {
+                ...r,
+                ...(params.name !== undefined ? { name: params.name } : {}),
+                ...(params.level !== undefined ? { level: params.level } : {}),
+                ...(params.polygon !== undefined ? { polygon: params.polygon } : {}),
+              }
+        );
+        const nextLrgx: LrgxSettings = { ...curLrgx, rooms: nextRooms };
+        setLrgxSettings(nextLrgx);
+        return { target: 'lrgx', operation: op, rooms: nextRooms };
+      }),
+      bridge.registerHandler('assign_module_to_room', (params) => {
+        const moduleType = params.moduleType as LrgxFurnitureModuleType;
+        const current = mcpStateRef.current.lrgxPlacements[moduleType] ?? {
+          moduleType,
+          level: 1,
+          roomId: null,
+          wallIndex: null,
+          offsetCm: 0,
+        };
+        const next = {
+          ...current,
+          moduleType,
+          ...(params.level !== undefined ? { level: params.level } : {}),
+          ...(params.roomId !== undefined ? { roomId: params.roomId } : {}),
+          ...(params.wallIndex !== undefined ? { wallIndex: params.wallIndex } : {}),
+          ...(params.offsetCm !== undefined ? { offsetCm: params.offsetCm } : {}),
+        };
+        assignLrgxModulePlacement(next);
+        return {
+          assigned: next,
+          lrgxEnabled: mcpStateRef.current.lrgxEnabled,
+          rooms: mcpStateRef.current.lrgxSettings.rooms ?? [],
+        };
+      }),
+    ];
+    return () => {
+      for (const unsub of unsubs) unsub();
+    };
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1499,6 +2151,26 @@ export default function App() {
     );
   }
 
+  if (activeModule === 'building') {
+    return (
+      <ErrorBoundary
+        resetKey="building"
+        fallbackTitle="Hapësira e Ndërtesës LRGX nuk u ngarkua"
+        onBackToHome={() => setActiveModule('home')}
+      >
+        <React.Suspense
+          fallback={
+            <div className="flex items-center justify-center h-[100dvh] w-screen bg-slate-950 text-slate-100 text-xs">
+              Duke ngarkuar Ndërtesën LRGX...
+            </div>
+          }
+        >
+          <BuildingWorkspace onBackToHome={() => setActiveModule('home')} />
+        </React.Suspense>
+      </ErrorBoundary>
+    );
+  }
+
   if (activeModule === 'wardrobe') {
     return (
       <div className="flex flex-col h-[100dvh] w-screen overflow-hidden">
@@ -1740,6 +2412,8 @@ export default function App() {
         onBackToHome={() => setActiveModule('home')}
       />
 
+      <RoomPlacementBar moduleType="kitchen" />
+
       {/* CENTER WORKSPACE: ZONE B & ZONE C */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-visible lg:overflow-hidden p-2 sm:p-2.5 lg:p-3 gap-2 sm:gap-2.5 lg:gap-3">
         {/* ZONE B: Center (Schematic Preview + Timeline Ribbon) */}
@@ -1777,6 +2451,9 @@ export default function App() {
               globalMaterial={globalMaterial}
               carcassMaterial={globalCarcassMaterial}
               export2dPdfRef={schematicPdfExportRef}
+              lrgxSettings={lrgxSettings}
+              lrgxEnabled={lrgxEnabled}
+              lrgxKitchenWallIndex={lrgxKitchenWallIndex}
             />
           </div>
 
@@ -1942,5 +2619,13 @@ export default function App() {
         onClose={() => setIsTourOpen(false)}
       />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <LrgxBuildingProvider>
+      <AppInner />
+    </LrgxBuildingProvider>
   );
 }

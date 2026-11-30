@@ -30,11 +30,11 @@ describe('3dpanel-mcp protocol — konstantet dhe regjistri i veprimeve', () => 
     expect(MCP_RECONNECT_INTERVAL_MS).toBe(2_000);
   });
 
-  it('regjistron 18 veprime: 5 scene, 4 cabinetry, 3 production, 3 quoting, 3 building', () => {
-    expect(BRIDGE_ACTIONS).toHaveLength(18);
+  it('regjistron 20 veprime: 5 scene, 4 cabinetry, 3 production, 3 quoting, 5 building', () => {
+    expect(BRIDGE_ACTIONS).toHaveLength(20);
     const count = (g: string) => BRIDGE_ACTIONS.filter((a) => BRIDGE_ACTION_SPECS[a].group === g).length;
     expect([count('scene'), count('cabinetry'), count('production'), count('quoting'), count('building')]).toEqual([
-      5, 4, 3, 3, 3,
+      5, 4, 3, 3, 5,
     ]);
   });
 
@@ -55,11 +55,32 @@ describe('3dpanel-mcp protocol — konstantet dhe regjistri i veprimeve', () => 
     expect(isBridgeAction('toString')).toBe(false);
   });
 
-  it('veprimet e arkitekturës (LRGX) janë regjistruar por ende pa skemë të finalizuar', () => {
-    for (const a of ['building_set_outline', 'building_update_params', 'building_manage_opening'] as const) {
+  it('veprimet e arkitekturës (LRGX) janë regjistruar me skema të finalizuara (Sprint 3)', () => {
+    for (const a of ['building_set_outline', 'building_update_params', 'building_manage_opening', 'building_manage_room', 'assign_module_to_room'] as const) {
       expect(BRIDGE_ACTION_SPECS[a].group).toBe('building');
-      expect(BRIDGE_ACTION_SPECS[a].refined).toBe(false);
+      expect(BRIDGE_ACTION_SPECS[a].refined).toBe(true);
     }
+    expect(
+      validateActionParams('assign_module_to_room', {
+        moduleType: 'kitchen',
+        wallIndex: 2,
+        level: 1,
+        offsetCm: 50,
+      }).ok
+    ).toBe(true);
+    expect(validateActionParams('building_set_outline', { layoutShape: 'LShape', wallLengthCm: 340 }).ok).toBe(true);
+    expect(validateActionParams('building_update_params', { ceilingHeightCm: 265, worktopDepthCm: 75 }).ok).toBe(true);
+    expect(
+      validateActionParams('building_manage_opening', {
+        operation: 'add',
+        kind: 'window',
+        wall: 'A',
+        offsetCm: 90,
+        widthCm: 120,
+        heightCm: 110,
+        sillHeightCm: 100,
+      }).ok
+    ).toBe(true);
   });
 });
 
@@ -81,16 +102,16 @@ describe('3dpanel-mcp protocol — validimi i parametrave', () => {
   });
 
   it('pranon preset kamere dhe pozicion/target eksplicit', () => {
-    for (const camera of ['iso', 'front', 'top', 'inside']) {
-      expect(validateActionParams('capture_viewport', { camera }).ok).toBe(true);
+    for (const cameraPreset of ['iso', 'front', 'top', 'inside']) {
+      expect(validateActionParams('capture_viewport', { cameraPreset }).ok).toBe(true);
     }
     expect(
-      validateActionParams('capture_viewport', { camera: { position: [200, 150, 300], target: [0, 90, 0] } }).ok
+      validateActionParams('capture_viewport', { cameraPosition: [200, 150, 300], cameraTarget: [0, 90, 0] }).ok
     ).toBe(true);
   });
 
   it('refuzon preset të panjohur, rezolucion jashtë kufijve dhe çelësa të panjohur', () => {
-    const bad = [{ camera: 'back' }, { width: 100 }, { width: 5000 }, { format: 'gif' }, { foo: 1 }];
+    const bad = [{ cameraPreset: 'back' }, { width: 100 }, { width: 5000 }, { format: 'gif' }, { foo: 1 }];
     for (const params of bad) {
       const r = validateActionParams('capture_viewport', params);
       expect(r.ok).toBe(false);
@@ -108,6 +129,41 @@ describe('3dpanel-mcp protocol — validimi i parametrave', () => {
     const r = validateActionParams('undo', undefined);
     expect(r.ok && r.value).toEqual({ steps: 1 });
     expect(validateActionParams('redo', { steps: 21 }).ok).toBe(false);
+  });
+
+  it('Sprint 1: cabinet_* kanë skema të finalizuara dhe validojnë parametrat', () => {
+    for (const a of ['cabinet_add', 'cabinet_update', 'cabinet_delete', 'cabinet_list_presets'] as const) {
+      expect(BRIDGE_ACTION_SPECS[a].refined).toBe(true);
+    }
+    const addOk = validateActionParams('cabinet_add', { baseType: 'DrawerPack', widthCm: 80 });
+    expect(addOk.ok).toBe(true);
+    if (addOk.ok) expect(addOk.value).toMatchObject({ run: 'A', baseType: 'DrawerPack', widthCm: 80 });
+
+    expect(validateActionParams('cabinet_add', {}).ok).toBe(false);
+    expect(validateActionParams('cabinet_update', { id: 'm1', style: 'Fluted', curvedRadiusCm: 30 }).ok).toBe(true);
+    expect(validateActionParams('cabinet_update', { id: 'm1', curvedRadiusCm: 5 }).ok).toBe(false);
+    expect(validateActionParams('cabinet_delete', { id: 'm1' }).ok).toBe(true);
+    expect(validateActionParams('cabinet_list_presets', {}).ok).toBe(true);
+  });
+
+  it('Sprint 2: production & quoting kanë skema të finalizuara dhe validojnë parametrat', () => {
+    for (const a of [
+      'run_2d_nesting',
+      'get_cutlist_bom',
+      'export_dxf_or_labels',
+      'calculate_quote',
+      'sync_to_3dsmax',
+      'export_glb',
+    ] as const) {
+      expect(BRIDGE_ACTION_SPECS[a].refined).toBe(true);
+    }
+    expect(validateActionParams('run_2d_nesting', {}).ok).toBe(true);
+    expect(validateActionParams('run_2d_nesting', { sheetLengthMm: 2800, sheetWidthMm: 2070 }).ok).toBe(true);
+    expect(validateActionParams('get_cutlist_bom', { includeParts: false }).ok).toBe(true);
+    expect(validateActionParams('export_dxf_or_labels', { kind: 'labels_summary' }).ok).toBe(true);
+    expect(validateActionParams('calculate_quote', {}).ok).toBe(true);
+    expect(validateActionParams('sync_to_3dsmax', { action: 'BUILD_KITCHEN' }).ok).toBe(true);
+    expect(validateActionParams('export_glb', {}).ok).toBe(true);
   });
 });
 
