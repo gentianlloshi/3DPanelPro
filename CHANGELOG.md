@@ -2,7 +2,17 @@
 
 Të gjitha ndryshimet e rëndësishme në projektin **"3DPanel - Modular Kitchen Configurator"** dokumentohen në këtë skedar sipas standardit [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-Data e përditësimit: **2026-11-24**
+Data e përditësimit: **2026-11-30**
+
+---
+
+## [3.0.0] - 2026-11-30
+
+### Shtuar (Added)
+- **Serveri `3dpanel-mcp` (20 mjete):** Urë WebSocket (`ws://127.0.0.1:3945`) dhe klient browser (`?mcp=true`) me 5 grupe veprimesh (`scene`, `cabinetry`, `production`, `quoting`, `building`) përfshirë `building_manage_room`, `assign_module_to_room` dhe `capture_viewport`.
+- **Arkitektura LRGX Multi-Room (`BuildingWorkspace`):** Modul i pavarur për ndërtesën (`LrgxBuildingContext`), mbështetje për `interiorWalls` dhe `rooms` (`LrgxRoomZone`) në `PlanEditor2D.tsx` dhe `buildLrgxBuilding.ts`.
+- **Konteksti 3D & Wall Snap në të 5 Modulet:** `<RoomPlacementBar />` dhe `useLrgxRoomContext3D` në `Kitchen`, `Wardrobe`, `Hallway`, `TvFurniture` dhe `LinkageDoor` me mënyrat `Solid / Transparent / Fsheh Muret`.
+- **Projekti i Unifikuar `1:N`:** `encodeLrgxRecipePayload(settings, placements?)` eksporton `modulePlacements` drejt 3ds Max; verifikuar me **395 teste në 29 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅.
 
 ---
 

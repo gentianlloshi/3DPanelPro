@@ -1,10 +1,10 @@
 # Regjistri i Ndryshimeve (CHANGELOG.md)
 
-Data: 2026-11-22
-Versioni: `v2.9.0`
-Shtrihet në skedarët burim: `src/`, `tests/`, `app/applet/docs/ssot/`
+Data: 2026-11-30
+Versioni: `v3.0.0`
+Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`
 
-## [Unreleased] - 2026-11-30
+## [3.0.0] - 2026-11-30
 ### Shtuar (Sprint LRGX-6: Projekti i Unifikuar 1:N & MCP Multi-Room Workflow)
 - Zgjeruar **`src/services/maxBridge.ts`** (`encodeLrgxRecipePayload(settings, placements?)`) me parametrin opsional `placements: LrgxModulePlacement[]`, duke eksportuar `modulePlacements` **1:N** (kitchen / wardrobe / hallway / tvFurniture / linkageDoor → `level` + `roomId` + `wallIndex` + `offsetCm`) drejtpërsëdrejti drejt 3ds Max. Kur `lrgxEnabled=true`, handler `sync_to_3dsmax` në **`src/App.tsx`** dërgon placements bashkë me recetën LRGX.
 - Shtuar veprimi MCP **`assign_module_to_room`** (5-i i grupit `building`) në **`server/mcp/protocol.ts`**, **`server/mcp/index.ts`** dhe **`src/App.tsx`** (**20 veprime MCP gjithsej**: 5 scene, 4 cabinetry, 3 production, 3 quoting, 5 building).
