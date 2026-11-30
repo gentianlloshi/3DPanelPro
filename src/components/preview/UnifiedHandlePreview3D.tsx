@@ -38,12 +38,20 @@ import {
   EyeOff,
   ImageDown,
   Layers,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   Sun,
   XCircle,
   Sparkles,
 } from 'lucide-react';
 import { AiPromptExportModal } from './AiPromptExportModal';
+import {
+  computeLensMmFromFov,
+  MAX_VIEWPORT_FOV_DEG,
+  MIN_VIEWPORT_FOV_DEG,
+  useViewportFullscreen,
+} from '../../hooks/useViewportFullscreen';
 
 export type CameraPreset = 'iso' | 'front' | 'top' | 'handles';
 
@@ -110,6 +118,8 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
   const isSoftwareGlRef = useRef<boolean>(detectSoftwareGl());
 
   const { glError, setGlError, contextLost, retryCount, handleRetry, attachContextListeners } = useWebglGuard();
+  const { wrapperRef, isFullscreen, toggleFullscreen } = useViewportFullscreen();
+  const [cameraFov, setCameraFov] = useState<number>(40);
 
   const [ghostPanels, setGhostPanels] = useState(true);
   const [localDoorsHidden, setLocalDoorsHidden] = useState(false);
@@ -120,6 +130,14 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (cameraRef.current) {
+      cameraRef.current.fov = cameraFov;
+      cameraRef.current.updateProjectionMatrix();
+      requestRenderRef.current();
+    }
+  }, [cameraFov]);
 
   const previewVertical: 'kitchen' | 'wardrobe' | 'hallway' | 'tvFurniture' | 'linkageDoor' =
     vertical ??
@@ -229,7 +247,7 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
           renderer: rendererRef.current,
           scene: sceneRef.current,
           camera: cameraRef.current,
-          targetWidthPx: 2560,
+          targetWidthPx: isFullscreen ? 3840 : 2560,
           transparentBackground: true,
           hideHelpers: true,
           isSoftwareGl: isSoftwareGlRef.current,
@@ -255,7 +273,7 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
           renderer: rendererRef.current,
           scene: sceneRef.current,
           camera: cameraRef.current,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           transparentBackground: true,
           hideHelpers: true,
           isSoftwareGl: isSoftwareGlRef.current,
@@ -289,7 +307,7 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
     scene.background = new THREE.Color(0x18181b);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 3000);
+    const camera = new THREE.PerspectiveCamera(cameraFov, width / height, 0.5, 3000);
     const ctr = sceneBounds.center;
     const sz = sceneBounds.size;
     const maxDim = Math.max(sz.x, sz.y, sz.z, 100);
@@ -388,6 +406,8 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
       rendererRef.current.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && onSelectModule) {
@@ -398,6 +418,7 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
 
     return () => {
       cancelAnimationFrame(animId);
+      resizeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeyDown);
       detachListeners();
@@ -567,7 +588,14 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
   ]);
 
   return (
-    <div className={`relative flex flex-col bg-zinc-950 border border-zinc-800 rounded-lg overflow-hidden ${className}`}>
+    <div
+      ref={wrapperRef}
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[70] w-screen h-screen flex flex-col bg-zinc-950 rounded-none border-0 overflow-hidden'
+          : `relative flex flex-col bg-zinc-950 border border-zinc-800 rounded-lg overflow-hidden ${className}`
+      }
+    >
       {/* Top Banner / Summary */}
       <div className="flex items-center justify-between px-4 py-2 bg-zinc-900 border-b border-zinc-800 text-xs">
         <div className="flex items-center gap-3">
@@ -723,6 +751,27 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
             />
           </div>
 
+          {/* FOV Slider */}
+          <div
+            className="flex items-center gap-1 px-1.5 py-0.5 bg-zinc-800/80 rounded border border-zinc-700"
+            title="Ndrysho këndin e kamerës (FOV / Gjatesia Fokale)"
+          >
+            <Camera className="w-3 h-3 text-sky-400 shrink-0" aria-hidden="true" />
+            <input
+              type="range"
+              min={MIN_VIEWPORT_FOV_DEG}
+              max={MAX_VIEWPORT_FOV_DEG}
+              step={1}
+              value={cameraFov}
+              onChange={(e) => setCameraFov(Number(e.target.value))}
+              aria-label="Këndi i Kamerës (FOV)"
+              className="w-14 h-1 accent-sky-500 cursor-pointer"
+            />
+            <span className="text-[10px] font-mono text-zinc-200 tabular-nums whitespace-nowrap">
+              {cameraFov}° · ~{computeLensMmFromFov(cameraFov)}mm
+            </span>
+          </div>
+
           {/* Deselect module */}
           {selectedId && onSelectModule && (
             <button
@@ -764,13 +813,34 @@ export const UnifiedHandlePreview3D: React.FC<UnifiedHandlePreview3DProps> = ({
           <button
             type="button"
             onClick={() => setIsAiModalOpen(true)}
-            disabled={isExportingImage || Boolean(glError) || contextLost}
+            disabled={isExportingImage || contextLost}
             aria-label="Eksporto për AI (Prompt & PNG)"
             title="Gjenero prompt arkitekturor fotorealist dhe eksporto PNG transparente për AI"
             className="flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-semibold bg-gradient-to-r from-indigo-600 to-rose-600 hover:from-indigo-500 hover:to-rose-500 text-white transition-all disabled:opacity-40 cursor-pointer shadow-sm"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>AI Prompt ✨</span>
+          </button>
+
+          {/* Fullscreen Toggle */}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? 'Dil nga Ekrani i Plotë' : 'Ekran i Plotë'}
+            aria-pressed={isFullscreen}
+            title={isFullscreen ? 'Dil nga Ekrani i Plotë (Esc)' : 'Hap pamjen 3D në Ekran të Plotë (4K PNG)'}
+            className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition-colors cursor-pointer ${
+              isFullscreen
+                ? 'bg-amber-600 hover:bg-amber-500 border-amber-500 text-white'
+                : 'bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-200'
+            }`}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+            )}
+            <span>{isFullscreen ? 'Dil' : 'Ekran i Plotë'}</span>
           </button>
         </div>
       </div>

@@ -10,7 +10,15 @@ export type AiRenderStylePreset =
   | 'project_materials'
   | 'italian_luxury'
   | 'warm_walnut_contrast'
-  | 'japandi_minimalist';
+  | 'japandi_minimalist'
+  | 'smoked_oak_brass'
+  | 'sage_terrazzo'
+  | 'obsidian_fluted_walnut'
+  | 'mediterranean_travertine'
+  | 'industrial_microcement'
+  | 'calacatta_gloss_white'
+  | 'nordic_ash_blue'
+  | 'terracotta_clay_oak';
 
 export interface AiPromptInput {
   vertical: 'kitchen' | 'wardrobe' | 'hallway' | 'tvFurniture' | 'linkageDoor';
@@ -26,24 +34,45 @@ export interface CameraPerspectiveInfo {
   isOblique: boolean;
   azimuthDeg: number;
   elevationDeg: number;
+  fovDeg: number;
+  focalLengthMm: number;
   directive: string;
 }
 
+function getCameraFovDeg(camera?: THREE.Camera): number {
+  const rawFov =
+    camera && 'fov' in camera && typeof (camera as { fov?: unknown }).fov === 'number'
+      ? (camera as { fov: number }).fov
+      : 45;
+  return Math.max(20, Math.min(85, Math.round(rawFov)));
+}
+
+function fovToLensMm(fovDeg: number): number {
+  const halfRad = (fovDeg * Math.PI) / 360;
+  return Math.round(18 / Math.max(0.05, Math.tan(halfRad)));
+}
+
 /**
- * Llogarit këndin e shikimit (azimuth & elevation) dhe kthen direktivën e rreptë
- * për kyçjen e perspektivës në modelet e imazheve AI.
+ * Llogarit këndin e shikimit (azimuth & elevation), FOV dhe gjatësinë fokale
+ * dhe kthen direktivën e rreptë për kyçjen e perspektivës në modelet e imazheve AI.
  */
 export function calculateCameraPerspective(
   camera?: THREE.Camera,
   controls?: OrbitControls
 ): CameraPerspectiveInfo {
+  const fovDeg = getCameraFovDeg(camera);
+  const focalLengthMm = fovToLensMm(fovDeg);
+
   if (!camera) {
     return {
       isOblique: true,
       azimuthDeg: 35,
       elevationDeg: 15,
+      fovDeg,
+      focalLengthMm,
       directive:
-        'CRITICAL CAMERA LOCK: Strictly lock the exact three-quarter oblique perspective vanishing points and camera angle. Do NOT flatten or rotate the camera into a straight-on front view — the outer receding side panel must remain clearly visible in depth.',
+        `CRITICAL CAMERA LOCK: Strictly lock the exact three-quarter oblique perspective vanishing points, camera angle, ` +
+        `and ${fovDeg}° vertical FOV (~${focalLengthMm}mm lens compression). Do NOT flatten or rotate the camera into a straight-on front view — the outer receding side panel must remain clearly visible in depth.`,
     };
   }
 
@@ -65,15 +94,15 @@ export function calculateCameraPerspective(
     const side = dx >= 0 ? 'right' : 'left';
     directive =
       `CRITICAL CAMERA LOCK: Strictly lock the exact three-quarter oblique perspective vanishing points and camera angle ` +
-      `(${azimuthDeg}° angle from the ${side}, ~${elevationDeg}° eye-level elevation). ` +
+      `(${azimuthDeg}° angle from the ${side}, ~${elevationDeg}° eye-level elevation, ${fovDeg}° FOV / ~${focalLengthMm}mm architectural lens). ` +
       `Do NOT flatten or rotate the camera into a straight-on front view — the outer receding side panel must remain clearly visible in depth.`;
   } else {
     directive =
-      `CRITICAL CAMERA LOCK: Maintain the strict one-point front elevation perspective (direct frontal view, ~${elevationDeg}° elevation). ` +
+      `CRITICAL CAMERA LOCK: Maintain the strict one-point front elevation perspective (direct frontal view, ~${elevationDeg}° elevation, ${fovDeg}° FOV / ~${focalLengthMm}mm architectural lens). ` +
       `Keep parallel vertical and horizontal architectural lines with zero angular keystoning.`;
   }
 
-  return { isOblique, azimuthDeg, elevationDeg, directive };
+  return { isOblique, azimuthDeg, elevationDeg, fovDeg, focalLengthMm, directive };
 }
 
 /**
@@ -119,6 +148,46 @@ export function getStylePaletteDescription(
       return (
         'PALETTE & FINISHES: Japandi Minimalist Serenity — Bleached European white oak cabinetry with subtle organic grain, ' +
         'seamless handleless J-pull/bevel reveals, warm lime-washed plaster walls, and brushed light brass discreet accents.'
+      );
+    case 'smoked_oak_brass':
+      return (
+        'PALETTE & FINISHES: Smoked Oak & Brushed Brass — Deep kiln-smoked European oak wood veneer with rich espresso undertones, ' +
+        'paired with hand-brushed satin architectural brass profiles, Pietra Grey honed marble worktops, and moody 2700K gallery spotlights.'
+      );
+    case 'sage_terrazzo':
+      return (
+        'PALETTE & FINISHES: Sage Green & Venetian Terrazzo — Soft botanical matte sage green lacquer cabinetry with chamfered reveals, ' +
+        'honed cream Venetian terrazzo stone slab with natural quartz and marble aggregate, warm ash wood interiors, and satin nickel hardware.'
+      );
+    case 'obsidian_fluted_walnut':
+      return (
+        'PALETTE & FINISHES: Obsidian Matte & Fluted Walnut — Ultra-dark obsidian black matte lacquer panels contrasted with tactile CNC vertical fluted dark walnut fronts, ' +
+        'smoked bronze tinted display glass, Nero Marquina stone surfaces, and dramatic recessed 3000K LED grazing illumination.'
+      );
+    case 'mediterranean_travertine':
+      return (
+        'PALETTE & FINISHES: Mediterranean Travertine & Sand — Natural unfilled ivory Roman travertine stone surfaces with organic porous grain, ' +
+        'warm sand-toned matte lacquer millwork, sun-bleached chestnut veneer accents, and warm plaster wall textures.'
+      );
+    case 'industrial_microcement':
+      return (
+        'PALETTE & FINISHES: Architectural Microcement & Steel — Hand-troweled concrete grey architectural microcement surfaces, ' +
+        'raw matte blackened steel edge trim, reclaimed natural rustic oak inserts, and industrial dark graphite Gola channels.'
+      );
+    case 'calacatta_gloss_white':
+      return (
+        'PALETTE & FINISHES: Pure White Gloss & Calacatta Gold — High-reflection architectural mirror-satin warm white lacquer cabinetry, ' +
+        'dramatic bookmatched Calacatta Gold Italian marble countertops and backsplash, polished chrome accents, and bright crisp studio daylight.'
+      );
+    case 'nordic_ash_blue':
+      return (
+        'PALETTE & FINISHES: Nordic Ash & Midnight Slate Blue — Deep dusty midnight fjord blue velvet-matte cabinet fronts paired with pale natural Nordic ash wood interior boxes, ' +
+        'matte white porcelain solid surfaces, and minimalist matte black linear hardware.'
+      );
+    case 'terracotta_clay_oak':
+      return (
+        'PALETTE & FINISHES: Terracotta Clay & Natural White Oak — Earthy baked terracotta clay matte lacquer accents combined with warm natural quarter-sawn European white oak cabinetry, ' +
+        'warm honed limestone worktop, brushed copper details, and golden afternoon sunbeams.'
       );
     case 'project_materials':
     default: {
@@ -380,7 +449,7 @@ export function buildAiRenderPrompt(input: AiPromptInput): string {
   const qualityTail =
     'RENDERING QUALITY: Photorealistic architectural interior visualization, 8k resolution, masterclass V-Ray / Corona / Unreal Engine 5 rendering, ' +
     'physically based rendering (PBR) materials, balanced natural daylight with warm 3000K interior accent lighting, crisp tactile surface micro-textures, ' +
-    '35mm architectural lens, cinematic composition.';
+    `~${cameraInfo.focalLengthMm}mm architectural lens (${cameraInfo.fovDeg}° FOV), cinematic composition.`;
 
   // Build the complete prompt cleanly with section blocks
   const sections = [

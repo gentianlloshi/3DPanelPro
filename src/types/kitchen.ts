@@ -1099,6 +1099,10 @@ export interface KitchenConfigV2 {
   };
   islands: IslandItem[];
   fixtures: FixtureSpec[];
+  viewportState?: {
+    doorsOpen: boolean;
+    doorsHidden: boolean;
+  };
 }
 
 export interface ModuleTypeMeta {

@@ -10,6 +10,7 @@ import {
   Building2,
   Factory,
   Layers,
+  Palette,
   Check,
   AlertCircle,
   Upload,
@@ -22,6 +23,11 @@ import {
   saveStudioProfile,
   MAX_STUDIO_LOGO_BYTES,
 } from '../../services/studioStorage';
+import {
+  loadMaterialPresets,
+  saveMaterialPresets,
+  type MaterialPreset,
+} from '../../services/materialPresetsStorage';
 import {
   GENERIC_HARDWARE_REGISTRY,
   type GenericHardwareId,
@@ -43,7 +49,7 @@ interface StudioAndFactorySettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved?: () => void;
-  initialTab?: 'studio' | 'factory' | 'materials';
+  initialTab?: 'studio' | 'factory' | 'materials' | 'presets';
 }
 
 export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsModalProps> = ({
@@ -52,11 +58,12 @@ export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsMod
   onSaved,
   initialTab = 'studio',
 }) => {
-  const [activeTab, setActiveTab] = useState<'studio' | 'factory' | 'materials'>(initialTab);
+  const [activeTab, setActiveTab] = useState<'studio' | 'factory' | 'materials' | 'presets'>(initialTab);
   const [studio, setStudio] = useState<StudioProfile>(loadStudioProfile);
   const [profiles, setProfiles] = useState<FactoryProfile[]>(listFactoryProfiles);
   const [activeProfileId, setActiveProfileIdState] = useState<string>(getActiveFactoryProfileId);
   const [customMaterials, setCustomMaterials] = useState<CustomBoardMaterial[]>(listCustomBoardMaterials);
+  const [materialPresets, setMaterialPresets] = useState<MaterialPreset[]>(loadMaterialPresets);
 
   // New custom material input state
   const [newMatName, setNewMatName] = useState('');
@@ -68,6 +75,14 @@ export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsMod
   const [newMatPrice, setNewMatPrice] = useState(65);
   const [newMatCurrency, setNewMatCurrency] = useState<'EUR' | 'ALL'>('EUR');
 
+  // New preset input state
+  const [presetName, setPresetName] = useState('');
+  const [presetFrontStyle, setPresetFrontStyle] = useState('Flat');
+  const [presetFrontMaterial, setPresetFrontMaterial] = useState('WhiteMatte');
+  const [presetCarcassMaterial, setPresetCarcassMaterial] = useState('WhiteMelamine');
+  const [presetHandle, setPresetHandle] = useState('LinearBar');
+  const [presetWorktopMaterial, setPresetWorktopMaterial] = useState('stone');
+
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialog(isOpen, onClose, dialogRef);
@@ -78,6 +93,7 @@ export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsMod
       setProfiles(listFactoryProfiles());
       setActiveProfileIdState(getActiveFactoryProfileId());
       setCustomMaterials(listCustomBoardMaterials());
+      setMaterialPresets(loadMaterialPresets());
       setStatusMsg(null);
       setActiveTab(initialTab);
     }
@@ -160,6 +176,7 @@ export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsMod
       saveFactoryProfiles(profiles);
       setActiveFactoryProfileId(activeProfileId);
       saveCustomBoardMaterials(customMaterials);
+      saveMaterialPresets(materialPresets);
       setStatusMsg({ type: 'success', text: 'Cilësimet u ruajtën me sukses!' });
       onSaved?.();
       setTimeout(() => {
@@ -169,6 +186,33 @@ export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsMod
       const message = err instanceof Error ? err.message : 'Ndodhi një gabim gjatë ruajtjes.';
       setStatusMsg({ type: 'error', text: message });
     }
+  };
+
+  const handleAddPreset = () => {
+    if (!presetName.trim()) {
+      setStatusMsg({ type: 'error', text: 'Ju lutem shënoni emrin e presetit të materialeve.' });
+      return;
+    }
+    const newPreset: MaterialPreset = {
+      id: `preset_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      name: presetName.trim(),
+      frontStyle: presetFrontStyle,
+      frontMaterial: presetFrontMaterial,
+      carcassMaterial: presetCarcassMaterial,
+      handle: presetHandle,
+      worktopMaterial: presetWorktopMaterial,
+      createdAt: new Date().toISOString(),
+    };
+    const updated = [...materialPresets, newPreset];
+    setMaterialPresets(updated);
+    setPresetName('');
+    setStatusMsg({ type: 'success', text: `Preset-i "${newPreset.name}" u shtua me sukses.` });
+  };
+
+  const handleDeletePreset = (id: string) => {
+    const updated = materialPresets.filter((p) => p.id !== id);
+    setMaterialPresets(updated);
+    setStatusMsg({ type: 'success', text: 'Preset-i u fshi.' });
   };
 
   const activeFactory = profiles.find((p) => p.id === activeProfileId) ?? profiles[0];
@@ -253,6 +297,18 @@ export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsMod
           >
             <Layers className="w-3.5 h-3.5" />
             <span>Materiale Custom</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('presets')}
+            className={`flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+              activeTab === 'presets'
+                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            <Palette className="w-3.5 h-3.5" />
+            <span>Preset-et e Materialeve</span>
           </button>
         </div>
 
@@ -729,6 +785,151 @@ export const StudioAndFactorySettingsModal: React.FC<StudioAndFactorySettingsMod
                               onClick={() => handleDeleteCustomMaterial(m.id)}
                               className="p-1 text-red-400 hover:text-red-300 hover:bg-red-950/40 rounded transition-colors cursor-pointer"
                               title="Fshi materialin"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: MATERIAL PRESETS */}
+          {activeTab === 'presets' && (
+            <div className="space-y-5">
+              <div className="bg-zinc-950/60 border border-zinc-800 rounded-xl p-4 space-y-3">
+                <h3 className="text-xs font-bold text-zinc-200 uppercase tracking-wider flex items-center gap-2">
+                  <Palette className="w-4 h-4 text-blue-400" />
+                  <span>Krijo ose Ruaj Preset të Ri Materialesh</span>
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                      Emri i Presetit:
+                    </label>
+                    <input
+                      type="text"
+                      value={presetName}
+                      onChange={(e) => setPresetName(e.target.value)}
+                      placeholder="p.sh. Luks Oqean & Drurë"
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                      Stili i Frontit:
+                    </label>
+                    <select
+                      value={presetFrontStyle}
+                      onChange={(e) => setPresetFrontStyle(e.target.value)}
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
+                    >
+                      <option value="Flat">Flat (Slab)</option>
+                      <option value="Fluted">Fluted (Kaneluar)</option>
+                      <option value="Glass">Glass (Xham)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                      Materiali i Frontit:
+                    </label>
+                    <input
+                      type="text"
+                      value={presetFrontMaterial}
+                      onChange={(e) => setPresetFrontMaterial(e.target.value)}
+                      placeholder="WhiteMatte, Oak, Anthracite..."
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                      Materiali i Karkasës:
+                    </label>
+                    <input
+                      type="text"
+                      value={presetCarcassMaterial}
+                      onChange={(e) => setPresetCarcassMaterial(e.target.value)}
+                      placeholder="WhiteMelamine, Anthracite..."
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                      Doreza:
+                    </label>
+                    <input
+                      type="text"
+                      value={presetHandle}
+                      onChange={(e) => setPresetHandle(e.target.value)}
+                      placeholder="LinearBar, ProfileIncaso, Gola..."
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                      Banak (Worktop):
+                    </label>
+                    <input
+                      type="text"
+                      value={presetWorktopMaterial}
+                      onChange={(e) => setPresetWorktopMaterial(e.target.value)}
+                      placeholder="stone, wood, concrete..."
+                      className="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-blue-500"
+                    />
+                  </div>
+                </div>
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleAddPreset}
+                    className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Shto Preset në Listë</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Presets Table */}
+              <div className="border border-zinc-800 rounded-xl overflow-hidden bg-zinc-950/40">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-zinc-900 text-zinc-400 font-semibold border-b border-zinc-800">
+                    <tr>
+                      <th className="py-2.5 px-3">Emri i Presetit</th>
+                      <th className="py-2.5 px-3">Fronti & Stili</th>
+                      <th className="py-2.5 px-3">Karkasa</th>
+                      <th className="py-2.5 px-3">Doreza</th>
+                      <th className="py-2.5 px-3">Banak</th>
+                      <th className="py-2.5 px-3 text-right">Veprime</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-800/60">
+                    {materialPresets.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-6 text-center text-zinc-500">
+                          Nuk keni ruajtur asnjë preset materialesh.
+                        </td>
+                      </tr>
+                    ) : (
+                      materialPresets.map((p) => (
+                        <tr key={p.id} className="hover:bg-zinc-900/40">
+                          <td className="py-2.5 px-3 font-semibold text-zinc-100">{p.name}</td>
+                          <td className="py-2.5 px-3 text-zinc-300">
+                            {p.frontStyle} ({p.frontMaterial})
+                          </td>
+                          <td className="py-2.5 px-3 text-zinc-400 font-mono">{p.carcassMaterial}</td>
+                          <td className="py-2.5 px-3 text-zinc-300 font-mono">{p.handle}</td>
+                          <td className="py-2.5 px-3 text-blue-400 font-mono">{p.worktopMaterial || 'N/A'}</td>
+                          <td className="py-2.5 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleDeletePreset(p.id)}
+                              className="p-1 text-red-400 hover:text-red-300 hover:bg-red-950/40 rounded transition-colors cursor-pointer"
+                              title="Fshi presetin"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>

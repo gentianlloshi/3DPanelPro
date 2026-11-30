@@ -378,7 +378,7 @@ export function generateMaxScriptEmitter(
         pos:[${solution.totalTrackLength / 2}, 0, ${input.H_opening - 25}] \\
         wirecolor:(color 70 75 85)
 
-    -- 6. Xhepi i Mobiljes (Karkasa prej druri)
+    -- 6. Xhepi i Mobiljes (Karkasa prej druri) + Derë Mbuluese Pivot & Slide
     ${
       input.isPocketMode
         ? `local pocketBox = Box name:"LinkageSystem_PocketCabinet" \\
@@ -386,6 +386,19 @@ export function generateMaxScriptEmitter(
         pos:[${input.D_pocket / 2}, 0, ${input.H_opening / 2}] \\
         wirecolor:(color 140 115 85)`
         : `-- Modalitet pa xhep (folding interior)`
+    }
+    ${
+      input.isPocketMode && input.hasCoverDoor
+        ? `local coverW = ${solution.totalPocketBlockWidth}
+    local coverDoor = Box name:"LinkageSystem_CoverDoor" \\
+        length:20 width:coverW height:${input.H_opening - 10} \\
+        pos:[${input.D_pocket + 10}, 0, ${(input.H_opening - 10) / 2}] \\
+        wirecolor:(color 190 155 110)
+    local fcCoverX = float_script()
+    fcCoverX.addTarget "c" ctrlDummy.LinkageControls[#coverDoorRatio]
+    fcCoverX.setExpression ("${input.D_pocket + 10} - (c / 100.0) * (${Math.round(input.D_pocket * 0.72)})")
+    coverDoor.pos.controller.X_Position.controller = fcCoverX`
+        : `-- Pa derë mbuluese Pivot & Slide`
     }
 
     format "Rig-u i Linkage Pocket Door u krijua me sukses! Zgjidh 'LinkageSystem_Ctrl' dhe lëviz spinner-in 'openRatio'.\\n"
@@ -401,8 +414,11 @@ export function buildSolvedLinkageSpec(
   input: LinkageDoorInput,
   solution: LinkageDoorSolution = solveLinkageSystem(input),
   bom: LinkageBomItem[] = generateLinkageBom(input, solution),
-  generatedAt: string = new Date().toISOString()
+  generatedAt: string = new Date().toISOString(),
+  viewportState?: { doorsOpen?: boolean; doorsHidden?: boolean }
 ): SolvedLinkageSpec {
+  const doorsHidden = Boolean(viewportState?.doorsHidden);
+  const doorsOpen = !doorsHidden && (viewportState?.doorsOpen ?? input.openRatio > 0.1);
   return {
     schema: LINKAGE_SPEC_SCHEMA,
     units: 'mm',
@@ -411,6 +427,10 @@ export function buildSolvedLinkageSpec(
     input,
     solution,
     bom,
+    viewportState: {
+      doorsOpen,
+      doorsHidden,
+    },
   };
 }
 
@@ -418,9 +438,14 @@ export function exportSolvedLinkageSpecJson(
   input: LinkageDoorInput,
   solution: LinkageDoorSolution = solveLinkageSystem(input),
   bom: LinkageBomItem[] = generateLinkageBom(input, solution),
-  generatedAt: string = new Date().toISOString()
+  generatedAt: string = new Date().toISOString(),
+  viewportState?: { doorsOpen?: boolean; doorsHidden?: boolean }
 ): string {
-  return JSON.stringify(buildSolvedLinkageSpec(input, solution, bom, generatedAt), null, 2);
+  return JSON.stringify(
+    buildSolvedLinkageSpec(input, solution, bom, generatedAt, viewportState),
+    null,
+    2
+  );
 }
 
 /**
@@ -430,9 +455,16 @@ export function exportSolvedLinkageSpecJson(
 export function generateCSharpModelCode(
   input: LinkageDoorInput,
   solution: LinkageDoorSolution = solveLinkageSystem(input),
-  bom: LinkageBomItem[] = generateLinkageBom(input, solution)
+  bom: LinkageBomItem[] = generateLinkageBom(input, solution),
+  viewportState?: { doorsOpen?: boolean; doorsHidden?: boolean }
 ): string {
-  const solvedJson = exportSolvedLinkageSpecJson(input, solution, bom);
+  const solvedJson = exportSolvedLinkageSpecJson(
+    input,
+    solution,
+    bom,
+    new Date().toISOString(),
+    viewportState
+  );
   const escapedJson = solvedJson.replace(/"""+/g, '""');
 
   return `//------------------------------------------------------------------------------

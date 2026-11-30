@@ -78,6 +78,16 @@ export interface BuildProjectBoundsMm {
   hMm: number;
 }
 
+export interface BuildProjectObjectOpenState {
+  isOpen: boolean;
+  isHidden: boolean;
+  openAngleDeg?: number;
+  openRotXDeg?: number;
+  slideOffsetMm?: number;
+  pullOutMm?: number;
+  openBoundsMm?: BuildProjectBoundsMm;
+}
+
 export interface BuildProjectEntry {
   instanceId: string;
   label: string;
@@ -87,6 +97,10 @@ export interface BuildProjectEntry {
   maxTransform: MaxCoordinatesMm;
   moduleCount: number;
   partCount: number;
+  viewportState?: {
+    doorsOpen: boolean;
+    doorsHidden: boolean;
+  };
   /**
    * Koordinata/dimensione të konvertuara në `mm` për objektet e skenës 3ds Max
    * (e pranishme për Dollap, Korridor, Mobilje TV; LinkageDoor është tashmë në `mm`).
@@ -95,7 +109,9 @@ export interface BuildProjectEntry {
     name: string;
     layer: string;
     materialId: string;
+    rotationDeg?: number;
     maxBoundsMm: BuildProjectBoundsMm;
+    openState?: BuildProjectObjectOpenState;
   }>;
   /** Payload i plotë i vertikalit (p.sh. KitchenBuildPayload, WardrobeBuildPayload, SolvedLinkageSpec) */
   verticalPayload: Record<string, unknown> | SolvedLinkageSpec;

@@ -5,6 +5,7 @@
 
 import React from 'react';
 import {
+  Camera,
   Check,
   Copy,
   DoorOpen,
@@ -13,12 +14,19 @@ import {
   Grid,
   ImageDown,
   Layers,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   Sparkles,
   XCircle,
 } from 'lucide-react';
 import { AppTooltip } from '../ui/AppTooltip';
 import { useViewportKeyboardShortcuts } from '../../hooks/useViewportKeyboardShortcuts';
+import {
+  computeLensMmFromFov,
+  MAX_VIEWPORT_FOV_DEG,
+  MIN_VIEWPORT_FOV_DEG,
+} from '../../hooks/useViewportFullscreen';
 
 export type ViewportCameraPreset = 'isometric' | 'front' | 'top' | 'side';
 
@@ -34,6 +42,12 @@ export interface UnifiedViewportHUDProps {
   activeCamPreset?: ViewportCameraPreset;
   onSetCameraPreset: (preset: ViewportCameraPreset) => void;
   onResetCamera?: () => void;
+  cameraFov?: number;
+  minFov?: number;
+  maxFov?: number;
+  onChangeCameraFov?: (fov: number) => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
   onOpenAiModal: () => void;
   onExportPng: () => void;
   onCopyPng: () => void;
@@ -61,6 +75,12 @@ export const UnifiedViewportHUD: React.FC<UnifiedViewportHUDProps> = ({
   activeCamPreset = 'isometric',
   onSetCameraPreset,
   onResetCamera,
+  cameraFov,
+  minFov = MIN_VIEWPORT_FOV_DEG,
+  maxFov = MAX_VIEWPORT_FOV_DEG,
+  onChangeCameraFov,
+  isFullscreen = false,
+  onToggleFullscreen,
   onOpenAiModal,
   onExportPng,
   onCopyPng,
@@ -246,6 +266,29 @@ export const UnifiedViewportHUD: React.FC<UnifiedViewportHUDProps> = ({
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           <span className="hidden 2xl:inline">Rivendos Kamerën</span>
         </button>
+
+        {typeof cameraFov === 'number' && onChangeCameraFov && (
+          <div
+            className="flex items-center gap-1.5 ml-1 pl-1.5 border-l border-zinc-700/80"
+            title="Ndrysho këndin e kamerës (FOV / Gjatesia Fokale)"
+          >
+            <Camera className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">FOV</span>
+            <input
+              type="range"
+              min={minFov}
+              max={maxFov}
+              step={1}
+              value={cameraFov}
+              onChange={(e) => onChangeCameraFov(Number(e.target.value))}
+              aria-label="Këndi i Kamerës (FOV)"
+              className="w-16 sm:w-20 accent-sky-500 cursor-pointer h-1.5"
+            />
+            <span className="text-[11px] font-mono text-zinc-200 tabular-nums whitespace-nowrap">
+              {cameraFov}° · ~{computeLensMmFromFov(cameraFov)}mm
+            </span>
+          </div>
+        )}
       </div>
 
       <Divider />
@@ -310,6 +353,37 @@ export const UnifiedViewportHUD: React.FC<UnifiedViewportHUDProps> = ({
             <span>{copiedImage ? 'U kopjua ✓' : 'Kopjo'}</span>
           </button>
         </AppTooltip>
+
+        {onToggleFullscreen && (
+          <AppTooltip
+            content={
+              isFullscreen
+                ? 'Dil nga modaliteti Ekran i Plotë (Esc)'
+                : 'Hap pamjen 3D në Ekran të Plotë për screenshot me rezolucion 4K'
+            }
+            side="bottom"
+          >
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              aria-label={isFullscreen ? 'Dil nga Ekrani i Plotë' : 'Ekran i Plotë'}
+              aria-pressed={isFullscreen}
+              title={isFullscreen ? 'Dil nga Ekrani i Plotë (Esc)' : 'Ekran i Plotë (Rezolucion i Lartë)'}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                isFullscreen
+                  ? 'bg-amber-600 hover:bg-amber-500 text-white border-amber-500'
+                  : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700'
+              }`}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              )}
+              <span>{isFullscreen ? 'Dil' : 'Ekran i Plotë'}</span>
+            </button>
+          </AppTooltip>
+        )}
       </div>
     </div>
   );

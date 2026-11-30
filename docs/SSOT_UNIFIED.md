@@ -1,9 +1,9 @@
-# 3DPanel Studio — Dokumentacioni i Unifikuar SSOT (v2.13.0)
+# 3DPanel Studio — Dokumentacioni i Unifikuar SSOT (v3.0.0)
 
 > **Shënim:** Ky skedar gjenerohet automatikisht nga kapitujt modularë në `docs/ssot/` përmes komandës `npm run build:docs` (`scripts/compileSsot.mjs`). Mos e editoni direkt këtë skedar — editoni kapitujt përkatës në `docs/ssot/`.
 
-- **Versioni:** `v2.13.0`
-- **Data e Kompilimit:** 2026-11-24
+- **Versioni:** `v3.0.0`
+- **Data e Kompilimit:** 2026-11-30
 - **Kapituj të Përfshirë:** 20
 
 ## Tabela e Përmbajtjes
@@ -16,7 +16,7 @@
 - [05. Rregullat e Biznesit dhe Validimi](#ssot-05-rregullat-e-biznesit) (`docs/ssot/05_rregullat_e_biznesit.md`)
 - [06. BOM dhe Lista e Prerjes](#ssot-06-bom-dhe-lista-e-prerjes) (`docs/ssot/06_bom_dhe_lista_e_prerjes.md`)
 - [07. Pamjet 2D/3D dhe Skena Kanonike](#ssot-07-pamjet-2d-3d) (`docs/ssot/07_pamjet_2d_3d.md`)
-- [08. Ura me 3ds Max](#ssot-08-ura-me-3dsmax) (`docs/ssot/08_ura_me_3dsmax.md`)
+- [08. Ura me 3ds Max & Serveri MCP](#ssot-08-ura-me-3dsmax) (`docs/ssot/08_ura_me_3dsmax.md`)
 - [09. Sistemi UI/UX](#ssot-09-sistemi-ui-ux) (`docs/ssot/09_sistemi_ui_ux.md`)
 - [10. Katalogu i Veçorive dhe Statusi](#ssot-10-katalogu-i-vecorive) (`docs/ssot/10_katalogu_i_vecorive.md`)
 - [11. Recetat e Zgjerimit](#ssot-11-recetat-e-zgjerimit) (`docs/ssot/11_recetat_e_zgjerimit.md`)
@@ -34,24 +34,29 @@
 
 # 00. Përmbledhje e Produktit
 
-Data: 2026-11-22 | Versioni: `v2.9.0` | Burimi: `src/App.tsx`, `src/components/ModuleLauncherHome.tsx`, `src/components/project/ProjectDocumentModal.tsx`, `src/components/tvFurniture/TvFurnitureWorkspace.tsx`, `src/components/linkageDoor/LinkageDoorWorkspace.tsx`
+Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `src/components/ModuleLauncherHome.tsx`, `src/components/lrgx/BuildingWorkspace.tsx`, `src/context/LrgxBuildingContext.tsx`, `server/mcp/`, `src/components/project/ProjectDocumentModal.tsx`
 
-## Çfarë është 3DPanel?
-3DPanel është një aplikacion web (React SPA me TypeScript, Vite, Tailwind CSS dhe Three.js) që shërben si konfigurator modular inxhinierik për **5 linja produktesh**:
-1. **Kuzhina** (Straight, L-Shape, U-Shape, ishuj, katalogu `3dpanel.catalog.v2` me **18 `BaseModuleType`** përfshirë qoshet CNC & tërheqësit specialë, `PartSpec v2`, `CabinetRun Stretch` & `Auto-Fill`)
+## Çfarë është 3DPanel Studio?
+3DPanel Studio është një platformë web e avancuar (React 19 me TypeScript, Vite 8, Tailwind CSS v4 dhe Three.js) që shërben si konfigurator modular inxhinierik për **5 linja mobiljesh** dhe **1 motor të plotë arkitekturor ndërtese (`LRGX`)**:
+1. **Kuzhina** (Straight, L-Shape, U-Shape, ishuj me kontroll qarkullimi >= 90cm, katalogu `3dpanel.catalog.v2` me **18 `BaseModuleType`**, shiritat LED 2D me vija të verdha të zbehta në front & planimetri, `PartSpec v2`, `CabinetRun Stretch` & `Auto-Fill`)
 2. **Dollapë dhome gjumi** (`Wardrobe v2`, bays, topRows, kompozite)
 3. **Garderoba korridori** (`Hallway`, stola, pasqyra, LED)
 4. **Mobilje TV** (`Living Room TV Wall Unit`, lowboard, panel akustik me listela & LED, ekran `55"/65"/75"`, dollapë sipër & vitrinë xhami)
 5. **Dyer me Xhep (`Linkage Pocket Door`)** (sistemi teleskopik me profile alumini `6063-T5`, xham i temperuar `8mm`, mekanizëm *Pivot & Slide* Salice/Hawa, dhe animacion kinematik)
+6. **Ndërtesa & Ambientet Shumëkatëshe (`LRGX Building Engine`)** (`BuildingWorkspace`, `LrgxBuildingContext`, kontur poligonal, kate 1..N, muret ndarëse, dhomat `RoomZone`, dritare/dyer, çati Hip/Shed/Gable/Flat, shkallë dhe `<RoomPlacementBar />` për vendosje të unifikuar `1:N`)
 
-Aplikacioni lejon projektimin parametrik, vizualizimin 2D (SVG CAD me eksport vektorial White Mode PDF) dhe 3D (Three.js me eksport HD PNG transparent), llogaritjen e listës së prerjes (BOM CSV/PDF), menaxhimin e unifikuar të projekteve **`ProjectDocument` (`1:N`)** mbi **IndexedDB** (`3dpanel_projects_db`), Nesting 2D + Etiketa QR të bashkuara, dhe eksportin drejt **3ds Max 2024** përmes urës WebView2 (`3dpanel.msg.v2`, përfshirë `BUILD_PROJECT` `cm → mm` / `Y-up → Z-up`), MAXScript-it dhe kontratës `SolvedLinkageSpec` JSON për C#/.NET.
+Aplikacioni integron Standardin 4-Zonal UI/UX (`UnifiedTopHeaderBar`, `UnifiedViewportHUD`, `UnifiedFooterBar`), `UnifiedHandlePreview3D` (10 stile PBR), tour-in ndërveprues `OnboardingTour`, motorin e plotë komercial (`CostingEngine`, preventiv vektorial PDF me branding, eksport Excel me 3 fletë), serverin lokal **`3dpanel-mcp` (20 mjete në portën `3945` mbi WebSocket/JSON-RPC)** për automatizim me AI agjentë, menaxhimin e unifikuar të projekteve **`ProjectDocument` (`1:N`)** mbi **IndexedDB** (`3dpanel_projects_db`), Nesting 2D + Etiketa QR, dhe urën drejt **3ds Max 2024** përmes WebView2 (`3dpanel.msg.v2`, `BUILD_PROJECT` `cm → mm` / `Y-up → Z-up` me determinant +1) dhe recetën LRGX `1:N`.
 
 ## Përdoruesit dhe Përdorimi
-- **Projektuesit e interierit dhe marangozët:** Krijojnë porosi të personalizuara me matje milimetrike, materiale melamine/MDF/alumin 6063-T5/xham, llogarisin materialet, dhe gjenerojnë dokumentacion prodhimi (BOM & vizatime teknike 2D PDF).
-- **Integriteti në prodhim:** Lidhja direkte me softuerin 3ds Max dhe konsumatorët C#/.NET për automatizimin e modelimit 3D në nivel prodhimi.
+- **Projektuesit e interierit dhe arkitektët:** Projektojnë ndërtesa të plota dhe ambiente të mobiluara me matje milimetrike, materiale melamine/MDF/alumin 6063-T5/xham, llogarisin koston & preventivin e klientit, dhe gjenerojnë dokumentacion prodhimi (BOM, nesting, vizatime teknike 2D PDF).
+- **Fabrikat e prodhimit:** Personalizojnë parametrat industrialë (kerf, trim, zbritje kanti >= 2mm, presetet e fletëve) dhe printojnë etiketa QR me skemë 4-anësore kantimi.
+- **Integriteti në prodhim & AI Agjentët:** Lidhja direkte me 3ds Max dhe serveri `3dpanel-mcp` mundësojnë testimin, inspektimin e skenës dhe automatizimin e modelimit 3D pa ndërhyrje manuale.
 
 ## Fjalor i Termave (Shqip / Anglisht)
 - **Modul (Module):** Një njësi e vetme mobiljeje (p.sh. bazë, e lartë, kolonë, dollap).
+- **LRGX:** Motori arkitekturor i ndërtesës (në `cm`, pa CSG/Booleans — vetëm prerje analitike qelizash `lrgxWallSubdivide`).
+- **RoomPlacementBar:** Shirit i përbashkët që lidh çdo modul mobiljeje me Katin, Dhomën, Murin W# dhe Offset-in cm brenda ndërtesës LRGX.
+- **3dpanel-mcp:** Serveri JSON-RPC (20 mjete) mbi WebSocket (`ws://127.0.0.1:3945`, query param `?mcp=true`) për kontroll të jashtëm me agjentë AI.
 - **Krah (Arm / Run):** Një krah linear i rregullimit të kuzhinës ose dollapëve (Krahët A, B, C për LShape/UShape).
 - **Kanatë / Derë (Door / Panel):** Pjesa lëvizëse e mbylljes së modulit (Hinged, Sliding, Pocket, LiftUp, ose kanat teleskopik alumini/xhami).
 - **Topbox / Mbi-dollap (TopBox):** Modul shtesë i vendosur sipër dollapit kryesor.
@@ -68,32 +73,35 @@ Aplikacioni lejon projektimin parametrik, vizualizimin 2D (SVG CAD me eksport ve
 
 # 01. Arkitektura
 
-Data: 2026-11-22 | Versioni: `v2.9.0` | Burimi: `src/App.tsx`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/projectDocumentStorage.ts`, `src/components/project/ProjectDocumentModal.tsx`, `src/services/svgVectorPdf.ts`, `src/services/bomVectorPdf.ts`, `src/services/panelLabelPdf.ts`, `src/services/tvFurnitureBom.ts`, `src/services/linkageDoorSolver.ts`, `src/config/catalog.json`
+Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/costingEngine.ts`
 
 ## Stack-u Teknologjik
 - **Frontend Framework:** React 19 me TypeScript.
-- **Ndërtuesi (Bundler):** Vite 8 (`manualChunks`: `vendor-three`, `vendor-pdf` me `jspdf`/`jspdf-autotable`/`qrcode`, `vendor-icons`, `vendor-react` në `vite.config.ts`).
+- **Ndërtuesi (Bundler):** Vite 8 (`manualChunks`: `vendor-three`, `vendor-pdf` me `jspdf`/`jspdf-autotable`/`qrcode`, `vendor-excel` me `exceljs`, `vendor-icons`, `vendor-react` në `vite.config.ts`).
 - **Styling:** Tailwind CSS v4 (importuar te `src/index.css` me `@import "tailwindcss";`).
 - **Ikonat:** `lucide-react`.
-- **Grafika 3D:** Three.js (`three`, `@types/three`) me mbrojtje WebGL (`ErrorBoundary`, `useWebglGuard`, `disposeThreeSubtree`) dhe eksport PNG HD transparent (`webglImageExport.ts`).
+- **Grafika 3D:** Three.js (`three`, `@types/three`) me mbrojtje WebGL (`ErrorBoundary`, `useWebglGuard`, `disposeThreeSubtree`), `UnifiedViewportHUD` (kamera presets, FOV slider 20°–85°), eksport PNG HD deri në 4K transparent (`webglImageExport.ts`), dhe motori LRGX (`buildLrgxBuilding.ts`).
+- **Serveri Lokal MCP (`3dpanel-mcp`):** Server JSON-RPC me **20 mjete** mbi WebSocket (`server/mcp/protocol.ts`, `server/mcp/index.ts`, `server/mcp/stdio.ts`, porta `3945`, query param `?mcp=true`) dhe bridge në shfletues (`src/bridge/mcpClientBridge.ts`) për automatizimin nga agjentë AI në 5 grupe funksionale (scene, cabinetry, production, quoting, building).
 - **Eksporti Vektorial PDF & Etiketat QR (pa `html2pdf.js`):**
   - **Vektorial 2D (`svgVectorPdf.ts`) & Nesting (`nestingVectorPdf.ts`):** `jspdf` direkt (White Mode dhe skemat e fletëve pa rasterizim).
   - **Etiketat e Prodhimit QR (`panelLabelPdf.ts`):** `qrcode` (`QRCode.create` me `doc.rect`) + `jspdf` (rrjetë 2×5 A4 Portrait, skica 4-anësore e kantimit).
-  - **Tabela BOM (`bomVectorPdf.ts`, `pdfExport.ts`, `wardrobeBom.ts`, `hallwayBom.ts`, `tvFurnitureBom.ts`):** `jspdf` + `jspdf-autotable` (tabelë vektoriale A4 Landscape me KPI dhe numërim faqesh).
-- **Ura Desktop (3ds Max):** `window.chrome.webview.postMessage` (`3dpanel.msg.v2` te `maxBridge.ts`, `kitchenBuildRequest.ts`, `tvFurniturePayload.ts` dhe **`BUILD_PROJECT` / `projectBuildRequest.ts`** me transformim të djathtë `cm → mm` `(xMm, -zMm, yMm)`) për Kuzhinën/Dollapin/Korridorin/Mobiljet TV/`Linkage Pocket Door` në skenë të unifikuar `1:N`, plus **MaxScript + `SolvedLinkageSpec` JSON (`3dpanel.linkage.spec.v1`)** për `Linkage Pocket Door` standalone.
+  - **Tabela BOM & Preventivi (`bomVectorPdf.ts`, `quoteVectorPdf.ts`):** `jspdf` + `jspdf-autotable` (tabelë vektoriale me KPI, branding studioje dhe fshehje të kostos së brendshme).
+- **Ura Desktop (3ds Max):** `window.chrome.webview.postMessage` (`3dpanel.msg.v2` te `maxBridge.ts`, `kitchenBuildRequest.ts`, `projectBuildRequest.ts` me transformim të djathtë `cm → mm` `(xMm, -zMm, yMm)`) për të 5 modulet dhe recetën LRGX `1:N` (`encodeLrgxRecipePayload`), plus transferimin e gjendjes së hapur/fshehur të kanatave (`doorsOpen`, `doorsHidden`, këndet & zhvendosjet).
 
 ## Diagrami i Shtresave dhe Rrjedha e të Dhënave
-1. **Shtresa e UI (Komponentët React):** `App.tsx`, `ModuleLauncherHome.tsx`, `ProjectDocumentModal.tsx`, `ModuleInspector.tsx`, `SchematicView.tsx`, `ThreePerspectiveView.tsx`, `PreviewMode3D.tsx`, `WardrobeWorkspace.tsx`, `HallwayWorkspace.tsx`, `TvFurnitureWorkspace.tsx`, `LinkageDoorWorkspace.tsx`, `BomModal.tsx`, `bom/NestingViewer.tsx`, `BridgeConsoleModal.tsx`.
-2. **Shtresa e Gjendjes (State):** Menaxhohet në `App.tsx` (Kuzhina & hapja e instancave nga `ProjectDocumentModal`), `WardrobeWorkspace.tsx`, `HallwayWorkspace.tsx`, `TvFurnitureWorkspace.tsx` dhe `LinkageDoorWorkspace.tsx` përmes `useState`, hook-eve të dedikuara (`useHistory`, `useWebglGuard`) dhe `ErrorBoundary`.
-3. **Shtresa e Logjikës së Biznesit, Matematikës & Validimit:** `src/config/rules.json`, `src/config/catalog.json`, `src/config/tvFurniturePresets.ts`, `kitchenValidation.ts`, `wardrobeValidation.ts`, `hallwayValidation.ts`, `tvFurnitureValidation.ts`, `linkageDoorSolver.ts`, `schematicViewport.ts`, `sheetNestingEngine.ts`.
+1. **Shtresa e UI (Komponentët React):** `App.tsx`, `ModuleLauncherHome.tsx`, `BuildingWorkspace.tsx`, `RoomPlacementBar.tsx`, `UnifiedTopHeaderBar.tsx`, `UnifiedViewportHUD.tsx`, `UnifiedFooterBar.tsx`, `OnboardingTour.tsx`, `ProjectDocumentModal.tsx`, `ModuleInspector.tsx`, `SchematicView.tsx`, `ThreePerspectiveView.tsx`, `PreviewMode3D.tsx`, `UnifiedHandlePreview3D.tsx`, `WardrobeWorkspace.tsx`, `HallwayWorkspace.tsx`, `TvFurnitureWorkspace.tsx`, `LinkageDoorWorkspace.tsx`, `BomModal.tsx`, `NestingViewer.tsx`, `CostingAndQuotePanel.tsx`, `StudioAndFactorySettingsModal.tsx`.
+2. **Shtresa e Gjendjes (State):**
+   - **Gjendja LRGX:** Menaxhohet në mënyrë të pavarur në `LrgxBuildingContext.tsx` (`BuildingWorkspace`, `RoomPlacementBar`, `useLrgxRoomContext3D`) me persistence në `localStorage` (`3dpanel.lrgx.building.v1`), e ndarë plotësisht nga `App.tsx`.
+   - **Gjendja e Mobiljeve:** Menaxhohet në `App.tsx` (Kuzhina), `WardrobeWorkspace.tsx`, `HallwayWorkspace.tsx`, `TvFurnitureWorkspace.tsx` dhe `LinkageDoorWorkspace.tsx` me histori Undo/Redo dhe mbrojtje WebGL.
+3. **Shtresa e Logjikës së Biznesit, Matematikës & Validimit:** `src/config/rules.json`, `src/config/catalog.json`, `lrgxMath.ts`, `lrgxWallSnap.ts`, `kitchenValidation.ts`, `wardrobeValidation.ts`, `hallwayValidation.ts`, `tvFurnitureValidation.ts`, `linkageDoorSolver.ts`, `sheetNestingEngine.ts`, `costingEngine.ts`.
 4. **Shtresa e Përllogaritjes (BOM & PartSpecs):** `bomCalculator.ts`, `partSpecGenerator.ts`, `kitchenInteriorSpec.ts`, `wardrobeBom.ts`, `hallwayBom.ts`, `tvFurnitureBom.ts`, `cutListAdapter.ts`, `linkageDoorSolver.ts`.
-5. **Shtresa e Integrimit (3ds Max Bridge, PDF & Storage):** `maxBridge.ts`, `kitchenBuildRequest.ts`, `tvFurniturePayload.ts`, `projectBuildRequest.ts`, `svgVectorPdf.ts`, `nestingVectorPdf.ts`, `bomVectorPdf.ts`, `panelLabelPdf.ts`, `pdfExport.ts`, `projectDocumentStorage.ts`, `projectStorage.ts`, `wardrobeStorage.ts`, `hallwayStorage.ts`, `tvFurnitureStorage.ts`.
+5. **Shtresa e Integrimit (MCP, 3ds Max Bridge, PDF, Excel & Storage):** `server/mcp/`, `mcpClientBridge.ts`, `maxBridge.ts`, `projectBuildRequest.ts`, `svgVectorPdf.ts`, `nestingVectorPdf.ts`, `bomVectorPdf.ts`, `quoteVectorPdf.ts`, `excelExport.ts`, `panelLabelPdf.ts`, `projectDocumentStorage.ts`, `factoryStorage.ts`, `studioStorage.ts`.
 
 ## Ku jeton gjendja?
-- **`ProjectDocument` (`1:N`, `3dpanel.project.v3`):** Dokumenti i unifikuar i projektit (që mban instanca të shumta `kitchens`, `wardrobes`, `hallways`, `tvFurnitures`, `linkageDoors` me koordinata globale `mm`) ruhet në **IndexedDB** (`3dpanel_projects_db`, store `projects`, me fallback automatik në `localStorage`, kufi 5 MB për JSON) përmes `projectDocumentStorage.ts` dhe menaxhohet te `ProjectDocumentModal.tsx` (`Sill Aktive`, eksport/import JSON, Nesting & QR të bashkuar, `BUILD_PROJECT`).
-- Gjendja e **Kuzhinës** (`projectConfig`, modulet dhe preferencat) ruhet në `App.tsx` dhe persistohet në `localStorage` (kufi 1 MB) përmes `projectStorage.ts`, me shkarkim/ngarkim JSON.
-- **Dollapi**, **Korridori** dhe **Mobiljet TV** menaxhojnë gjendjen dhe historikun e vet brenda `WardrobeWorkspace.tsx` (`wardrobeStorage.ts`), `HallwayWorkspace.tsx` (`hallwayStorage.ts`) dhe `TvFurnitureWorkspace.tsx` (`tvFurnitureStorage.ts`).
-- **Linkage Pocket Door** mban konfigurimin parametrik në `LinkageDoorWorkspace.tsx` dhe eksporton kontratën e zgjidhur JSON `SolvedLinkageSpec` (`3dpanel.linkage.spec.v1`).
+- **`LrgxBuildingContext` (`3dpanel.lrgx.building.v1`):** Konfigurimi i ndërtesës LRGX (`stories`, `wallHeight`, konturi poligonal, muret ndarëse, dhomat `RoomZone`, çatia, hapjet dhe placements të moduleve) jeton në kontekst të dedikuar global dhe ruhet në `localStorage`.
+- **`ProjectDocument` (`1:N`, `3dpanel.project.v3`):** Dokumenti i unifikuar i projektit (mban instanca të shumta `kitchens`, `wardrobes`, `hallways`, `tvFurnitures`, `linkageDoors` me koordinata globale `mm` dhe vendosje dhome) ruhet në **IndexedDB** (`3dpanel_projects_db`, store `projects`, me fallback në `localStorage`).
+- **Hapësirat e Mobiljeve:** Kuzhina persistohet në `localStorage` përmes `projectStorage.ts`, ndërsa Dollapi, Korridori, Mobiljet TV dhe Dyer me Xhep menaxhojnë gjendjen dhe historikun e vet brenda workspace-ve përkatëse.
+- **Serveri MCP:** Mbështetet në `mcpStateRef` në `App.tsx` për të sinkronizuar gjendjen live të skenës, moduleve dhe ndërtesës me klientët e jashtëm WebSocket.
 
 ---
 
@@ -101,33 +109,43 @@ Data: 2026-11-22 | Versioni: `v2.9.0` | Burimi: `src/App.tsx`, `src/services/max
 
 # 02. Harta e Kodit
 
-Data: 2026-11-23 | Versioni: `v2.11.1` | Burimi: `src/`, `tests/`
+Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/`, `server/mcp/`, `tests/`
 
 ## Pema e Skedarëve dhe Përgjegjësitë
 - `src/main.tsx`: Pika e hyrjes së aplikacionit React.
-- `src/App.tsx`: Komponenti kryesor që koordinohet mes launcher-it `ModuleLauncherHome` (5 module), Workspace-it të Kuzhinës, Dollapit, Garderobës së Korridorit, `Mobilje TV` dhe `Linkage Pocket Door`, menaxhon state-in e kuzhinës, undo/redo, modalet, `activeProjectContext` (editimi i izoluar 1:N nga projekti me "Ruaj & Kthehu te Projekti") dhe `StudioAndFactorySettingsModal`.
-- `src/types/handlePreview.ts` & `src/services/unifiedHandleGeometry.ts`: Kontrata e unifikuar e dorezave (`UnifiedHandleSpec`, `UnifiedPanelSpec`), validimi i kufijve në hapësirën lokale (`validateHandleWithinPanelBounds`), dhe gjeneruesi i gjeometrive fotorealiste PBR për 10 stilet e dorezave + `flush_handle` për dyer me xhep.
-- `src/components/preview/UnifiedHandlePreview3D.tsx`: Komponenti i ripërdorshëm i viewport-it 3D me kamerë të dedikuar `'handles'`, kontrolle OrbitControls, pastrim VRAM, Edged Faces, Ghost Panels, animacion hapjeje dhe eksportim PNG HD.
-- `src/services/tvFurnitureHandleHelpers.ts` & `src/services/wardrobeHandleHelpers.ts`: Adaptorët e inspektimit të dorezave dhe kufijve për Mobilje TV dhe Dollapë, koordinatat botërore/lokale me pivot groups, dhe gjeneruesit e karkasës transparente `buildTvFurnitureGhostCarcass` e `buildWardrobeGhostCarcass`.
-- `src/config/rules.json`, `src/config/catalog.json` & `src/config/tvFurniturePresets.ts`: Konstantet fizike (`3dpanel.rules.v2`, HDF kuzhine `0.3 cm`, presetet e fletës së nesting-ut `2800×2070` / `2440×1220`), katalogu modular me 18 tipe baze të kuzhinës (`3dpanel.catalog.v2` / `2026.11.1`) dhe 3 presetet industriale për `Mobilje TV`.
-- `src/types/kitchen.ts`, `wardrobe.ts`, `hallway.ts`, `tvFurniture.ts`, `linkageDoor.ts`, `projectDocument.ts`, `cutList.ts`, `nesting.ts`, `costing.ts`: Tipe, interfejsë, konstante (`SYSTEM_CONSTANTS`, HDF Dollapi/Korridori/Mobilje TV `4 mm`), `TvFurnitureConfig` (`55"/65"/75"`), kontrata `SolvedLinkageSpec`, skema e unifikuar `ProjectDocument` (`3dpanel.project.v3`, `1:N`) & `BuildProjectPayload` (`3dpanel.project.build.v1`), fusha `widthMode?: 'Fixed' | 'Auto'`, kontrata `CuttablePanelPart`, `FactoryProfile`, `StudioProfile`, `CustomBoardMaterial`, `CostingRates`, `CostBreakdown`, `CommercialQuote`, dhe presetet e fletëve `FACTORY_SHEET_PRESETS`.
-- `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts` & `src/services/kitchenBuildRequest.ts`: Komunikimi me 3ds Max përmes WebView2 (`3dpanel.msg.v2` me `BUILD_KITCHEN`, `BUILD_WARDROBE`, `BUILD_HALLWAY`, `BUILD_TV_FURNITURE`, `BUILD_LINKAGE_DOOR`, **`BUILD_PROJECT`** `[IMPLEMENTED]`), adapteri `cm → mm` dhe transformimi strikt *right-handed* `(Max.X, Max.Y, Max.Z) = (xMm, -zMm, yMm)` ($\det = +1$).
-- `src/services/cad2dStandard.ts` & `src/components/cad/Cad2dPrimitives.tsx`: Standardi unik CAD 2D (`CAD_2D_STANDARD`, `getCadHdfThicknessCm`, `computeNonClippingSvgHeight`), blueprint-i `TV_FURNITURE_2D_BLUEPRINT` (`Mobilje TV`), dhe primitivët vektorialë SVG.
-- `src/services/costingEngine.ts`, `src/services/quoteVectorPdf.ts`, `src/services/excelExport.ts`, `src/services/pdfBranding.ts`, `src/services/entitlements.ts`: Motori i plotë komercial për koston e prodhimit vs preventivin e klientit, eksporti PDF me logon e studios dhe monedhat EUR/ALL (pa ekspozuar koston e brendshme), eksporti tabelar në Excel me 3 fletë (BOM, Nesting, Kostoja), dhe menaxhimi i të drejtave të licencimit.
-- `src/services/factoryStorage.ts` & `src/services/studioStorage.ts`: Ruajtja e profileve të fabrikës (`FactoryProfile`, zbritja e kantit `>=2mm`, kerf, trim), menaxhimi i `CustomBoardMaterial`, dhe branding-u i studios (`StudioProfile`, logo `<=200KB`).
-- `src/services/kitchenAutoFill.ts`: Motori parametrik i përshtatjes dhe gjenerimit të rreshtit të kuzhinës (`getModuleWidthBounds`, `stretchKitchenRun` me ruajtje të `'Fixed'` dhe rishpërndarje proporcionale mbi `'Auto'` + `WallFiller`/`BaseSpiceCabinet`, dhe `autoFillKitchenRun` me ergonomi `>= 60 cm`).
-- `src/services/bomCalculator.ts`, `partSpecGenerator.ts`, `kitchenInteriorSpec.ts`, `ovenPlaceholder3D.ts`: Përllogaritja e BOM (duke përfshirë gjerësinë aktive të profilit Gola/J-Pull & mekanizmat e qosheve/erëzuesit/koshit), prerjet CNC `PartSpec v2` (sirtarët asimetrikë `1+2`, lavamani me mbrojtje alumini, plint L 2-pjesësh) dhe nisha `CooktopUnit`.
-- `src/services/cutListAdapter.ts`, `sheetNestingEngine.ts`, `nestingVectorPdf.ts` & `panelLabelPdf.ts`: Adaptorët e unifikuar të listës së prerjeve për Kuzhinë/Dollap/Korridor/Mobilje TV (`CuttablePanelPart[]`), `computeCutListRevisionHash` (përfshirë `PanelOverride` dhe zbritjen e kantit sipas profilit aktiv të fabrikës), motori 2D Guillotine Bin-Packing (`runSheetNesting` me Grain Lock, Trim, Saw Kerf, Offcuts, Oversized Pre-Flight check), eksporti vektorial A4 Landscape me `jsPDF`, dhe gjeneruesi vektorial i etiketave QR A4 Portrait (`2 × 5 = 10` etiketa/faqe me `QRCode.create` + `doc.rect` dhe skemë kantimi 4-anësor).
-- `src/services/wardrobeBom.ts`, `wardrobePayload.ts`, `hallwayBom.ts`, `hallwayPayload.ts`, `tvFurnitureBom.ts`, `tvFurniturePayload.ts`: BOM vektorial (`jsPDF` + `jspdf-autotable`) dhe payload `cm` për dollapë, korridor dhe mobilje TV (me panele akustike modulare `<= 600 mm`).
-- `src/services/linkageDoorSolver.ts`: Solver-i inxhinierik `solveLinkageSystem`, BOM/CSV, MaxScript rig, `buildSolvedLinkageSpec` JSON dhe gjeneruesi i konsumatorit C# `LinkageDoorSpecLoader`.
-- `src/services/schematicViewport.ts`: Llogaritja proporcionale e viewport-it 2D bazuar në `ceilingHeightCm`.
-- `src/services/svgVectorPdf.ts`, `src/services/bomVectorPdf.ts` & `src/services/pdfExport.ts`: Eksporti vektorial 2D PDF (`jsPDF`) dhe eksporti i unifikuar tabelar BOM PDF (`jsPDF` + `jspdf-autotable` pa `html2pdf.js`) për Kuzhinën, Dollapin, Korridorin, Mobiljet TV dhe `LinkageDoor`.
-- `src/services/kitchenValidation.ts`, `wardrobeValidation.ts`, `hallwayValidation.ts`, `tvFurnitureValidation.ts`: Rregullat e validimit dhe ergonomisë (përfshirë `isFiniteInRange`, validimin `V-02` për `widthMode`, dhe `applyFix` 1-klikim te `Mobilje TV`).
-- `src/services/projectStorage.ts`, `wardrobeStorage.ts`, `hallwayStorage.ts`, `tvFurnitureStorage.ts`, `projectDocumentStorage.ts`, `projectRepository.ts`: Ruajtja me kufi `1 MB` në `localStorage` për secilin vertikal, plus ruajtja e unifikuar `1:N` në **IndexedDB (`3dpanel_projects_db`, kufi `5 MB`)** me fallback `localStorage`, ndërfaqja `IProjectRepository`, dhe funksionaliteti i kyçjes / miratimit të projektit (`lockedAt`, `revision`).
-- `src/utils/webglUtils.ts`, `src/utils/webglImageExport.ts` & `src/utils/threeEdgedFaces.ts`: Pastrimi rekursiv `disposeThreeSubtree`, eksporti sinkron PNG HD transparent, dhe shtresa gjeometrike `Edged Faces` për pamjet 3D.
-- `src/components/`: Komponentët e UI (`Header`, `ModuleLauncherHome` me 5 kartat, butonin `Cilësimet` & butonin `Projekti i Unifikuar (1:N)`, `settings/StudioAndFactorySettingsModal.tsx`, `bom/CostingAndQuotePanel.tsx`, `project/ProjectDocumentModal.tsx` me butonin `Mirato & Kyç Projektin`, `ModuleInspector`, `ModuleTimeline`, `SchematicView`, `SideSectionView`, `ThreePerspectiveView`, `PreviewMode3D`, `BomModal`, `bom/NestingViewer.tsx`, `BridgeConsoleModal`, `BottomActionToolbar`, `ErrorBoundary`, `NumberField`).
-- `src/components/wardrobe/`, `src/components/hallway/`, `src/components/tvFurniture/`, `src/components/linkageDoor/`: Workspace-et, skicat 2D, pamjet 3D të specializuara, tab-et e unifikuara `Kostoja & Preventivi` dhe lidhja me modalet e cilësimeve të fabrikës/studios.
-- `tests/`: Testet unitare, UI dhe të integrimit me Vitest (**16 skedarë, 248 teste të kaluara**): `app.test.tsx` (41), `specV2.test.tsx` (22), `nesting.test.tsx` (21), `parity.test.tsx` (20), `linkageDoor.test.tsx` (18), `costingAndFactory.test.tsx` (15), `unifiedHandlePreview.test.tsx` (14), `labelsAndPdf.test.tsx` (12), `stability.test.tsx` (12), `wardrobe.test.tsx` (12), `tvFurniture.test.tsx` (12), `hallway.test.tsx` (10), `autoFill.test.tsx` (10), `projectDocument.test.tsx` (10), `commercialUi.test.tsx` (13), `cad2dStandard.test.tsx` (6).
+- `src/App.tsx`: Komponenti qendror që koordinohet mes launcher-it `ModuleLauncherHome` (5 module mobiljesh + 1 ndërtesë LRGX), Workspace-it të Kuzhinës, menaxhon historikun undo/redo, modalet, `activeProjectContext` (editimi i izoluar 1:N nga projekti me "Ruaj & Kthehu te Projekti"), `StudioAndFactorySettingsModal`, `RoomPlacementBar` dhe lidhjen e gjendjes me serverin `3dpanel-mcp` përmes `mcpStateRef`.
+- `server/mcp/` (`protocol.ts`, `index.ts`, `stdio.ts`): Serveri lokal JSON-RPC me **20 mjete MCP** në 5 grupe (scene: `get_scene_summary`, `capture_viewport`, `clear_scene`, `load_preset`, `sync_to_3dsmax`; cabinetry: `list_modules`, `add_module`, `update_module`, `delete_module`; production: `get_bom`, `get_nesting_layout`, `export_pdf`; quoting: `get_cost_breakdown`, `get_quote`, `update_margins`; building: `building_set_outline`, `building_update_params`, `building_manage_room`, `assign_module_to_room`, `building_get_state`).
+- `src/bridge/mcpClientBridge.ts`: Ura e klientit në browser për lidhjen me serverin WebSocket `3dpanel-mcp` (`ws://127.0.0.1:3945`, query param `?mcp=true`).
+- `src/context/LrgxBuildingContext.tsx`: Konteksti i pavarur i ndërtesës LRGX (`LrgxBuildingProvider`, `useLrgxBuilding`, persistence në `localStorage` me çelës `3dpanel.lrgx.building.v1`), krejtësisht i ndarë nga `App.tsx`.
+- `src/components/lrgx/`:
+  - `BuildingWorkspace.tsx`: Hapësira 3D e pavarur për modelimin e ndërtesës LRGX shumëkatëshe.
+  - `RoomPlacementBar.tsx`: Shirit i përbashkët (`<RoomPlacementBar moduleType="..." />`) në krye të të 5 mobiljeve për zgjedhjen e Katit, Dhomës, Murit W#, Offset-it cm dhe stilit të mureve (Solid / Transparent / Fsheh Muret).
+  - `BuildingGeneratorPanel.tsx`: Paneli me 6 tab-e për konfigurimin arkitekturor (Base Plan, Walls & Levels, Doors & Windows, Roof & Chimney, Interior Trim, Stairs).
+  - `PlanEditor2D.tsx`: Editori interaktiv 2D SVG për konturin poligonal dhe hapjet.
+  - `buildLrgxBuilding.ts` & `LrgxBuilding3D.tsx`: Gjeneratori Three.js i ndërtesës (muret, dyshemeja, tavanet, çatia Hip/Shed/Gable/Flat, shkallët, hapjet pa CSG me `lrgxWallSubdivide`).
+  - `useLrgxRoomContext3D.ts`: Hook që integron ndërtesën 3D në pamjet Three.js të të gjitha mobiljeve me pozicionim magnetik.
+- `src/services/lrgxWallSnap.ts` & `src/services/lrgxMath.ts`: Algoritmet e snap-imit të mobiljeve me muret e dhomave dhe gjeometria 2D e konturit.
+- `src/components/shared/`:
+  - `UnifiedTopHeaderBar.tsx`: Shiriti standard i kokës me navigim Home, logo, titull, undo/redo, dhe butona veprimi.
+  - `UnifiedViewportHUD.tsx`: Paneli i unifikuar HUD mbi pamjet 3D (kamera presets, slider-i FOV 20°–85°, shfaqja/fshehja e kanatave, hapja/mbyllja me hapësirë/H, Edged Faces).
+  - `UnifiedFooterBar.tsx`: Shiriti fundor me metrika (gjatësi, kosto, pjesë, peshë) dhe butonat e veprimit (BOM, 2D PDF, 3D PNG, 3ds Max).
+- `src/components/tour/OnboardingTour.tsx` & `src/hooks/useUserGuideShortcut.ts`: Udhërrëfyesi interaktiv i integruar i platformës (hapet me F1 / ? ose nga menuja).
+- `src/types/handlePreview.ts` & `src/services/unifiedHandleGeometry.ts`: Kontrata e unifikuar e dorezave (`UnifiedHandleSpec`, `UnifiedPanelSpec`) dhe 10 stilet PBR të fotorealizmit.
+- `src/components/preview/UnifiedHandlePreview3D.tsx`: Viewport 3D me kamerë të dedikuar `'handles'`, Edged Faces, Ghost Panels dhe animacion.
+- `src/config/rules.json`, `src/config/catalog.json` & `src/config/tvFurniturePresets.ts`: Konstantet fizike (`3dpanel.rules.v2`), katalogu me 18 tipe baze dhe presetet e Mobiljes TV.
+- `src/types/kitchen.ts`, `wardrobe.ts`, `hallway.ts`, `tvFurniture.ts`, `linkageDoor.ts`, `projectDocument.ts`, `cutList.ts`, `nesting.ts`, `costing.ts`, `lrgx.ts`: Tipe, interfejsë dhe konstante të sistemit.
+- `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts` & `src/services/kitchenBuildRequest.ts`: Komunikimi me 3ds Max përmes WebView2 (`3dpanel.msg.v2`, `BUILD_PROJECT`, `encodeLrgxRecipePayload`), transformimi *right-handed* `(Max.X, Max.Y, Max.Z) = (xMm, -zMm, yMm)` ($\det = +1$) dhe transferimi i `openState` / `viewportState`.
+- `src/services/cad2dStandard.ts` & `src/components/cad/Cad2dPrimitives.tsx`: Standardi unik CAD 2D, blueprint-i teknik dhe vizualizimi 2D i shiritave LED me vija të verdha të zbehta në `SchematicView`.
+- `src/services/costingEngine.ts`, `src/services/quoteVectorPdf.ts`, `src/services/excelExport.ts`, `src/services/pdfBranding.ts`, `src/services/entitlements.ts`: Motori komercial, preventivi PDF me logon e studios dhe eksporti Excel (3 fletë).
+- `src/services/factoryStorage.ts` & `src/services/studioStorage.ts`: Profilet e fabrikës dhe studios (përfshirë menaxherin e Preseteve të Materialeve).
+- `src/services/kitchenAutoFill.ts`: Motori parametrik i përshtatjes së rreshtit (`CabinetRun Stretch` & `Auto-Fill`).
+- `src/services/bomCalculator.ts`, `partSpecGenerator.ts`, `kitchenInteriorSpec.ts`: Përllogaritja e BOM dhe prerjet CNC `PartSpec v2`.
+- `src/services/cutListAdapter.ts`, `sheetNestingEngine.ts`, `nestingVectorPdf.ts` & `panelLabelPdf.ts`: Adaptorët e listës së prerjes, motori Guillotine 2D, PDF nesting dhe etiketat QR 10/faqe.
+- `src/services/wardrobeBom.ts`, `hallwayBom.ts`, `tvFurnitureBom.ts`, `linkageDoorSolver.ts`: BOM dhe solver-ët specifikë.
+- `src/services/svgVectorPdf.ts`, `bomVectorPdf.ts`, `pdfExport.ts`: Eksporti vektorial 2D PDF dhe BOM PDF.
+- `src/services/projectDocumentStorage.ts`, `projectStorage.ts`, `projectRepository.ts`: Ruajtja në IndexedDB dhe localStorage me kyçje të projektit.
+- `src/utils/webglUtils.ts`, `webglImageExport.ts`, `threeEdgedFaces.ts`: Pastrimi VRAM `disposeThreeSubtree`, eksporti PNG 4K transparent dhe Edged Faces.
+- `tests/`: Testet unitare, UI dhe integrimi me Vitest (**30 skedarë, 405 teste të kaluara 100% pa gabime**): `app.test.tsx` (41), `specV2.test.tsx` (26), `lrgxMath.test.ts` (26), `mcpProtocol.test.ts` (22), `nesting.test.tsx` (21), `v3Presets.test.ts` (20), `parity.test.tsx` (20), `linkageDoor.test.tsx` (18), `mcpClientBridge.test.ts` (17), `costingAndFactory.test.tsx` (15), `unifiedHandlePreview.test.tsx` (14), `labelsAndPdf.test.tsx` (12), `stability.test.tsx` (12), `wardrobe.test.tsx` (12), `tvFurniture.test.tsx` (12), `commercialUi.test.tsx` (11), `aiPromptExport.test.tsx` (11), `hallway.test.tsx` (10), `autoFill.test.tsx` (10), `projectDocument.test.tsx` (10), `lrgxMultiRoom.test.tsx` (9), `v3WorkshopSpecs.test.ts` (9), `cad2dStandard.test.tsx` (7), `uiComponents.test.tsx` (6), `viewportParityAndStateTransfer.test.tsx` (6), `kitchenCorner.test.ts` (6), `lrgxSprint3.test.tsx` (5), `mcpServer.test.ts` (4), `lrgxBuilding3d.test.ts` (4), `mcpStdio.test.ts`.
 
 ---
 
@@ -427,9 +445,9 @@ Data: 2026-11-23 | Versioni: `v2.11.0` | Burimi: `src/services/cad2dStandard.ts`
 
 <a id="ssot-08-ura-me-3dsmax"></a>
 
-# 08. Ura me 3ds Max
+# 08. Ura me 3ds Max & Serveri MCP
 
-Data: 2026-11-22 | Versioni: `v2.9.0` | Burimi: `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx`, `src/services/linkageDoorSolver.ts`
+Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/services/maxBridge.ts`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx`, `src/services/linkageDoorSolver.ts`
 
 ## 1. Protokolli i Komunikimit WebView2 (`3dpanel.msg.v2`)
 - **Skema e Kërkesës (Request Schema):** `BRIDGE_SCHEMA_REQ = '3dpanel.msg.v2'` (`src/services/maxBridge.ts` & `src/services/kitchenBuildRequest.ts` me 18 `BaseModuleType` të katalogut `2026.11.1`).
@@ -443,25 +461,41 @@ Data: 2026-11-22 | Versioni: `v2.9.0` | Burimi: `src/services/maxBridge.ts`, `sr
   - `'BUILD_HALLWAY'`
   - `'BUILD_TV_FURNITURE'`
   - `'BUILD_LINKAGE_DOOR'`
-  - `'BUILD_PROJECT'` (**`[IMPLEMENTED v2.9.0]`**): Eksport në bllok (`3dpanel.project.build.v1`, `units: 'mm'`, `determinant: 1`) i `ProjectDocument` (`1:N`) për të 5 vertikalet përmes `buildProjectPayload` (`src/services/projectBuildRequest.ts`).
+  - `'BUILD_PROJECT'` (**`[IMPLEMENTED]`**): Eksport në bllok (`3dpanel.project.build.v1`, `units: 'mm'`, `determinant: 1`) i `ProjectDocument` (`1:N`) për të 5 vertikalet përmes `buildProjectPayload` (`src/services/projectBuildRequest.ts`).
   - `'EXPORT_BOM'`
   - `'CANCEL'`
 - **Gjendjet e Urës (`BridgeState`):** `'RECEIVED' | 'ACCEPTED' | 'BUILDING' | 'DONE' | 'FAILED' | 'REJECTED'`.
 - **Idempotenca:** Kontrolli përmes `seenRequests.has(requestId)` parandalon ridërtimin e të njëjtit `requestId`.
-- **Transporti & FIFO:** Përdor `window.chrome.webview.postMessage` me queue FIFO dhe kohëzgjatje timeout default `30000 ms` (`limits.bridgeTimeoutMs`).
+- **Transporti & FIFO:** Përdor `window.chrome.webview.postMessage` me queue FIFO dhe timeout default `30000 ms`.
 - **Trajtimi i Gabimeve:** Klasa `BridgeError` kap gabimet e urës me kode specifike (`BridgeErrorCode`).
 
 ## 2. Konvertimi i Koordinatave `Y-up` ⇄ `Z-up` & Njësive (`cm → mm`)
-- `kitchenBuildRequest.ts` (`buildKitchenConfigV2`), Dollapi, Korridori dhe Mobiljet TV (`tvFurniturePayload.ts`) serializojnë përmasat dhe koordinatat në **`cm`** (`"units": "cm"`), ndërsa `LinkageDoor` operon në **`mm`**.
+- `kitchenBuildRequest.ts`, Dollapi, Korridori, Mobiljet TV dhe motori arkitekturor LRGX serializojnë përmasat në **`cm`** (`"units": "cm"`), ndërsa `LinkageDoor` operon në **`mm`**.
 - Gjatë konvertimit për 3ds Max, shkallëzimi `cm → mm` (`× 10`) aplikohet **para** mapimit të boshteve (`xMm = xCm * 10`, `yMm = yCm * 10`, `zMm = zCm * 10`).
 - **Rregulli i Prerë *Right-Handed* ($\det = +1$, pa pasqyrim):**
   $$(\text{Max.X},\ \text{Max.Y},\ \text{Max.Z}) = (\text{xMm},\ -\text{zMm},\ \text{yMm})$$
   Ky transformim garanton ruajtjen e normaleve dhe orientimit `L-Shape`/`U-Shape` (një rrotullim rreth boshtit vertikal `Y` në Three.js mapohet në rotacion rreth boshtit vertikal `Z` në 3ds Max).
 
-## 3. Integrimi Aktual për `Linkage Pocket Door` (`BUILD_LINKAGE_DOOR` + `MaxScript` + `SolvedLinkageSpec` C#) `[IMPLEMENTED]`
-- `maxBridge.ts` mbështet plotësisht veprimin **`BUILD_LINKAGE_DOOR`** (nën-validohet dhe gjeneron përgjigjen e plotë me `trackLengthMm`), si dhe prodhon direkt:
-  1. **MaxScript Rig (`generateMaxScriptEmitter`):** Krijon `LinkageSystem_Ctrl` me `Custom Attribute` dhe `Float_Script` parametrik në `mm`.
-  2. **Kontrata JSON & C# Consumer (`SolvedLinkageSpec` — `3dpanel.linkage.spec.v1`):** `LinkageDoorSpecLoader` në C# (`Panel3D.Core.Doors`) deserializon direkt zgjidhjen e llogaritur nga TypeScript (`buildSolvedLinkageSpec` / `exportSolvedLinkageSpecJson`), pa dubluar formulat matematikore në C#.
+## 3. Transferimi i Stadit Hapur/Mbyllur (`openState` / `viewportState`)
+- Gjendjet e kanatave dhe sirtarëve (`doorsOpen`, `doorsHidden`, `openAngleDeg`, `openRotXDeg`, `pullOutMm`, `slideOffsetMm`) transmetohen automatikisht në payload-et e ndërtimit drejt 3ds Max:
+  - Kanatat rrotulluese eksportojnë këndin real të hapjes (p.sh. 90° ose 135° për bifold).
+  - Sirtarët eksportojnë zhvendosjen e tërheqjes (`pullOutMm = 350 mm`).
+  - Dyer me xhep eksportojnë pozicionet e kanatave teleskopike dhe kapakun e xhepit (`LinkageSystem_CoverDoor`).
+
+## 4. Receta e Ndërtesës LRGX dhe Placements `1:N` (`encodeLrgxRecipePayload`)
+- `encodeLrgxRecipePayload(settings, placements)` serializon strukturën e plotë shumëkatëshe LRGX në JSON Schema v3/v4 (`engine_version: "0.6"`, `units: "cm"`):
+  - Konturi i jashtëm poligonal dhe nivelet e dyshemesë/tavanit.
+  - Muret ndarëse të brendshme (`interiorWalls`) dhe dhomat/zonat funksionale (`rooms: LrgxRoomZone[]`).
+  - Çatitë (Hip, Gable, Shed, Mansard, Flat), shkallët e drejta dhe hapjet e dyerve/dritareve.
+  - Pozicionimet `modulePlacements` të të gjitha mobiljeve të ndërlidhura me katin, dhomën, murin W# dhe offset-in cm.
+
+## 5. Serveri Lokal MCP (`3dpanel-mcp` — 20 Mjete)
+- Serveri ekzekutohet lokalisht mbi WebSocket (`ws://127.0.0.1:3945`, aplikacioni hapet me `?mcp=true`) ose stdio, duke mundësuar lidhjen me AI agjentë (Cursor, Claude Desktop, Antigravity):
+  - **Scene (5):** `get_scene_summary`, `capture_viewport`, `clear_scene`, `load_preset`, `sync_to_3dsmax`.
+  - **Cabinetry (4):** `list_modules`, `add_module`, `update_module`, `delete_module`.
+  - **Production (3):** `get_bom`, `get_nesting_layout`, `export_pdf`.
+  - **Quoting (3):** `get_cost_breakdown`, `get_quote`, `update_margins`.
+  - **Building (5):** `building_set_outline`, `building_update_params`, `building_manage_room`, `assign_module_to_room`, `building_get_state`.
 
 ---
 
@@ -494,7 +528,7 @@ Të 5 vertikalet (`Kuzhinë`, `Dollap`, `Garderobë`, `Mobilje TV`, `Dyer Pocket
 
 # 10. Katalogu i Veçorive dhe Statusi
 
-Data: 2026-11-23 | Versioni: `v2.11.0` | Burimi: `src/`, `tests/`
+Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/`, `server/mcp/`, `tests/`
 
 | Veçoria | Statusi | Skedarët Kryesorë | Testet |
 | :--- | :--- | :--- | :--- |
@@ -504,6 +538,7 @@ Data: 2026-11-23 | Versioni: `v2.11.0` | Burimi: `src/`, `tests/`
 | Pariteti `DrawerPack` (`1+2`/`1+1+2`), `SinkUnit` (pa tavan + alumin) & `BaseCornerBiFold` (1 dorezë + 135°) | E IMPLEMENTUAR | `src/services/partSpecGenerator.ts`, `src/services/kitchenInteriorSpec.ts`, `src/services/bomCalculator.ts`, `src/components/ModuleInspector.tsx` | `tests/parity.test.tsx` |
 | CooktopUnit Varianti "Furrë + sirtar" (59.5 cm nishë) | E IMPLEMENTUAR | `src/services/kitchenInteriorSpec.ts`, `src/services/ovenPlaceholder3D.ts`, `src/App.tsx` | `tests/parity.test.tsx` |
 | Standardi Unik CAD 2D (`0.3cm`/`0.4cm` HDF) & `Edged Faces`/`Ambient` në pamjet 3D | E IMPLEMENTUAR | `src/services/cad2dStandard.ts`, `src/components/cad/Cad2dPrimitives.tsx`, `src/utils/threeEdgedFaces.ts` | `tests/cad2dStandard.test.tsx`, `tests/wardrobe.test.tsx`, `tests/hallway.test.tsx`, `tests/tvFurniture.test.tsx` |
+| Vizualizimi 2D i Shiritave LED në `SchematicView` (vija të verdha të zbehta në ballinë & planimetri, legjendë CAD) | E IMPLEMENTUAR | `src/components/SchematicView.tsx`, `src/components/cad/Cad2dPrimitives.tsx`, `src/services/svgVectorPdf.ts` | `tests/cad2dStandard.test.tsx`, `tests/app.test.tsx` |
 | 2D Sheet Nesting, `CuttablePanelPart` & Eksport Vektorial PDF (`jsPDF`) | E IMPLEMENTUAR | `src/types/cutList.ts`, `src/types/nesting.ts`, `src/services/cutListAdapter.ts`, `src/services/sheetNestingEngine.ts`, `src/components/bom/NestingViewer.tsx`, `src/services/nestingVectorPdf.ts` | `tests/nesting.test.tsx`, `tests/tvFurniture.test.tsx` |
 | Etiketat e Prodhimit QR (`10/faqe`) & Unifikimi Vektorial BOM PDF (`jsPDF` + `autoTable`, pa `html2pdf.js`) | E IMPLEMENTUAR | `src/services/panelLabelPdf.ts`, `src/services/bomVectorPdf.ts`, `src/services/pdfExport.ts`, `src/services/wardrobeBom.ts`, `src/services/hallwayBom.ts`, `src/services/tvFurnitureBom.ts` | `tests/labelsAndPdf.test.tsx`, `tests/tvFurniture.test.tsx` |
 | Moduli i Dollapit (Wardrobe v2, bays, topRows, composites) | E IMPLEMENTUAR | `src/types/wardrobe.ts`, `src/components/wardrobe/`, `src/services/wardrobeBom.ts` | `tests/wardrobe.test.tsx`, `tests/specV2.test.tsx` |
@@ -511,12 +546,17 @@ Data: 2026-11-23 | Versioni: `v2.11.0` | Burimi: `src/`, `tests/`
 | Moduli i 5-të: Mobilje TV (`Living Room TV Wall Unit`, `TV_FURNITURE_2D_BLUEPRINT`, listela, VESA/LED, 3D + Nesting/QR) | E IMPLEMENTUAR | `src/types/tvFurniture.ts`, `src/config/tvFurniturePresets.ts`, `src/services/tvFurniture*.ts`, `src/components/tvFurniture/` | `tests/tvFurniture.test.tsx` |
 | Moduli Dyer me Xhep (`Linkage Pocket Door` 6063-T5, Pivot & Slide) | E IMPLEMENTUAR | `src/types/linkageDoor.ts`, `src/services/linkageDoorSolver.ts`, `src/components/linkageDoor/` | `tests/linkageDoor.test.tsx` |
 | Kontrata SSOT `SolvedLinkageSpec` (`3dpanel.linkage.spec.v1`) & C# Consumer | E IMPLEMENTUAR | `src/types/linkageDoor.ts`, `src/services/linkageDoorSolver.ts`, `LinkageDoorWorkspace.tsx` | `tests/linkageDoor.test.tsx` |
+| Moduli i Pavarur `BuildingWorkspace` & Motori `LRGX` Multi-Room (`1:N`, muret ndarëse, dhomat `RoomZone`, çatia Hip, shkallët, `RoomPlacementBar`) | E IMPLEMENTUAR | `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/lrgxWallSnap.ts`, `src/services/lrgxMath.ts` | `tests/lrgxMultiRoom.test.tsx`, `tests/lrgxSprint3.test.tsx`, `tests/lrgxBuilding3d.test.ts`, `tests/lrgxMath.test.ts` |
+| Serveri Lokal MCP `3dpanel-mcp` (20 mjete, protocol JSON-RPC, WebSocket 3945, `?mcp=true`) | E IMPLEMENTUAR | `server/mcp/protocol.ts`, `server/mcp/index.ts`, `server/mcp/stdio.ts`, `src/bridge/mcpClientBridge.ts` | `tests/mcpProtocol.test.ts`, `tests/mcpServer.test.ts`, `tests/mcpClientBridge.test.ts` |
+| Standardi 4-Zonal UI/UX (`UnifiedTopHeaderBar`, `UnifiedViewportHUD`, `UnifiedFooterBar`) & `OnboardingTour` | E IMPLEMENTUAR | `src/components/shared/`, `src/components/tour/OnboardingTour.tsx`, `src/hooks/useUserGuideShortcut.ts` | `tests/uiComponents.test.tsx` |
+| Kontrolli i Kamerës 3D (FOV 20°–85°), Fullscreen 4K & 12 Presete AI Render Prompt | E IMPLEMENTUAR | `src/components/shared/UnifiedViewportHUD.tsx`, `src/services/aiRenderPromptGenerator.ts`, `src/components/preview/AiPromptExportModal.tsx`, `src/hooks/useViewportFullscreen.ts` | `tests/aiPromptExport.test.tsx` |
+| Transferimi i Stadit Hapur/Mbyllur/Fshehur (`openState` / `viewportState`) drejt 3ds Max | E IMPLEMENTUAR | `src/services/maxBridge.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/wardrobePayload.ts`, `src/services/hallwayPayload.ts`, `src/services/tvFurniturePayload.ts` | `tests/viewportParityAndStateTransfer.test.tsx` |
 | Eksport Vektorial 2D White Mode PDF & Eksport BOM PDF/CSV | E IMPLEMENTUAR | `src/services/svgVectorPdf.ts`, `src/services/bomVectorPdf.ts`, `src/services/pdfExport.ts` | `tests/app.test.tsx`, `tests/labelsAndPdf.test.tsx`, `tests/tvFurniture.test.tsx`, `tests/linkageDoor.test.tsx` |
 | Eksport 3D PNG HD Transparent & Deselect (`Çzgjidh` / `Escape`) | E IMPLEMENTUAR | `src/utils/webglImageExport.ts`, `src/utils/webglUtils.ts`, `src/components/ErrorBoundary.tsx` | `tests/stability.test.tsx` |
-| Ura WebView2 me 3ds Max (`3dpanel.msg.v2`: Kuzhinë, Dollap, Korridor, Mobilje TV, LinkageDoor, `BUILD_PROJECT`) | E IMPLEMENTUAR | `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx` | `tests/app.test.tsx`, `tests/specV2.test.tsx`, `tests/tvFurniture.test.tsx`, `tests/projectDocument.test.tsx` |
+| Ura WebView2 me 3ds Max (`3dpanel.msg.v2`: Kuzhinë, Dollap, Korridor, Mobilje TV, LinkageDoor, `BUILD_PROJECT`, LRGX Recipe) | E IMPLEMENTUAR | `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx` | `tests/app.test.tsx`, `tests/specV2.test.tsx`, `tests/tvFurniture.test.tsx`, `tests/projectDocument.test.tsx` |
 | Skena e Unifikuar `ProjectDocument` (`1:N` mbi IndexedDB + Fallback) & Nesting/QR i Kombinuar | E IMPLEMENTUAR | `src/types/projectDocument.ts`, `src/services/projectDocumentStorage.ts`, `src/services/projectBuildRequest.ts`, `src/components/project/ProjectDocumentModal.tsx`, `ModuleLauncherHome.tsx`, `App.tsx` | `tests/projectDocument.test.tsx` |
 | Miratimi dhe Kyçja e Projektit (`lockedAt`, `revision`, `IProjectRepository`) | E IMPLEMENTUAR | `src/services/projectRepository.ts`, `src/components/project/ProjectDocumentModal.tsx` | `tests/commercialUi.test.tsx` |
-| Cilësimet e Studios & Fabrikës (`StudioProfile`, `FactoryProfile`, `CustomBoardMaterial`, Zbritja >=2mm, Kerf/Trim) | E IMPLEMENTUAR | `src/services/studioStorage.ts`, `src/services/factoryStorage.ts`, `src/components/settings/StudioAndFactorySettingsModal.tsx` | `tests/costingAndFactory.test.tsx`, `tests/commercialUi.test.tsx` |
+| Cilësimet e Studios & Fabrikës (`StudioProfile`, `FactoryProfile`, `CustomBoardMaterial`, Menaxheri i Material Presets, Kerf/Trim) | E IMPLEMENTUAR | `src/services/studioStorage.ts`, `src/services/factoryStorage.ts`, `src/components/settings/StudioAndFactorySettingsModal.tsx` | `tests/costingAndFactory.test.tsx`, `tests/commercialUi.test.tsx` |
 | Motori i Kostos & Preventivit Komercial (`CostingEngine`, Marzhi %, TVSH, Kosto e Brendshme vs Preventiv Klienti) | E IMPLEMENTUAR | `src/services/costingEngine.ts`, `src/components/bom/CostingAndQuotePanel.tsx` | `tests/costingAndFactory.test.tsx`, `tests/commercialUi.test.tsx` |
 | Preventiv Vektorial PDF me Branding të Studios (`quoteVectorPdf.ts`, pa marzh të brendshëm) & Eksport XLSX (3 fletë) | E IMPLEMENTUAR | `src/services/quoteVectorPdf.ts`, `src/services/excelExport.ts`, `src/services/pdfBranding.ts`, `src/services/entitlements.ts` | `tests/costingAndFactory.test.tsx`, `tests/commercialUi.test.tsx` |
 | Paneli BOM në kohë reale & Auto-Fix Ergonomia ($\le 190\text{ cm}$ / $\ge 60\text{ cm}$ / TV) | E IMPLEMENTUAR | `src/components/ModuleInspector.tsx`, `src/components/tvFurniture/TvFurnitureInspector.tsx`, `src/services/partSpecGenerator.ts` | `tests/app.test.tsx`, `tests/wardrobe.test.tsx`, `tests/tvFurniture.test.tsx` |
@@ -592,14 +632,45 @@ Data: 2026-11-21 | Versioni: `v2.8.5` | Burimi: `src/`
 
 # 12. Testimi dhe Cilësia
 
-Data: 2026-11-22 | Versioni: `v2.9.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
+Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
 
 ## Gjendja e Ekzekutimit dhe Mjedisit
-- **Menaxheri i Paketave & Varësitë:** `package.json` deklaron në mënyrë eksplicite `jspdf` (`^4.2.1`), `jspdf-autotable`, `qrcode` (+ `@types/qrcode`), `three`, `react` 19 dhe `lucide-react` (`html2pdf.js` është hequr plotësisht). Lockfile-i i repos është `bun.lock` (me përputhshmëri me `npm install`).
-- **TypeScript (`tsc --noEmit`) & Lint:** Verifikimi i tipeve dhe `lint_applet` kalojnë pastër pa gabime.
-- **Ndarja e Chunks në Vite (`vite.config.ts`):** Bundle-i ndahet në `vendor-three`, `vendor-pdf` (`jspdf`, `jspdf-autotable`, `qrcode`), `vendor-icons` dhe `vendor-react`, duke zgjidhur kufizimin e chunk-ut monolit 2.76 MB (`BUG-007`).
-- **Paralajmërimi WebGL në Teste (`BUG-014`):** `THREE.WebGLRenderer: Error creating WebGL context` shfaqet në stderr gjatë ekzekutimit headless në JSDOM (sepse JSDOM nuk ofron WebGL kontekst të plotë), por izolohet me siguri nga `useWebglGuard` / `ErrorBoundary` dhe nuk pengon kalimin e testeve.
-- **Rezultatet e Verifikimit:** **200/200 teste në 13 skedarë** kaluan 100% me Vitest (`app.test.tsx`: 40, `specV2.test.tsx`: 22, `parity.test.tsx`: 20, `linkageDoor.test.tsx`: 18, `nesting.test.tsx`: 16, `labelsAndPdf.test.tsx`: 12, `stability.test.tsx`: 12, `wardrobe.test.tsx`: 12, `tvFurniture.test.tsx`: 12, `hallway.test.tsx`: 10, `autoFill.test.tsx`: 10, `projectDocument.test.tsx`: 10, `cad2dStandard.test.tsx`: 6), duke mbuluar paritetin 2D/3D/BOM për të **18 tipet `BaseModuleType` × 5 lloje dorezash**, Standardin Unik CAD 2D, motorin e nesting-ut 2D (`sheetNestingEngine`, `cutListAdapter`, `NestingViewer` & `nestingVectorPdf`), etiketat vektoriale QR (`panelLabelPdf.ts`), eksportet e unifikuara vektoriale BOM PDF (`bomVectorPdf.ts`), motorin `CabinetRun Stretch` / `Auto-Fill` (`kitchenAutoFill.ts`, 1-step Undo), modulin e 5-të `Mobilje TV` (`tvFurniture.test.tsx`), dhe Skenën e Unifikuar `ProjectDocument` (`1:N`) mbi IndexedDB + `BUILD_PROJECT` (`projectDocument.test.tsx`).
+- **Menaxheri i Paketave & Varësitë:** `package.json` deklaron në mënyrë eksplicite `jspdf` (`^4.2.1`), `jspdf-autotable`, `exceljs`, `qrcode` (+ `@types/qrcode`), `three`, `react` 19 dhe `lucide-react` (`html2pdf.js` është hequr plotësisht). Lockfile-i i repos është `bun.lock` (me përputhshmëri me `npm install`).
+- **TypeScript (`tsc --noEmit`) & Lint:** Verifikimi i tipeve me `tsc --noEmit` dhe `npm run lint` kalojnë pastër me **0 gabime**.
+- **Ndarja e Chunks në Vite (`vite.config.ts`):** Bundle-i ndahet në `vendor-three`, `vendor-pdf` (`jspdf`, `jspdf-autotable`, `qrcode`), `vendor-excel` (`exceljs`), `vendor-icons` dhe `vendor-react`, duke garantuar ngarkim të shpejtë të pavarur.
+- **Paralajmërimi WebGL në Teste (`BUG-014`):** `THREE.WebGLRenderer: Error creating WebGL context` shfaqet në stderr gjatë ekzekutimit headless në JSDOM (sepse JSDOM nuk ofron WebGL kontekst të plotë), por izolohet me siguri nga `useWebglGuard` / `ErrorBoundary` dhe nuk pengon kalimin e testeve. Pastrimi i plotë me `disposeThreeSubtree()` shmang rrjedhjet e memories (VRAM leak).
+- **Protokolli MCP & Inspektimi Live:** Serveri `3dpanel-mcp` (20 mjete në portën `3945`) testohet me teste të automatizuara protokollare dhe lejon vërtetim vizual live përmes `capture_viewport`.
+- **Rezultatet e Verifikimit:** **405/405 teste në 30 skedarë** kalojnë 100% me Vitest:
+  - `app.test.tsx` (41): Undo/Redo, eksport PDF/BOM, navigim Home 3×2, presete, kanata hapur/mbyllur, panele të palosshme, eksport 2D White Mode.
+  - `specV2.test.tsx` (26): Specifikimet PartSpec v2, katalogu, qoshet, distancat e qarkullimit të ishullit (walkway clearance >= 90cm).
+  - `lrgxMath.test.ts` (26): Gjeometria e konturit LRGX, poligonet, llogaritja e mureve dhe niveleve.
+  - `mcpProtocol.test.ts` (22): Skemat dhe veprimet e 20 mjeteve MCP në 5 grupe funksionale.
+  - `nesting.test.tsx` (21): Motori 2D Guillotine Bin-Packing, fletët, grain lock, trim, kerf, offcuts.
+  - `v3Presets.test.ts` (20): Presetet industriale dhe ruajtja e konfigurimeve.
+  - `parity.test.tsx` (20): Pariteti i moduleve baze, sirtarët asimetrikë, lavamani, nisha e furrës.
+  - `linkageDoor.test.tsx` (18): Motori i dyerve teleskopike me xhep, Pivot & Slide, kontrata `SolvedLinkageSpec`.
+  - `mcpClientBridge.test.ts` (17): Komunikimi i klientit në shfletues me WebSocket MCP.
+  - `costingAndFactory.test.tsx` (15): Motori i kostos komerciale, zbritja e kantit, profilet e studios & fabrikës, presetet e materialeve.
+  - `unifiedHandlePreview.test.tsx` (14): Inspektimi 3D i 10 stileve PBR të dorezave dhe kontrolli i kufijve.
+  - `labelsAndPdf.test.tsx` (12): Etiketat QR 2×5 me skicë 4-anësore kantimi dhe unifikimi BOM PDF.
+  - `stability.test.tsx` (12): Stabiliteti i shfletuesit, ErrorBoundary, WebGL Guard, deselect me Escape.
+  - `wardrobe.test.tsx` (12): Moduli i dollapit, bays, topRows, kompozite dhe eksporti BOM.
+  - `tvFurniture.test.tsx` (12): Moduli i mobiljes TV, panelet me listela, blueprint-i 2D dhe eksporti 3D.
+  - `commercialUi.test.tsx` (11): UI komerciale, miratimi & kyçja e projektit, editimi i izoluar 1:N.
+  - `aiPromptExport.test.tsx` (11): Gjeneruesi i promptit AI, slider-i i FOV (20°–85°), 12 presete materialesh, modaliteti Fullscreen 4K.
+  - `hallway.test.tsx` (10): Moduli i korridorit, stoli, pasqyra, shufra e varjes dhe presetet.
+  - `autoFill.test.tsx` (10): CabinetRun Stretch (`Auto vs Fixed`) dhe Auto-Fill me ergonomi >= 60cm.
+  - `projectDocument.test.tsx` (10): Projekti i unifikuar 1:N mbi IndexedDB dhe eksporti `BUILD_PROJECT`.
+  - `lrgxMultiRoom.test.tsx` (9): Motori multi-room LRGX, dhomat, muret ndarëse, `RoomPlacementBar` dhe snap-i 3D.
+  - `v3WorkshopSpecs.test.ts` (9): Specifikimet e prodhimit për punishte dhe tolerancat mekanike.
+  - `cad2dStandard.test.tsx` (7): Standardi CAD 2D, linjat dhe vizualizimi 2D me vija të verdha të zbehta i shiritave LED (`hasLedStrip`).
+  - `uiComponents.test.tsx` (6): Standardi 4-zonal UI/UX, `UnifiedViewportHUD` me shkurtoret H dhe Space.
+  - `viewportParityAndStateTransfer.test.tsx` (6): Transferimi i stadit hapur/mbyllur/fshehur drejt 3ds Max.
+  - `kitchenCorner.test.ts` (6): Gjeometria e qosheve të kuzhinës dhe muret e kryqëzuara.
+  - `lrgxSprint3.test.tsx` (5): Editori 2D SVG, çatia Hip, Undo/Redo LRGX dhe integrimi në 3D.
+  - `mcpServer.test.ts` (4): Testet e serverit MCP dhe shpërndarja e thirrjeve.
+  - `lrgxBuilding3d.test.ts` (4): Gjenerimi i gjeometrive 3D të ndërtesës pa operacione CSG.
+  - `mcpStdio.test.ts`: Transporti i standardeve të hyrje/daljeve për MCP CLI.
 
 ---
 

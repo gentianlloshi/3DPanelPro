@@ -6,15 +6,28 @@
  * Konsumon kontekstin global `useLrgxBuilding()` dhe shfaq skenën 3D të ndërtesës + BuildingGeneratorPanel.
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ArrowLeft, Building2 } from 'lucide-react';
+import { ArrowLeft, BarChart3, Building2, Camera, ImageDown, Maximize2, Minimize2 } from 'lucide-react';
 import { useLrgxBuilding } from '../../context/LrgxBuildingContext';
 import { getMcpBridge } from '../../bridge/mcpClientBridge';
 import { disposeThreeSubtree } from '../../utils/webglUtils';
+import {
+  buildThreeExportFilename,
+  captureThreeCanvasImage,
+  downloadImageBlob,
+} from '../../utils/webglImageExport';
+import {
+  computeLensMmFromFov,
+  DEFAULT_VIEWPORT_FOV_DEG,
+  MAX_VIEWPORT_FOV_DEG,
+  MIN_VIEWPORT_FOV_DEG,
+  useViewportFullscreen,
+} from '../../hooks/useViewportFullscreen';
 import { buildLrgxBuildingGroup } from './buildLrgxBuilding';
 import { BuildingGeneratorPanel } from './BuildingGeneratorPanel';
+import { LrgxModuleDistributionChart } from './LrgxModuleDistributionChart';
 
 export interface BuildingWorkspaceProps {
   onBackToHome: () => void;
@@ -24,8 +37,21 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
   const { settings, setSettings, enabled, setEnabled } = useLrgxBuilding();
   const mountRef = useRef<HTMLDivElement | null>(null);
   const groupRef = useRef<THREE.Group | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const { wrapperRef, isFullscreen, toggleFullscreen } = useViewportFullscreen();
+  const [cameraFov, setCameraFov] = useState<number>(DEFAULT_VIEWPORT_FOV_DEG);
+  const [isExportingImage, setIsExportingImage] = useState<boolean>(false);
+  const [isChartOpen, setIsChartOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (cameraRef.current) {
+      cameraRef.current.fov = cameraFov;
+      cameraRef.current.updateProjectionMatrix();
+    }
+  }, [cameraFov]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -35,8 +61,9 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
     const h = container.clientHeight || 600;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1e293b);
+    sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(45, w / h, 1, 20000);
+    const camera = new THREE.PerspectiveCamera(cameraFov, w / h, 1, 20000);
     camera.position.set(900, 700, 900);
     cameraRef.current = camera;
 
@@ -48,6 +75,7 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
     }
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    rendererRef.current = renderer;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -111,10 +139,31 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
       groupRef.current = null;
+      sceneRef.current = null;
+      rendererRef.current = null;
       cameraRef.current = null;
       controlsRef.current = null;
     };
   }, []);
+
+  const handleExportBuildingPng = async () => {
+    if (!rendererRef.current || !sceneRef.current || !cameraRef.current || isExportingImage) return;
+    setIsExportingImage(true);
+    try {
+      const captured = await captureThreeCanvasImage({
+        renderer: rendererRef.current,
+        scene: sceneRef.current,
+        camera: cameraRef.current,
+        targetWidthPx: isFullscreen ? 3840 : 2560,
+        format: 'png',
+        transparentBackground: false,
+        hideHelpers: false,
+      });
+      downloadImageBlob(captured.blob, buildThreeExportFilename('Ndertesa_LRGX_3D', 'png', false));
+    } finally {
+      setIsExportingImage(false);
+    }
+  };
 
   useEffect(() => {
     const root = groupRef.current;
@@ -163,7 +212,82 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
       </header>
 
       <div className="flex-1 min-h-0 flex">
-        <div ref={mountRef} className="flex-1 min-w-0 h-full relative" />
+        <div
+          ref={wrapperRef}
+          className={
+            isFullscreen
+              ? 'fixed inset-0 z-[70] w-screen h-screen bg-slate-950 overflow-hidden'
+              : 'flex-1 min-w-0 h-full relative'
+          }
+        >
+          <div ref={mountRef} className="w-full h-full" />
+
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 flex-wrap rounded-xl bg-zinc-900/95 border border-zinc-700/80 px-2.5 py-1.5 shadow-xl">
+            <div
+              className="flex items-center gap-1.5 pr-1.5 border-r border-zinc-700/80"
+              title="Ndrysho këndin e kamerës (FOV / Gjatesia Fokale)"
+            >
+              <Camera className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+              <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">FOV</span>
+              <input
+                type="range"
+                min={MIN_VIEWPORT_FOV_DEG}
+                max={MAX_VIEWPORT_FOV_DEG}
+                step={1}
+                value={cameraFov}
+                onChange={(e) => setCameraFov(Number(e.target.value))}
+                aria-label="Këndi i Kamerës (FOV)"
+                className="w-20 accent-sky-500 cursor-pointer h-1.5"
+              />
+              <span className="text-[11px] font-mono text-zinc-200 tabular-nums whitespace-nowrap">
+                {cameraFov}° · ~{computeLensMmFromFov(cameraFov)}mm
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportBuildingPng}
+              disabled={isExportingImage}
+              aria-label="Eksporto Pamjen 3D si Imazh (PNG)"
+              title="Shkarko imazhin 3D PNG të ndërtesës me rezolucion HD / 4K"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white transition-colors cursor-pointer"
+            >
+              <ImageDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isExportingImage ? 'PNG...' : 'Eksporto PNG'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsChartOpen(true)}
+              aria-label="Analiza e Shpërndarjes së Moduleve (Recharts)"
+              title="Shfaq grafikun Recharts të shpërndarjes së moduleve në mure"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-500 text-white transition-colors cursor-pointer"
+            >
+              <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Analiza Recharts</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen ? 'Dil nga Ekrani i Plotë' : 'Ekran i Plotë'}
+              aria-pressed={isFullscreen}
+              title={isFullscreen ? 'Dil nga Ekrani i Plotë (Esc)' : 'Hap pamjen 3D në Ekran të Plotë (4K PNG)'}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                isFullscreen
+                  ? 'bg-amber-600 hover:bg-amber-500 border-amber-500 text-white'
+                  : 'bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-200'
+              }`}
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              )}
+              <span>{isFullscreen ? 'Dil' : 'Ekran i Plotë'}</span>
+            </button>
+          </div>
+        </div>
         <BuildingGeneratorPanel
           isOpen={true}
           onClose={onBackToHome}
@@ -174,6 +298,7 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
           embedded={true}
         />
       </div>
+      <LrgxModuleDistributionChart isOpen={isChartOpen} onClose={() => setIsChartOpen(false)} />
     </div>
   );
 };

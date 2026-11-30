@@ -28,17 +28,24 @@ import { Box, ShieldAlert } from 'lucide-react';
 import { AiPromptExportModal } from '../preview/AiPromptExportModal';
 import { UnifiedViewportHUD, type ViewportCameraPreset } from '../shared/UnifiedViewportHUD';
 import { useLrgxRoomContext3D } from '../lrgx/useLrgxRoomContext3D';
+import { useViewportFullscreen } from '../../hooks/useViewportFullscreen';
 
 interface LinkageDoorThreeViewProps {
   input: LinkageDoorInput;
   onChangeInput: (updater: Partial<LinkageDoorInput>) => void;
+  doorsHidden?: boolean;
+  onToggleDoorsHidden?: (next: boolean) => void;
 }
 
 export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
   input,
   onChangeInput,
+  doorsHidden,
+  onToggleDoorsHidden,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { wrapperRef, isFullscreen, toggleFullscreen } = useViewportFullscreen();
+  const [cameraFov, setCameraFov] = useState<number>(42);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -58,14 +65,29 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
   const [exportTransparent, setExportTransparent] = useState<boolean>(true);
   const [ambientIntensity, setAmbientIntensity] = useState<number>(0.85);
   const [edgedFaces, setEdgedFaces] = useState<boolean>(false);
-  const [showDoors, setShowDoors] = useState<boolean>(true);
-  const [doorsOpen, setDoorsOpen] = useState<boolean>(false);
+  const [localDoorsHidden, setLocalDoorsHidden] = useState<boolean>(false);
+  const effectiveDoorsHidden = doorsHidden ?? localDoorsHidden;
+  const showDoors = !effectiveDoorsHidden;
+  const effectiveDoorsOpen = !effectiveDoorsHidden && input.openRatio > 0.1;
   const [isExportingImage, setIsExportingImage] = useState<boolean>(false);
   const [copiedImage, setCopiedImage] = useState<boolean>(false);
   const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
   const [imageNotice, setImageNotice] = useState<{ text: string; isError?: boolean } | null>(
     null
   );
+
+  const toggleDoorsHidden = () => {
+    const next = !effectiveDoorsHidden;
+    if (onToggleDoorsHidden) onToggleDoorsHidden(next);
+    else setLocalDoorsHidden(next);
+  };
+
+  useEffect(() => {
+    if (cameraRef.current) {
+      cameraRef.current.fov = cameraFov;
+      cameraRef.current.updateProjectionMatrix();
+    }
+  }, [cameraFov]);
 
   const solution = useMemo(() => solveLinkageSystem(input), [input]);
 
@@ -91,7 +113,7 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
     scene.fog = new THREE.FogExp2(0x272c38, 0.00015);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 10, 25000);
+    const camera = new THREE.PerspectiveCamera(cameraFov, width / height, 10, 25000);
     camera.position.set(2200, 2000, 3200);
     cameraRef.current = camera;
 
@@ -202,13 +224,17 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
       if (!container || !renderer || !camera) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
+      if (!w || !h) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
+    const resizeObserver = new ResizeObserver(handleResize);
+    resizeObserver.observe(container);
 
     return () => {
+      resizeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       cancelAnimationFrame(animId);
       detachContextListeners();
@@ -376,7 +402,7 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
         // Kanati mbulues Pivot & Slide (Salice Exedra Gravity / Hawa Concepta)
         // Logjika e pozicionit me coverDoorRatio:
         // 0.0 = derë e mbyllur para grykës së xhepit; 1.0 = e tërhequr brenda kanalit 60mm
-        const effectiveCoverRatio = doorsOpen ? 1.0 : sol.canCloseCoverDoor ? input.coverDoorRatio : 1.0;
+        const effectiveCoverRatio = effectiveDoorsOpen ? 1.0 : sol.canCloseCoverDoor ? input.coverDoorRatio : 1.0;
         const coverDoorW = Math.max(300, pW);
         const coverDoorH = pH - 24;
         const coverDoorGroup = new THREE.Group();
@@ -425,7 +451,7 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
       const panelGroup = new THREE.Group();
       panelGroup.name = 'linkage-door-panel';
       panelGroup.visible = showDoors;
-      panelGroup.position.set(k.xCurrent + (doorsOpen ? input.D_pocket * 0.55 : 0), C.bottomWheelGap, k.zOffset);
+      panelGroup.position.set(k.xCurrent, C.bottomWheelGap, k.zOffset);
 
       // Korniza e hollë alumini me 4 profile (Left/Right stiles, Top/Bottom rails)
       // 1. Stile i majtë
@@ -499,7 +525,7 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
       );
       dynamicGroup.add(alertLine);
     }
-  }, [input, solution, showDoors, doorsOpen]);
+  }, [input, solution, showDoors, effectiveDoorsOpen]);
 
   useEffect(() => {
     if (dynamicGroupRef.current) {
@@ -554,7 +580,7 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
           renderer,
           scene,
           camera,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           format: 'png',
           transparentBackground: exportTransparent,
           hideHelpers: true,
@@ -597,7 +623,7 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
           renderer,
           scene,
           camera,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           format: 'png',
           transparentBackground: exportTransparent,
           hideHelpers: true,
@@ -669,7 +695,14 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl relative select-none">
+    <div
+      ref={wrapperRef}
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[70] w-screen h-screen flex flex-col bg-zinc-950 rounded-none border-0 overflow-hidden shadow-2xl select-none'
+          : 'flex flex-col h-full bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl relative select-none'
+      }
+    >
       {imageNotice && (
         <div
           role={imageNotice.isError ? 'alert' : 'status'}
@@ -724,13 +757,15 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
         </div>
 
         <UnifiedViewportHUD
-          doorsHidden={!showDoors}
-          onToggleDoorsHidden={() => setShowDoors((v) => !v)}
-          doorsOpen={doorsOpen}
+          doorsHidden={effectiveDoorsHidden}
+          onToggleDoorsHidden={toggleDoorsHidden}
+          doorsOpen={effectiveDoorsOpen}
           onToggleDoorsOpen={() => {
-            if (!showDoors) setShowDoors(true);
-            const next = !doorsOpen;
-            setDoorsOpen(next);
+            if (effectiveDoorsHidden) {
+              if (onToggleDoorsHidden) onToggleDoorsHidden(false);
+              else setLocalDoorsHidden(false);
+            }
+            const next = !effectiveDoorsOpen;
             onChangeInput({ openRatio: next ? 1 : 0 });
           }}
           showGrid={showGrid}
@@ -740,6 +775,10 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
           activeCamPreset={activeCamPreset}
           onSetCameraPreset={setCameraPreset}
           onResetCamera={() => setCameraPreset('isometric')}
+          cameraFov={cameraFov}
+          onChangeCameraFov={setCameraFov}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
           onOpenAiModal={() => setIsAiModalOpen(true)}
           onExportPng={handleExport3dImage}
           onCopyPng={handleCopy3dImage}
@@ -756,7 +795,7 @@ export const LinkageDoorThreeView: React.FC<LinkageDoorThreeViewProps> = ({
         config={input}
         camera={cameraRef.current ?? undefined}
         controls={controlsRef.current ?? undefined}
-        doorsOpen={input.openRatio > 0.1}
+        doorsOpen={effectiveDoorsOpen}
         onCaptureAndDownloadPng={async () => {
           await handleExport3dImage();
           return true;

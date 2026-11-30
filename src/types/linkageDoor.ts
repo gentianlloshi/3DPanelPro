@@ -82,6 +82,10 @@ export interface SolvedLinkageSpec {
   input: LinkageDoorInput;
   solution: LinkageDoorSolution;
   bom: LinkageBomItem[];
+  viewportState?: {
+    doorsOpen: boolean;
+    doorsHidden: boolean;
+  };
 }
 
 /**

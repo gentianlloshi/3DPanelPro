@@ -395,6 +395,17 @@ export const ModuleInspector: React.FC<ModuleInspectorProps> = ({
                 onCommit={(v) => onUpdateIsland(selectedIsland.id, { walkwayClearanceCm: v })}
                 className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-xs font-mono"
               />
+              {selectedIsland.walkwayClearanceCm < 75 ? (
+                <div role="alert" className="text-[10px] text-red-400 mt-1 flex items-center gap-1 font-medium bg-red-950/40 p-1 rounded border border-red-800/50">
+                  <AlertTriangle className="w-3 h-3 shrink-0 text-red-400" />
+                  <span>Gabim: Kalimi ({selectedIsland.walkwayClearanceCm}cm) është nën minimumin 75cm!</span>
+                </div>
+              ) : selectedIsland.walkwayClearanceCm < 90 ? (
+                <div role="alert" className="text-[10px] text-amber-400 mt-1 flex items-center gap-1 font-medium bg-amber-950/40 p-1 rounded border border-amber-800/50">
+                  <AlertTriangle className="w-3 h-3 shrink-0 text-amber-400" />
+                  <span>Kujdes: Kalimi ({selectedIsland.walkwayClearanceCm}cm) është nën 90cm (rekomandohet ≥90cm).</span>
+                </div>
+              ) : null}
             </div>
           </div>
 

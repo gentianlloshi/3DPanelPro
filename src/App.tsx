@@ -487,6 +487,8 @@ function AppInner() {
     tallDepthCm,
     topBoxEnabled,
     corniceEnabled,
+    doorsOpen: globalDoorsOpen,
+    doorsHidden: globalDoorsHidden,
   }), [
     projectId,
     modulesA,
@@ -513,6 +515,8 @@ function AppInner() {
     tallDepthCm,
     topBoxEnabled,
     corniceEnabled,
+    globalDoorsOpen,
+    globalDoorsHidden,
   ]);
 
   const configKey = useMemo(() => JSON.stringify(buildKitchenPayload(projectConfig)), [projectConfig]);
@@ -578,6 +582,8 @@ function AppInner() {
     setTallDepthCm(config.tallDepthCm ?? 58);
     setTopBoxEnabled(Boolean(config.topBoxEnabled));
     setCorniceEnabled(Boolean(config.corniceEnabled));
+    if (typeof config.doorsOpen === 'boolean') setGlobalDoorsOpen(config.doorsOpen);
+    if (typeof config.doorsHidden === 'boolean') setGlobalDoorsHidden(config.doorsHidden);
 
     const active =
       config.layoutShape === 'Straight'
@@ -1882,6 +1888,7 @@ function AppInner() {
   };
 
   const handleToggleGlobalDoorsHidden = useCallback((next: boolean) => {
+    skipPresetResetRef.current = true;
     setGlobalDoorsHidden(next);
     const clearOverride = (list: ModularItem[]) =>
       list.map((m) => (m.doorsHidden !== undefined ? { ...m, doorsHidden: undefined } : m));
@@ -1891,6 +1898,7 @@ function AppInner() {
   }, []);
 
   const handleToggleGlobalDoorsOpen = useCallback((next: boolean) => {
+    skipPresetResetRef.current = true;
     setGlobalDoorsOpen(next);
     const clearOverride = (list: ModularItem[]) =>
       list.map((m) => (m.doorsOpen !== undefined ? { ...m, doorsOpen: undefined } : m));

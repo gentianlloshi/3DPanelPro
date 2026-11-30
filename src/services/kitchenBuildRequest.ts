@@ -58,6 +58,8 @@ export interface KitchenBuildConfig {
   tallDepthCm?: 56 | 58;
   topBoxEnabled?: boolean;
   corniceEnabled?: boolean;
+  doorsOpen?: boolean;
+  doorsHidden?: boolean;
 }
 
 export function extractFixturesFromConfig(config: KitchenBuildConfig): FixtureSpec[] {
@@ -225,53 +227,68 @@ export function extractFixturesFromConfig(config: KitchenBuildConfig): FixtureSp
 
 export function buildKitchenConfigV2(config: KitchenBuildConfig): KitchenConfigV2 {
   const layoutType = config.layoutShape === 'LShape' ? 'L' : config.layoutShape === 'UShape' ? 'U' : 'Straight';
-  const serializeModule = (m: ModularItem): Record<string, unknown> => ({
-    id: m.id,
-    typeId: LEGACY_TO_V2_TYPE[m.baseType] ?? m.baseType,
-    width: m.widthCm,
-    depth: m.depthCm,
-    height: m.heightCm,
-    wall: {
-      typeId: WALL_LEGACY_TO_V2[m.wallType] ?? m.wallType,
-      height: m.wallHeightCm,
-      depth: m.wallDepthCm,
-      hasLedStrip: m.hasLedStrip,
-      glassFinish: m.glassFinish ?? 'clear',
-      glassFrame: m.glassFrame ?? 'alu_black',
-    },
-    finish: {
-      front: m.material ?? config.globalMaterial ?? 'MatteAnthracite',
-      carcass: m.carcassMaterial ?? config.globalCarcassMaterial ?? 'White',
-      ...(m.interiorCarcassMaterial ? { interiorCarcass: m.interiorCarcassMaterial } : {}),
-      style: m.doorStyle ?? config.globalDoorStyle,
-      doorThicknessMm: (m.doorStyle ?? config.globalDoorStyle) === 'Fluted' ? 22 : 18,
-      handle: HANDLE_LEGACY_TO_V2[m.handle] ?? 'handleless_J',
-      ...(m.handle === 'GolaProfile'
-        ? { gola: m.golaConfig ?? config.globalGolaConfig ?? DEFAULT_GOLA_CONFIG }
-        : {}),
-    },
-    params: {
-      ...(m.curvedMethod ? { curvedMethod: m.curvedMethod } : {}),
-      ...(m.curvedRadiusCm ? { curvedRadiusCm: m.curvedRadiusCm } : {}),
-      ...(m.interiorMechanism && m.interiorMechanism !== 'none'
-        ? { interiorMechanism: m.interiorMechanism }
-        : {}),
-      ...(m.hasHiddenBacksplashNiche ? { hasHiddenBacksplashNiche: true } : {}),
-      drawerCount: m.drawerCount ?? 3,
-      drawerSystem: m.drawerSystem ?? 'metal',
-      innerDrawerCount: m.innerDrawerCount ?? 0,
-      hasCutleryOrganizer: Boolean(m.hasCutleryOrganizer),
-      slots: m.tallSlots ?? (m.baseType === 'TallOvenTower' ? ['oven60', 'microwave'] : undefined),
-      niche: m.fridgeNicheCm ?? (m.baseType === 'TallFridge' ? 178 : undefined),
-      isFreestandingFridge: Boolean(m.isFreestandingFridge),
-      cornerVariant: m.cornerVariant ?? (m.baseType === 'CornerBase' ? config.cornerAB ?? 'meeting' : undefined),
-      blindSide: m.baseType === 'BaseBlindCorner' ? (m.blindSide ?? 'left') : undefined,
-      blindWidthCm: m.baseType === 'BaseBlindCorner' ? (m.blindWidthCm ?? 60) : undefined,
-      fillerWidthCm: m.baseType === 'BaseBlindCorner' ? (m.fillerWidthCm ?? 4) : undefined,
-      cooktopVariant: m.baseType === 'CooktopUnit' ? resolveCooktopVariant(m) : undefined,
-      hasNicheFrame: Boolean(m.hasNicheFrame),
-    },
-  });
+  const globalDoorsHidden = Boolean(config.doorsHidden);
+  const globalDoorsOpen = !globalDoorsHidden && Boolean(config.doorsOpen);
+  const serializeModule = (m: ModularItem): Record<string, unknown> => {
+    const modDoorsHidden = m.doorsHidden ?? globalDoorsHidden;
+    const modDoorsOpen = !modDoorsHidden && (m.doorsOpen ?? globalDoorsOpen);
+    return {
+      id: m.id,
+      typeId: LEGACY_TO_V2_TYPE[m.baseType] ?? m.baseType,
+      width: m.widthCm,
+      depth: m.depthCm,
+      height: m.heightCm,
+      openState: {
+        isOpen: modDoorsOpen,
+        isHidden: modDoorsHidden,
+        hingeAngleDeg: modDoorsOpen ? 75.6 : 0,
+        drawerPullOutCm: modDoorsOpen ? [22, 18, 14] : [0, 0, 0],
+        dishwasherTiltDeg: m.baseType === 'DishwasherPanel' && modDoorsOpen ? 50.4 : 0,
+        wallLiftUpDeg: m.wallType === 'LiftUp' && modDoorsOpen ? 45 : 0,
+        wallPocketSetbackRatio: m.wallType === 'PocketDoors' && modDoorsOpen ? 0.55 : 0,
+      },
+      wall: {
+        typeId: WALL_LEGACY_TO_V2[m.wallType] ?? m.wallType,
+        height: m.wallHeightCm,
+        depth: m.wallDepthCm,
+        hasLedStrip: m.hasLedStrip,
+        glassFinish: m.glassFinish ?? 'clear',
+        glassFrame: m.glassFrame ?? 'alu_black',
+      },
+      finish: {
+        front: m.material ?? config.globalMaterial ?? 'MatteAnthracite',
+        carcass: m.carcassMaterial ?? config.globalCarcassMaterial ?? 'White',
+        ...(m.interiorCarcassMaterial ? { interiorCarcass: m.interiorCarcassMaterial } : {}),
+        style: m.doorStyle ?? config.globalDoorStyle,
+        doorThicknessMm: (m.doorStyle ?? config.globalDoorStyle) === 'Fluted' ? 22 : 18,
+        handle: HANDLE_LEGACY_TO_V2[m.handle] ?? 'handleless_J',
+        ...(m.handle === 'GolaProfile'
+          ? { gola: m.golaConfig ?? config.globalGolaConfig ?? DEFAULT_GOLA_CONFIG }
+          : {}),
+      },
+      params: {
+        ...(m.curvedMethod ? { curvedMethod: m.curvedMethod } : {}),
+        ...(m.curvedRadiusCm ? { curvedRadiusCm: m.curvedRadiusCm } : {}),
+        ...(m.interiorMechanism && m.interiorMechanism !== 'none'
+          ? { interiorMechanism: m.interiorMechanism }
+          : {}),
+        ...(m.hasHiddenBacksplashNiche ? { hasHiddenBacksplashNiche: true } : {}),
+        drawerCount: m.drawerCount ?? 3,
+        drawerSystem: m.drawerSystem ?? 'metal',
+        innerDrawerCount: m.innerDrawerCount ?? 0,
+        hasCutleryOrganizer: Boolean(m.hasCutleryOrganizer),
+        slots: m.tallSlots ?? (m.baseType === 'TallOvenTower' ? ['oven60', 'microwave'] : undefined),
+        niche: m.fridgeNicheCm ?? (m.baseType === 'TallFridge' ? 178 : undefined),
+        isFreestandingFridge: Boolean(m.isFreestandingFridge),
+        cornerVariant: m.cornerVariant ?? (m.baseType === 'CornerBase' ? config.cornerAB ?? 'meeting' : undefined),
+        blindSide: m.baseType === 'BaseBlindCorner' ? (m.blindSide ?? 'left') : undefined,
+        blindWidthCm: m.baseType === 'BaseBlindCorner' ? (m.blindWidthCm ?? 60) : undefined,
+        fillerWidthCm: m.baseType === 'BaseBlindCorner' ? (m.fillerWidthCm ?? 4) : undefined,
+        cooktopVariant: m.baseType === 'CooktopUnit' ? resolveCooktopVariant(m) : undefined,
+        hasNicheFrame: Boolean(m.hasNicheFrame),
+      },
+    };
+  };
 
   const runBLength = config.modulesB.reduce((s, m) => s + m.widthCm, 0);
   const runCLength = config.modulesC.reduce((s, m) => s + m.widthCm, 0);
@@ -281,6 +298,10 @@ export function buildKitchenConfigV2(config: KitchenBuildConfig): KitchenConfigV
     catalogVersion: CATALOG_CONFIG.catalogVersion,
     projectId: config.projectId ?? '00000000-0000-4000-8000-000000000001',
     units: 'cm',
+    viewportState: {
+      doorsOpen: globalDoorsOpen,
+      doorsHidden: globalDoorsHidden,
+    },
     room: {
       wallA: config.wallLengthCm,
       wallB: config.layoutShape !== 'Straight' ? (config.wallLengthBCm ?? Math.max(runBLength + 60, 240)) : 0,

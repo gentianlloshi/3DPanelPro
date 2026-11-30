@@ -752,8 +752,10 @@ export const SideSectionView: React.FC<SideSectionViewProps> = ({
                     ${wallLineX},${worktopTopY}
                   `}
                   fill="url(#ledSideLight)"
+                  opacity="0.75"
                 />
-                <rect x={wallFrontX - 25} y={wallBotY} width={16} height={7} fill="#0284c7" stroke="#38bdf8" strokeWidth="0.8" />
+                <rect x={wallFrontX - 25} y={wallBotY} width={16} height={7} fill="#713f12" stroke="#fef08a" strokeWidth="1" rx="1" />
+                <line x1={wallFrontX - 23} y1={wallBotY + 3.5} x2={wallFrontX - 11} y2={wallBotY + 3.5} stroke="#fef9c3" strokeWidth="2" strokeLinecap="round" />
 
                 {/* 6. UPPER WALL CABINET */}
                 <rect

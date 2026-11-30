@@ -88,6 +88,8 @@ export const WardrobeWorkspace: React.FC<WardrobeWorkspaceProps> = ({
     () => initialConfig.modulesA[0]?.id ?? null
   );
   const [fitPreviewActive, setFitPreviewActive] = useState(false);
+  const [doorsHidden, setDoorsHidden] = useState(false);
+  const [doorsOpen, setDoorsOpen] = useState(false);
   const [isBomOpen, setIsBomOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isBridgeOpen, setIsBridgeOpen] = useState(false);
@@ -512,7 +514,7 @@ export const WardrobeWorkspace: React.FC<WardrobeWorkspaceProps> = ({
     }
     let payload;
     try {
-      payload = buildWardrobePayload(config, true);
+      payload = buildWardrobePayload(config, true, { doorsOpen, doorsHidden });
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gabim në përgatitjen e payload-it.', 'warn');
       return;
@@ -549,7 +551,7 @@ export const WardrobeWorkspace: React.FC<WardrobeWorkspaceProps> = ({
     } finally {
       if (isMountedRef.current) setIsBuilding(false);
     }
-  }, [config, validation, showToast]);
+  }, [config, validation, showToast, doorsOpen, doorsHidden]);
 
   // Global keyboard shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+Enter, Escape deselect)
   useEffect(() => {
@@ -579,11 +581,11 @@ export const WardrobeWorkspace: React.FC<WardrobeWorkspaceProps> = ({
   const isWebView2Available = typeof window !== 'undefined' && !!window.chrome?.webview?.postMessage;
   const safePayload = useMemo(() => {
     try {
-      return validation.valid ? buildWardrobePayload(config, true) : undefined;
+      return validation.valid ? buildWardrobePayload(config, true, { doorsOpen, doorsHidden }) : undefined;
     } catch {
       return undefined;
     }
-  }, [config, validation.valid]);
+  }, [config, validation.valid, doorsOpen, doorsHidden]);
 
   return (
     <div className="flex flex-col h-[100dvh] w-screen bg-zinc-950 text-zinc-100 overflow-y-auto lg:overflow-hidden font-sans antialiased">
@@ -741,6 +743,10 @@ export const WardrobeWorkspace: React.FC<WardrobeWorkspaceProps> = ({
               selectedId={selectedId}
               onSelectModule={handleSelectModule}
               fitPreviewActive={fitPreviewActive}
+              doorsHidden={doorsHidden}
+              doorsOpen={doorsOpen}
+              onToggleDoorsHidden={setDoorsHidden}
+              onToggleDoorsOpen={setDoorsOpen}
               isInspectorOpen={isInspectorOpen}
               onToggleInspector={() => setIsInspectorOpen((v) => !v)}
               export2dPdfRef={wardrobePdfExportRef}

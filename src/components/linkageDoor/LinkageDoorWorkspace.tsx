@@ -84,6 +84,11 @@ export const LinkageDoorWorkspace: React.FC<LinkageDoorWorkspaceProps> = ({
     onConfigChange?.(input);
   }, [input, onConfigChange]);
   const [activeTab, setActiveTab] = useState<'3d' | '2d'>('3d');
+  const [doorsHidden, setDoorsHidden] = useState<boolean>(false);
+  const linkageViewportState = useMemo(
+    () => ({ doorsOpen: input.openRatio > 0.1, doorsHidden }),
+    [input.openRatio, doorsHidden]
+  );
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   useUserGuideShortcut(useCallback(() => setIsHelpOpen((v) => !v), []));
@@ -762,7 +767,12 @@ export const LinkageDoorWorkspace: React.FC<LinkageDoorWorkspaceProps> = ({
         <main className="flex-1 h-full p-2.5 overflow-hidden">
           {activeTab === '3d' ? (
             <>
-              <LinkageDoorThreeView input={input} onChangeInput={updateInput} />
+              <LinkageDoorThreeView
+                input={input}
+                onChangeInput={updateInput}
+                doorsHidden={doorsHidden}
+                onToggleDoorsHidden={setDoorsHidden}
+              />
               {pendingOffscreen2dExport && (
                 <div
                   aria-hidden="true"
@@ -1058,8 +1068,8 @@ export const LinkageDoorWorkspace: React.FC<LinkageDoorWorkspaceProps> = ({
             <div className="flex-1 overflow-y-auto p-4 bg-zinc-950 font-mono text-xs">
               <pre className="text-blue-300 whitespace-pre-wrap select-all">
                 {csharpModalTab === 'csharp'
-                  ? generateCSharpModelCode(input, solution, bomItems)
-                  : exportSolvedLinkageSpecJson(input, solution, bomItems)}
+                  ? generateCSharpModelCode(input, solution, bomItems, linkageViewportState)
+                  : exportSolvedLinkageSpecJson(input, solution, bomItems, undefined, linkageViewportState)}
               </pre>
             </div>
 
@@ -1071,7 +1081,13 @@ export const LinkageDoorWorkspace: React.FC<LinkageDoorWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const json = exportSolvedLinkageSpecJson(input, solution, bomItems);
+                    const json = exportSolvedLinkageSpecJson(
+                      input,
+                      solution,
+                      bomItems,
+                      undefined,
+                      linkageViewportState
+                    );
                     const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
@@ -1092,8 +1108,8 @@ export const LinkageDoorWorkspace: React.FC<LinkageDoorWorkspaceProps> = ({
                   onClick={() =>
                     handleCopyText(
                       csharpModalTab === 'csharp'
-                        ? generateCSharpModelCode(input, solution, bomItems)
-                        : exportSolvedLinkageSpecJson(input, solution, bomItems)
+                        ? generateCSharpModelCode(input, solution, bomItems, linkageViewportState)
+                        : exportSolvedLinkageSpecJson(input, solution, bomItems, undefined, linkageViewportState)
                     )
                   }
                   className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold"

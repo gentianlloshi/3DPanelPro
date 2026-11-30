@@ -214,7 +214,7 @@ function mapFillForWhitePrint(
   if (rawFill.startsWith('url(#')) {
     if (rawFill.includes('ovenNicheInterior')) return '#e2e8f0';
     if (rawFill.includes('brushedMetal')) return '#e2e8f0';
-    if (rawFill.includes('ledGradient') || rawFill.includes('ledSideLight')) return '#e0f2fe';
+    if (rawFill.includes('ledGradient') || rawFill.includes('ledSideLight')) return '#fef9c3';
     if (rawFill.includes('glassHatch')) return '#f0f9ff';
     if (rawFill.includes('quartzHatch')) return '#e2e8f0';
     if (rawFill.includes('cadHatch') || rawFill.includes('panelHatch') || rawFill.includes('wallBrickHatch')) {

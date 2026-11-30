@@ -12,7 +12,13 @@ import {
   calculateCameraPerspective,
   getStylePaletteDescription,
 } from '../src/services/aiRenderPromptGenerator';
-import { AiPromptExportModal } from '../src/components/preview/AiPromptExportModal';
+import {
+  AI_MATERIAL_STYLE_OPTIONS,
+  AiPromptExportModal,
+} from '../src/components/preview/AiPromptExportModal';
+import { ThreePerspectiveView } from '../src/components/ThreePerspectiveView';
+import { PreviewMode3D } from '../src/components/PreviewMode3D';
+import { REFERENCE_SCENARIOS } from '../src/config/referenceScenarios';
 
 describe('Sprint v2.12.0 — AI Render Prompt Generator & Modal', () => {
   // Test 1: Gjenerimi i saktë i prompt-it për të 5 vertikalet
@@ -218,4 +224,128 @@ describe('Sprint v2.12.0 — AI Render Prompt Generator & Modal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Mbyll/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  // Test 9: Të 12 presetet e materialeve AI janë unike dhe funksionale
+  it('9. exposes 12 distinct AI material presets with unique descriptions and modal selection', () => {
+    expect(AI_MATERIAL_STYLE_OPTIONS).toHaveLength(12);
+
+    const ids = new Set(AI_MATERIAL_STYLE_OPTIONS.map((o: { id: string }) => o.id));
+    expect(ids.size).toBe(12);
+
+    const descriptions = new Set<string>();
+    for (const opt of AI_MATERIAL_STYLE_OPTIONS) {
+      const desc = getStylePaletteDescription(opt.id, { globalMaterial: 'OakWood' });
+      expect(desc).toContain('PALETTE & FINISHES:');
+      expect(desc.length).toBeGreaterThan(60);
+      descriptions.add(desc);
+    }
+    expect(descriptions.size).toBe(12);
+
+    render(
+      <AiPromptExportModal
+        isOpen={true}
+        onClose={vi.fn()}
+        vertical="wardrobe"
+        config={{ wallLengthCm: 240 }}
+        doorsOpen={false}
+        onCaptureAndDownloadPng={async () => true}
+      />
+    );
+
+    fireEvent.click(screen.getByText(/Lis i Tymosur & Tunxh/i));
+    const textarea = screen.getByPlaceholderText(/Prompt-i po gjenerohet.../i) as HTMLTextAreaElement;
+    expect(textarea.value).toContain('Smoked Oak & Brushed Brass');
+
+    fireEvent.click(screen.getByText(/Blu Nordike & Dru Frashëri/i));
+    expect(textarea.value).toContain('Nordic Ash & Midnight Slate Blue');
+  });
+
+  // Test 10: Injektimi dinamik i FOV dhe gjatësisë fokale në prompt dhe modal
+  it('10. injects live camera FOV and equivalent 35mm focal length into AI prompts', () => {
+    const tightCam = new THREE.PerspectiveCamera(24, 16 / 9, 1, 1000);
+    tightCam.position.set(220, 150, 260);
+    const tightInfo = calculateCameraPerspective(tightCam);
+    expect(tightInfo.fovDeg).toBe(24);
+    expect(tightInfo.focalLengthMm).toBe(85);
+    expect(tightInfo.directive).toContain('24° FOV / ~85mm');
+
+    const wideCam = new THREE.PerspectiveCamera(75, 16 / 9, 1, 1000);
+    wideCam.position.set(160, 130, 180);
+    const wideInfo = calculateCameraPerspective(wideCam);
+    expect(wideInfo.fovDeg).toBe(75);
+    expect(wideInfo.focalLengthMm).toBe(23);
+    expect(wideInfo.directive).toContain('75° FOV / ~23mm');
+
+    const prompt = buildAiRenderPrompt({
+      vertical: 'kitchen',
+      config: {},
+      camera: tightCam,
+    });
+    expect(prompt).toContain('24° FOV / ~85mm');
+  });
+
+  // Test 11: ThreePerspectiveView dhe PreviewMode3D shfaqin slider-in FOV, Ekran i Plotë dhe Eksporto për AI
+  it('11. renders FOV slider, Fullscreen toggle, and keeps Eksporto për AI active in fullscreen across 3D viewports', () => {
+    const k01 = REFERENCE_SCENARIOS[0].config;
+
+    const { unmount } = render(
+      <ThreePerspectiveView
+        layoutShape={k01.layoutShape}
+        modulesA={k01.modulesA}
+        modulesB={k01.modulesB ?? []}
+        modulesC={k01.modulesC ?? []}
+        selectedId={null}
+        onSelectModule={vi.fn()}
+        plinthHeightCm={k01.plinthHeightCm}
+        worktopThicknessCm={k01.worktopThicknessCm}
+        globalHandle={k01.globalHandle}
+        globalDoorStyle={k01.globalDoorStyle}
+      />
+    );
+
+    const fovSlider = screen.getByRole('slider', { name: 'Këndi i Kamerës (FOV)' }) as HTMLInputElement;
+    expect(fovSlider.min).toBe('20');
+    expect(fovSlider.max).toBe('85');
+    fireEvent.change(fovSlider, { target: { value: '24' } });
+    expect(screen.getByText(/24° · ~85mm/i)).toBeTruthy();
+
+    const fsBtn = screen.getByRole('button', { name: 'Ekran i Plotë' });
+    fireEvent.click(fsBtn);
+    expect(screen.getByRole('button', { name: 'Dil nga Ekrani i Plotë' })).toBeTruthy();
+
+    const aiBtn = screen.getByRole('button', { name: 'Eksporto për AI (Prompt & PNG)' }) as HTMLButtonElement;
+    expect(aiBtn.disabled).toBe(false);
+    fireEvent.click(aiBtn);
+    expect(screen.getByText(/Eksporto për AI \(Gemini · Midjourney · SD\)/i)).toBeTruthy();
+
+    unmount();
+
+    // Edhe PreviewMode3D ka FOV + Ekran i Plotë + Eksporto për AI
+    render(
+      <PreviewMode3D
+        layoutShape={k01.layoutShape}
+        modulesA={k01.modulesA}
+        modulesB={k01.modulesB ?? []}
+        modulesC={k01.modulesC ?? []}
+        selectedId={null}
+        plinthHeightCm={k01.plinthHeightCm}
+        worktopThicknessCm={k01.worktopThicknessCm}
+        globalHandle={k01.globalHandle}
+        globalDoorStyle={k01.globalDoorStyle}
+      />
+    );
+
+    const previewFov = screen.getByRole('slider', { name: 'Këndi i Kamerës (FOV)' }) as HTMLInputElement;
+    fireEvent.change(previewFov, { target: { value: '60' } });
+    expect(screen.getByText(/60° · ~31mm/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ekran i Plotë' }));
+    expect(screen.getByRole('button', { name: 'Dil nga Ekrani i Plotë' })).toBeTruthy();
+
+    const previewAiBtn = screen.getByRole('button', { name: 'Eksporto për AI (Prompt & PNG)' }) as HTMLButtonElement;
+    expect(previewAiBtn.disabled).toBe(false);
+    fireEvent.click(previewAiBtn);
+    expect(screen.getByText(/Eksporto për AI \(Gemini · Midjourney · SD\)/i)).toBeTruthy();
+  });
 });
+

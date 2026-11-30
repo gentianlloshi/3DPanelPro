@@ -84,6 +84,8 @@ export const TvFurnitureWorkspace: React.FC<TvFurnitureWorkspaceProps> = ({
   const [selectedBayId, setSelectedBayId] = useState<string | null>(
     () => initialConfig.lowboardBays[0]?.id ?? null
   );
+  const [doorsHidden, setDoorsHidden] = useState(false);
+  const [doorsOpen, setDoorsOpen] = useState(false);
   const [isBomOpen, setIsBomOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isBridgeOpen, setIsBridgeOpen] = useState(false);
@@ -419,7 +421,7 @@ export const TvFurnitureWorkspace: React.FC<TvFurnitureWorkspaceProps> = ({
     }
     setIsBuilding(true);
     try {
-      const payload = buildTvFurniturePayload(config, true);
+      const payload = buildTvFurniturePayload(config, true, { doorsOpen, doorsHidden });
       showToast('Kërkesa BUILD_TV_FURNITURE po dërgohet në 3ds Max…', 'info');
       await sendTo3dsMax('BUILD_TV_FURNITURE', payload);
       if (!isMountedRef.current) return;
@@ -436,7 +438,7 @@ export const TvFurnitureWorkspace: React.FC<TvFurnitureWorkspaceProps> = ({
     } finally {
       if (isMountedRef.current) setIsBuilding(false);
     }
-  }, [config, validation, showToast]);
+  }, [config, validation, showToast, doorsOpen, doorsHidden]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -546,6 +548,10 @@ export const TvFurnitureWorkspace: React.FC<TvFurnitureWorkspaceProps> = ({
               config={config}
               selectedBayId={selectedBayId}
               onSelectBay={setSelectedBayId}
+              doorsHidden={doorsHidden}
+              doorsOpen={doorsOpen}
+              onToggleDoorsHidden={setDoorsHidden}
+              onToggleDoorsOpen={setDoorsOpen}
               isInspectorOpen={isInspectorOpen}
               onToggleInspector={() => setIsInspectorOpen((v) => !v)}
               export2dPdfRef={tvPdfExportRef}
@@ -722,7 +728,11 @@ export const TvFurnitureWorkspace: React.FC<TvFurnitureWorkspaceProps> = ({
         onClose={() => setIsBridgeOpen(false)}
         isWebView2Available={isWebView2Available}
         projectId={config.projectId ?? 'tv-furniture-01'}
-        v2Payload={validation.valid ? buildTvFurniturePayload(config, true) : { error: validation.errors }}
+        v2Payload={
+          validation.valid
+            ? buildTvFurniturePayload(config, true, { doorsOpen, doorsHidden })
+            : { error: validation.errors }
+        }
       />
       <UserGuideModal
         isOpen={isHelpOpen}

@@ -18,12 +18,29 @@ import { validateWardrobe } from './wardrobeValidation';
 
 export type WardrobeSceneLayer = 'karkasë' | 'dyer' | 'brendësi' | 'hardware';
 
+export interface WardrobeObjectOpenState {
+  isOpen: boolean;
+  isHidden: boolean;
+  openAngleDeg?: number;
+  slideOffsetCm?: number;
+  pullOutCm?: number;
+  openBoundsCm?: {
+    x: number;
+    y: number;
+    z: number;
+    w: number;
+    d: number;
+    h: number;
+  };
+}
+
 export interface WardrobeSceneObjectSpec {
   name: string; // WRD_<krahu>_<nr>_<pjesa>
   layer: WardrobeSceneLayer;
   moduleId: string;
   materialId: string;
   isReflectiveMirror?: boolean;
+  rotationDeg?: number;
   boundsCm: {
     x: number;
     y: number;
@@ -34,6 +51,7 @@ export interface WardrobeSceneObjectSpec {
   };
   hingePivotCm?: { x: number; y: number; z: number; axis: 'Z' };
   slidingTrackIndex?: 1 | 2;
+  openState?: WardrobeObjectOpenState;
   lod?: 'standard' | 'high';
 }
 
@@ -43,6 +61,10 @@ export interface WardrobeBuildPayload {
   projectId: string;
   units: 'cm';
   highLodBackAndGrooves: boolean;
+  viewportState?: {
+    doorsOpen: boolean;
+    doorsHidden: boolean;
+  };
   config: WardrobeConfig;
   objects: WardrobeSceneObjectSpec[];
   partSpecs: PartSpec[];
@@ -50,6 +72,82 @@ export interface WardrobeBuildPayload {
   bomPartRowCount: number;
   bomTotalPieceCount: number;
   hardwareCount: number;
+}
+
+type LocalBox = { x: number; y: number; z: number; w: number; d: number; h: number };
+
+function roundCm(val: number): number {
+  return Math.round(val * 1000) / 1000;
+}
+
+function transformArmBox(
+  arm: 'A' | 'B' | 'C',
+  originX: number,
+  originY: number,
+  modW: number,
+  local: LocalBox
+): LocalBox {
+  if (arm === 'B') {
+    // +90 deg on left wall: local y (0=wall, d=front) -> +X, local x (0..w) -> descending Y from originY+modW down to originY
+    return {
+      x: roundCm(originX + local.y),
+      y: roundCm(originY + modW - local.x - local.w),
+      z: roundCm(local.z),
+      w: roundCm(local.d),
+      d: roundCm(local.w),
+      h: roundCm(local.h),
+    };
+  }
+  if (arm === 'C') {
+    // -90 deg on right wall (originX = right wall X): local y -> -X, local x -> +Y
+    return {
+      x: roundCm(originX - local.y - local.d),
+      y: roundCm(originY + local.x),
+      z: roundCm(local.z),
+      w: roundCm(local.d),
+      d: roundCm(local.w),
+      h: roundCm(local.h),
+    };
+  }
+  return {
+    x: roundCm(originX + local.x),
+    y: roundCm(originY + local.y),
+    z: roundCm(local.z),
+    w: roundCm(local.w),
+    d: roundCm(local.d),
+    h: roundCm(local.h),
+  };
+}
+
+function transformArmPivot(
+  arm: 'A' | 'B' | 'C',
+  originX: number,
+  originY: number,
+  modW: number,
+  local: { x: number; y: number; z: number }
+): { x: number; y: number; z: number; axis: 'Z' } {
+  if (arm === 'B') {
+    return {
+      x: roundCm(originX + local.y),
+      y: roundCm(originY + modW - local.x),
+      z: roundCm(local.z),
+      axis: 'Z',
+    };
+  }
+  if (arm === 'C') {
+    return {
+      x: roundCm(originX - local.y),
+      y: roundCm(originY + local.x),
+      z: roundCm(local.z),
+      axis: 'Z',
+    };
+  }
+  return {
+    x: roundCm(originX + local.x),
+    y: roundCm(originY + local.y),
+    z: roundCm(local.z),
+    axis: 'Z',
+  };
 }
 
 function buildModuleSceneObjects(
@@ -60,7 +158,8 @@ function buildModuleSceneObjects(
   yOffsetCm: number,
   rotationDeg: number,
   globalMaterial: string,
-  highLodBackAndGrooves: boolean
+  highLodBackAndGrooves: boolean,
+  viewportState: { doorsOpen: boolean; doorsHidden: boolean }
 ): WardrobeSceneObjectSpec[] {
   const objs: WardrobeSceneObjectSpec[] = [];
   const prefix = `WRD_${arm}_${modIndex}`;
@@ -73,79 +172,636 @@ function buildModuleSceneObjects(
   const d = mod.depthCm;
   const isComposite = isWardrobeCompositeKind(mod.presetKind);
   const isScribe = mod.presetKind === 'ScribeFiller';
+  const setbackCm = WARDROBE_PRODUCTION_STANDARDS.backGrooveSetbackMm / 10;
+  const doorsHidden = viewportState.doorsHidden;
+  const doorsOpen = !doorsHidden && viewportState.doorsOpen;
+
+  const pushObj = (
+    spec: Omit<WardrobeSceneObjectSpec, 'boundsCm' | 'rotationDeg'> & {
+      localBounds: LocalBox;
+      localHingePivot?: { x: number; y: number; z: number };
+      localOpenBounds?: LocalBox;
+    }
+  ) => {
+    const { localBounds, localHingePivot, localOpenBounds, openState, ...rest } = spec;
+    objs.push({
+      ...rest,
+      rotationDeg,
+      boundsCm: transformArmBox(arm, xOffsetCm, yOffsetCm, w, localBounds),
+      ...(localHingePivot
+        ? { hingePivotCm: transformArmPivot(arm, xOffsetCm, yOffsetCm, w, localHingePivot) }
+        : {}),
+      ...(openState
+        ? {
+            openState: {
+              ...openState,
+              ...(localOpenBounds
+                ? { openBoundsCm: transformArmBox(arm, xOffsetCm, yOffsetCm, w, localOpenBounds) }
+                : {}),
+            },
+          }
+        : {}),
+    });
+  };
+
+  const emitHingedDoorsRow = (
+    rowPrefix: string,
+    startZ: number,
+    doorH: number,
+    cnt: number,
+    doorMatId: string,
+    isMirror: boolean
+  ) => {
+    if (mod.doorSystem === 'Open' || cnt <= 0 || doorH < 14) return;
+    const doorW = getHingedDoorWidthMm(w * 10, cnt) / 10;
+    for (let i = 0; i < cnt; i += 1) {
+      const doorX = i * (w / cnt) + 0.1;
+      const hingeOnLeft = i % 2 === 0;
+      const openAngleDeg = doorsOpen ? (hingeOnLeft ? -75.6 : 75.6) : 0;
+      const useSec = mod.doorStyle === 'TwoTone' && i % 2 === 1;
+      const mat = isMirror || useSec ? (useSec && !isMirror ? secondaryMatId : doorMatId) : doorMatId;
+      pushObj({
+        name: `${rowPrefix}_Kanata_${i + 1}`,
+        layer: 'dyer',
+        moduleId: mod.id,
+        materialId: mat,
+        isReflectiveMirror: isMirror,
+        localBounds: { x: doorX, y: d, z: startZ, w: doorW, d: tCm, h: doorH },
+        localHingePivot: { x: hingeOnLeft ? i * (w / cnt) : (i + 1) * (w / cnt), y: d, z: startZ },
+        openState: {
+          isOpen: doorsOpen,
+          isHidden: doorsHidden,
+          openAngleDeg,
+        },
+      });
+      if (mod.handle !== 'None') {
+        const hx = hingeOnLeft ? doorX + doorW - 4.5 : doorX + 3.2;
+        pushObj({
+          name: `${rowPrefix}_Doreze_${i + 1}`,
+          layer: 'hardware',
+          moduleId: mod.id,
+          materialId: mod.handle === 'GolaProfile' ? 'MatteAnthracite' : 'Metal_Handle',
+          localBounds: { x: hx, y: d + tCm, z: startZ + doorH * 0.42, w: 1.4, d: 2.0, h: Math.min(28, doorH * 0.4) },
+          openState: {
+            isOpen: doorsOpen,
+            isHidden: doorsHidden,
+            openAngleDeg,
+          },
+        });
+      }
+    }
+  };
 
   if (isScribe) {
-    objs.push({
+    pushObj({
       name: `${prefix}_ScribeFiller`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
-      boundsCm: { x: xOffsetCm, y: yOffsetCm, z: 0, w, d: tCm, h: mod.heightCm },
+      localBounds: { x: 0, y: d - tCm, z: 0, w, d: tCm, h: mod.heightCm },
     });
-    void rotationDeg;
     return objs;
   }
 
-  // Karkasë
-  objs.push(
+  // Cornice (C4 / Classic)
+  if (mod.composite?.hasCornice) {
+    pushObj({
+      name: `${prefix}_Kornishe`,
+      layer: 'karkasë',
+      moduleId: mod.id,
+      materialId: matId,
+      localBounds: { x: -1, y: 0, z: mod.heightCm, w: w + 2, d: d + 4, h: 5.5 },
+    });
+  }
+
+  // Composite details (BedBridge, Desk, Vanity, TvTower, Nightstand)
+  if (isComposite) {
+    const clearCm = mod.composite?.bridgeClearanceCm ?? (mod.presetKind === 'BedBridge' ? 150 : 75);
+    const upperTopZ = mod.plinthCm + hcCm;
+
+    if (mod.presetKind === 'BedBridge') {
+      pushObj({
+        name: `${prefix}_AnaMajtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: 0, y: 0, z: 0, w: tCm, d, h: upperTopZ },
+      });
+      pushObj({
+        name: `${prefix}_AnaDjathtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: w - tCm, y: 0, z: 0, w: tCm, d, h: upperTopZ },
+      });
+      if (highLodBackAndGrooves) {
+        pushObj({
+          name: `${prefix}_ShpinaHDF`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: 'HDF_4mm',
+          lod: 'high',
+          localBounds: { x: tCm, y: setbackCm, z: 0, w: w - 2 * tCm, d: 0.6, h: upperTopZ - tCm },
+        });
+      }
+      const bridgeH = Math.max(36, upperTopZ - clearCm);
+      pushObj({
+        name: `${prefix}_UrePoshte`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: clearCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      pushObj({
+        name: `${prefix}_UreLart`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: upperTopZ - tCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      const cols = Math.max(2, Math.round(w / 60));
+      for (let ci = 1; ci < cols; ci += 1) {
+        pushObj({
+          name: `${prefix}_NdaresUre_${ci}`,
+          layer: 'brendësi',
+          moduleId: mod.id,
+          materialId: matId,
+          localBounds: { x: (ci * w) / cols - tCm / 2, y: 1, z: clearCm + tCm, w: tCm, d: d - 2, h: bridgeH - 2 * tCm },
+        });
+      }
+      emitHingedDoorsRow(prefix, clearCm + 0.2, bridgeH - 0.4, cols, matId, false);
+
+      if (mod.composite?.hasUpholsteredPanel !== false) {
+        pushObj({
+          name: `${prefix}_PanelTapicuar`,
+          layer: 'brendësi',
+          moduleId: mod.id,
+          materialId: 'Velvet_Upholstery',
+          localBounds: { x: 5, y: 1.8, z: 44, w: w - 10, d: 4.5, h: Math.max(55, clearCm - 52) },
+        });
+      }
+      if (mod.composite?.hasBedDrawers !== false) {
+        const bedW = w - 10;
+        const bedD = Math.min(d + 22, 82);
+        pushObj({
+          name: `${prefix}_BazeShtrati`,
+          layer: 'brendësi',
+          moduleId: mod.id,
+          materialId: secondaryMatId,
+          localBounds: { x: 5, y: 3, z: 0, w: bedW, d: bedD, h: 28 },
+        });
+        const drW = (bedW - 2) / 2;
+        const pullOut = doorsOpen ? 22 : 0;
+        for (let di = 0; di < 2; di += 1) {
+          const dx = 5 + di * (drW + 2);
+          const closedBox: LocalBox = { x: dx, y: bedD + 2.9, z: 4, w: drW - 0.6, d: 1.4, h: 22 };
+          pushObj({
+            name: `${prefix}_SirtareShtrati_${di + 1}`,
+            layer: 'dyer',
+            moduleId: mod.id,
+            materialId: matId,
+            localBounds: closedBox,
+            localOpenBounds: { ...closedBox, y: closedBox.y + pullOut },
+            openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
+          });
+        }
+        pushObj({
+          name: `${prefix}_Dyshek`,
+          layer: 'brendësi',
+          moduleId: mod.id,
+          materialId: 'Velvet_Upholstery',
+          localBounds: { x: 6, y: 4, z: 28, w: bedW - 2, d: bedD - 2, h: 14 },
+        });
+      }
+    } else if (mod.presetKind === 'IntegratedDesk' || mod.presetKind === 'VanityTable') {
+      const overheadZ = Math.min(upperTopZ - 40, Math.max(clearCm + 92, 170));
+      const overheadH = Math.max(36, upperTopZ - overheadZ);
+      pushObj({
+        name: `${prefix}_AnaMajtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: 0, y: 0, z: 0, w: tCm, d, h: upperTopZ },
+      });
+      pushObj({
+        name: `${prefix}_AnaDjathtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: w - tCm, y: 0, z: 0, w: tCm, d, h: upperTopZ },
+      });
+      if (highLodBackAndGrooves) {
+        pushObj({
+          name: `${prefix}_ShpinaHDF`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: 'HDF_4mm',
+          lod: 'high',
+          localBounds: { x: tCm, y: setbackCm, z: 0, w: w - 2 * tCm, d: 0.6, h: upperTopZ - tCm },
+        });
+      }
+      pushObj({
+        name: `${prefix}_TavolinePune`,
+        layer: 'brendësi',
+        moduleId: mod.id,
+        materialId: secondaryMatId,
+        localBounds: { x: tCm, y: 0, z: clearCm - 1.4, w: w - 2 * tCm, d: d + 6, h: 2.8 },
+      });
+      const apronH = 12;
+      const apronZ = clearCm - 1.4 - apronH;
+      pushObj({
+        name: `${prefix}_KutiTavoline`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 2, z: apronZ, w: w - 2 * tCm, d: d - 4, h: apronH },
+      });
+      const drW = (w - 2 * tCm - 0.6) / 2;
+      const pullOut = doorsOpen ? 20 : 0;
+      for (let di = 0; di < 2; di += 1) {
+        const dx = tCm + di * (drW + 0.6);
+        const closedBox: LocalBox = { x: dx, y: d - 2.1, z: apronZ + 0.3, w: drW, d: tCm, h: apronH - 0.6 };
+        pushObj({
+          name: `${prefix}_SirtarTavoline_${di + 1}`,
+          layer: 'dyer',
+          moduleId: mod.id,
+          materialId: matId,
+          localBounds: closedBox,
+          localOpenBounds: { ...closedBox, y: closedBox.y + pullOut },
+          openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
+        });
+      }
+      pushObj({
+        name: `${prefix}_KabinetSiperPoshte`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: overheadZ, w: w - 2 * tCm, d, h: tCm },
+      });
+      pushObj({
+        name: `${prefix}_KabinetSiperLart`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: upperTopZ - tCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      const cabDoors = Math.max(2, Math.round(w / 55));
+      emitHingedDoorsRow(prefix, overheadZ + 0.2, overheadH - 0.4, cabDoors, matId, false);
+
+      if (mod.presetKind === 'VanityTable') {
+        if (mod.composite?.hasMirrorLed !== false) {
+          pushObj({
+            name: `${prefix}_PasqyreLED`,
+            layer: 'dyer',
+            moduleId: mod.id,
+            materialId: 'Mirror_Reflective',
+            isReflectiveMirror: true,
+            localBounds: { x: w * 0.22, y: 3.3, z: clearCm + 12, w: w * 0.56, d: 1.4, h: 66 },
+          });
+        }
+        if (mod.composite?.hasStool !== false) {
+          pushObj({
+            name: `${prefix}_Stol`,
+            layer: 'brendësi',
+            moduleId: mod.id,
+            materialId: 'Velvet_Upholstery',
+            localBounds: { x: w / 2 - 18, y: d - 2, z: 0, w: 36, d: 36, h: 46 },
+          });
+        }
+      } else if (mod.composite?.hasFloatingShelves !== false) {
+        pushObj({
+          name: `${prefix}_RaftPune_1`,
+          layer: 'brendësi',
+          moduleId: mod.id,
+          materialId: matId,
+          localBounds: { x: tCm, y: 1, z: clearCm + 37, w: w - 2 * tCm, d: 24, h: 2.2 },
+        });
+        pushObj({
+          name: `${prefix}_RaftPune_2`,
+          layer: 'brendësi',
+          moduleId: mod.id,
+          materialId: matId,
+          localBounds: { x: tCm, y: 1, z: clearCm + 69, w: w - 2 * tCm, d: 24, h: 2.2 },
+        });
+      }
+    } else if (mod.presetKind === 'TvTower') {
+      const consoleTopZ = Math.max(mod.plinthCm + 42, Math.min(72, clearCm));
+      const overheadZ = Math.min(upperTopZ - 40, consoleTopZ + 105);
+      const overheadH = Math.max(36, upperTopZ - overheadZ);
+
+      if (mod.plinthCm > 0 && mod.plinthSideMode !== 'sidesToFloor') {
+        pushObj({
+          name: `${prefix}_Plinth`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: matId,
+          localBounds: { x: 0.2, y: 1.0, z: 0, w: w - 0.4, d: d - 5, h: mod.plinthCm },
+        });
+      }
+      const sStart = mod.plinthSideMode === 'sidesToFloor' ? 0 : mod.plinthCm;
+      const sH = mod.plinthSideMode === 'sidesToFloor' ? upperTopZ : hcCm;
+      pushObj({
+        name: `${prefix}_AnaMajtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: 0, y: 0, z: sStart, w: tCm, d, h: sH },
+      });
+      pushObj({
+        name: `${prefix}_AnaDjathtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: w - tCm, y: 0, z: sStart, w: tCm, d, h: sH },
+      });
+      pushObj({
+        name: `${prefix}_Poshte`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: mod.plinthCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      pushObj({
+        name: `${prefix}_KonsolaLart`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: secondaryMatId,
+        localBounds: { x: tCm, y: 0, z: consoleTopZ - tCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      pushObj({
+        name: `${prefix}_KabinetSiperPoshte`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: overheadZ, w: w - 2 * tCm, d, h: tCm },
+      });
+      pushObj({
+        name: `${prefix}_Lart`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: upperTopZ - tCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      if (highLodBackAndGrooves) {
+        pushObj({
+          name: `${prefix}_ShpinaHDF`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: 'HDF_4mm',
+          lod: 'high',
+          localBounds: { x: 1.2, y: setbackCm, z: mod.plinthCm + 1.2, w: w - 2.4, d: 0.6, h: hcCm - 2.4 },
+        });
+      }
+
+      const drH = consoleTopZ - tCm - mod.plinthCm;
+      const drW = (w - 0.6) / 2;
+      const pullOut = doorsOpen ? Math.min(24, d * 0.45) : 0;
+      for (let di = 0; di < 2; di += 1) {
+        const dx = 0.15 + di * (drW + 0.3);
+        const closedBox: LocalBox = { x: dx, y: d + 0.1, z: mod.plinthCm + 0.15, w: drW, d: tCm, h: Math.max(10, drH - 0.3) };
+        pushObj({
+          name: `${prefix}_SirtarKonsola_${di + 1}`,
+          layer: 'dyer',
+          moduleId: mod.id,
+          materialId: secondaryMatId,
+          localBounds: closedBox,
+          localOpenBounds: { ...closedBox, y: closedBox.y + pullOut },
+          openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
+        });
+        const closedHandle: LocalBox = { x: dx + drW / 2 - 7, y: d + tCm + 0.1, z: mod.plinthCm + drH / 2 - 0.6, w: 14, d: 1.6, h: 1.2 };
+        pushObj({
+          name: `${prefix}_DorezeKonsola_${di + 1}`,
+          layer: 'hardware',
+          moduleId: mod.id,
+          materialId: 'Metal_Handle',
+          localBounds: closedHandle,
+          localOpenBounds: { ...closedHandle, y: closedHandle.y + pullOut },
+          openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
+        });
+      }
+
+      const tvPanelW = w - 2 * tCm;
+      const tvPanelH = Math.max(40, overheadZ - consoleTopZ - 2);
+      pushObj({
+        name: `${prefix}_TV_Panel`,
+        layer: 'brendësi',
+        moduleId: mod.id,
+        materialId: secondaryMatId,
+        localBounds: { x: tCm, y: d * 0.28 - 1, z: consoleTopZ, w: tvPanelW, d: 2.0, h: tvPanelH },
+      });
+      const tvW = Math.min(w * 0.78, 125);
+      const tvH = Math.min(tvPanelH * 0.68, 62);
+      const tvBottom = consoleTopZ + tvPanelH * 0.5 - tvH / 2;
+      pushObj({
+        name: `${prefix}_TV_Kornize`,
+        layer: 'hardware',
+        moduleId: mod.id,
+        materialId: 'MatteAnthracite',
+        localBounds: { x: (w - tvW - 1.4) / 2, y: d * 0.31 - 0.6, z: tvBottom - 0.7, w: tvW + 1.4, d: 1.2, h: tvH + 1.4 },
+      });
+      pushObj({
+        name: `${prefix}_TV_Ekran`,
+        layer: 'hardware',
+        moduleId: mod.id,
+        materialId: 'Screen_OLED',
+        localBounds: { x: (w - tvW) / 2, y: d * 0.325 - 0.5, z: tvBottom, w: tvW, d: 1.0, h: tvH },
+      });
+      pushObj({
+        name: `${prefix}_TV_Soundbar`,
+        layer: 'hardware',
+        moduleId: mod.id,
+        materialId: 'MatteAnthracite',
+        localBounds: { x: w / 2 - 8, y: d * 0.31 - 1, z: consoleTopZ + 4, w: 16, d: 2, h: 4 },
+      });
+
+      const cabDoors = Math.max(2, Math.round(w / 55));
+      emitHingedDoorsRow(prefix, overheadZ + 0.2, overheadH - 0.4, cabDoors, matId, false);
+    } else if (mod.presetKind === 'Nightstand') {
+      if (mod.plinthCm > 0) {
+        pushObj({
+          name: `${prefix}_Plinth`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: matId,
+          localBounds: { x: 0.2, y: 1.0, z: 0, w: w - 0.4, d: d - 5, h: mod.plinthCm },
+        });
+      }
+      pushObj({
+        name: `${prefix}_AnaMajtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: 0, y: 0, z: mod.plinthCm, w: tCm, d, h: hcCm },
+      });
+      pushObj({
+        name: `${prefix}_AnaDjathtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: w - tCm, y: 0, z: mod.plinthCm, w: tCm, d, h: hcCm },
+      });
+      pushObj({
+        name: `${prefix}_Poshte`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: mod.plinthCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      pushObj({
+        name: `${prefix}_Lart`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 0, z: mod.plinthCm + hcCm - tCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      if (highLodBackAndGrooves) {
+        pushObj({
+          name: `${prefix}_ShpinaHDF`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: 'HDF_4mm',
+          lod: 'high',
+          localBounds: { x: 1.2, y: setbackCm, z: mod.plinthCm + 1.2, w: w - 2.4, d: 0.4, h: hcCm - 2.4 },
+        });
+      }
+      const drZoneH = Math.round(hcCm * 0.66);
+      pushObj({
+        name: `${prefix}_NdaresSirtari`,
+        layer: 'brendësi',
+        moduleId: mod.id,
+        materialId: matId,
+        localBounds: { x: tCm, y: 1, z: mod.plinthCm + drZoneH, w: w - 2 * tCm, d: d - 2, h: tCm },
+      });
+      const eachH = drZoneH / 2;
+      const pullOut = doorsOpen ? Math.min(20, d * 0.45) : 0;
+      for (let di = 0; di < 2; di += 1) {
+        const closedBox: LocalBox = { x: 0.15, y: d + 0.1, z: mod.plinthCm + di * eachH + 0.15, w: w - 0.3, d: tCm, h: eachH - 0.3 };
+        pushObj({
+          name: `${prefix}_Sirtar_${di + 1}`,
+          layer: 'dyer',
+          moduleId: mod.id,
+          materialId: secondaryMatId,
+          localBounds: closedBox,
+          localOpenBounds: { ...closedBox, y: closedBox.y + pullOut },
+          openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
+        });
+      }
+    }
+
+    // TopRows on composite if configured
+    if (topBoxTotalCm > 0) {
+      const rows =
+        mod.topRows && mod.topRows.length > 0
+          ? mod.topRows
+          : [{ id: `${mod.id}_tr1`, heightCm: topBoxTotalCm, doorCount: Math.max(1, mod.doorCount) }];
+      let trZ = mod.plinthCm + hcCm;
+      rows.forEach((tr, rIdx) => {
+        const trMat = tr.material ?? matId;
+        const cnt = Math.max(1, tr.doorCount);
+        pushObj({
+          name: `${prefix}_TopRow_${rIdx + 1}_AnaMajtas`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: trMat,
+          localBounds: { x: 0, y: 0, z: trZ, w: tCm, d, h: tr.heightCm },
+        });
+        pushObj({
+          name: `${prefix}_TopRow_${rIdx + 1}_AnaDjathtas`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: trMat,
+          localBounds: { x: w - tCm, y: 0, z: trZ, w: tCm, d, h: tr.heightCm },
+        });
+        pushObj({
+          name: `${prefix}_TopRow_${rIdx + 1}_Poshte`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: trMat,
+          localBounds: { x: tCm, y: 0, z: trZ, w: w - 2 * tCm, d, h: tCm },
+        });
+        pushObj({
+          name: `${prefix}_TopRow_${rIdx + 1}_Lart`,
+          layer: 'karkasë',
+          moduleId: mod.id,
+          materialId: trMat,
+          localBounds: { x: tCm, y: 0, z: trZ + tr.heightCm - tCm, w: w - 2 * tCm, d, h: tCm },
+        });
+        emitHingedDoorsRow(`${prefix}_TopRow_${rIdx + 1}`, trZ + 0.15, tr.heightCm - 0.3, cnt, trMat, false);
+        trZ += tr.heightCm;
+      });
+    }
+
+    return objs;
+  }
+
+  // STANDARD & SPECIALTY WARDROBES
+  const sideStartZ = mod.plinthSideMode === 'sidesToFloor' ? 0 : mod.plinthCm;
+  const sideH = mod.plinthSideMode === 'sidesToFloor' ? hcCm + mod.plinthCm : hcCm;
+
+  pushObj(
     {
       name: `${prefix}_AnaMajtas`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
-      boundsCm: { x: xOffsetCm, y: yOffsetCm, z: mod.plinthCm, w: tCm, d, h: hcCm },
-    },
+      localBounds: { x: 0, y: 0, z: sideStartZ, w: tCm, d, h: sideH },
+    }
+  );
+  pushObj(
     {
       name: `${prefix}_AnaDjathtas`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
-      boundsCm: { x: xOffsetCm + w - tCm, y: yOffsetCm, z: mod.plinthCm, w: tCm, d, h: hcCm },
-    },
+      localBounds: { x: w - tCm, y: 0, z: sideStartZ, w: tCm, d, h: sideH },
+    }
+  );
+  pushObj(
     {
       name: `${prefix}_Poshte`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
-      boundsCm: { x: xOffsetCm + tCm, y: yOffsetCm, z: mod.plinthCm, w: w - 2 * tCm, d, h: tCm },
-    },
+      localBounds: { x: tCm, y: 0, z: mod.plinthCm, w: w - 2 * tCm, d, h: tCm },
+    }
+  );
+  pushObj(
     {
       name: `${prefix}_Lart`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
-      boundsCm: { x: xOffsetCm + tCm, y: yOffsetCm, z: mod.plinthCm + hcCm - tCm, w: w - 2 * tCm, d, h: tCm },
+      localBounds: { x: tCm, y: 0, z: mod.plinthCm + hcCm - tCm, w: w - 2 * tCm, d, h: tCm },
     }
   );
 
   if (mod.plinthCm > 0 && mod.plinthSideMode !== 'sidesToFloor') {
-    objs.push({
+    pushObj({
       name: `${prefix}_Plinth`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
-      boundsCm: {
-        x: xOffsetCm + 0.2,
-        y: yOffsetCm + WARDROBE_PRODUCTION_STANDARDS.plinthSetbackCm,
+      localBounds: {
+        x: 0.2,
+        y: 1.0,
         z: 0,
         w: w - 0.4,
-        d: tCm,
+        d: Math.max(tCm, d - WARDROBE_PRODUCTION_STANDARDS.plinthSetbackCm - 2),
         h: mod.plinthCm,
       },
     });
   }
 
   if (highLodBackAndGrooves) {
-    const setbackCm = WARDROBE_PRODUCTION_STANDARDS.backGrooveSetbackMm / 10;
-    objs.push({
+    pushObj({
       name: `${prefix}_ShpinaHDF`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: 'HDF_4mm',
       lod: 'high',
-      boundsCm: {
-        x: xOffsetCm + 1.2,
-        y: yOffsetCm + d - setbackCm,
+      localBounds: {
+        x: 1.2,
+        y: setbackCm,
         z: mod.plinthCm + 1.2,
         w: w - 2.4,
         d: 0.4,
@@ -154,7 +810,7 @@ function buildModuleSceneObjects(
     });
   }
 
-  // TopRows (1–2 independent tiers)
+  // TopRows (1–2 independent tiers) with full hollow carcass + back + dividers + shelf + pivoting doors
   if (topBoxTotalCm > 0) {
     const rows =
       mod.topRows && mod.topRows.length > 0
@@ -163,116 +819,109 @@ function buildModuleSceneObjects(
     let trZ = mod.plinthCm + hcCm;
     rows.forEach((tr, rIdx) => {
       const trMat = tr.material ?? matId;
-      objs.push(
-        {
-          name: `${prefix}_TopRow_${rIdx + 1}_AnaMajtas`,
+      const cnt = Math.max(1, tr.doorCount);
+      pushObj({
+        name: `${prefix}_TopRow_${rIdx + 1}_AnaMajtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: trMat,
+        localBounds: { x: 0, y: 0, z: trZ, w: tCm, d, h: tr.heightCm },
+      });
+      pushObj({
+        name: `${prefix}_TopRow_${rIdx + 1}_AnaDjathtas`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: trMat,
+        localBounds: { x: w - tCm, y: 0, z: trZ, w: tCm, d, h: tr.heightCm },
+      });
+      pushObj({
+        name: `${prefix}_TopRow_${rIdx + 1}_Poshte`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: trMat,
+        localBounds: { x: tCm, y: 0, z: trZ, w: w - 2 * tCm, d, h: tCm },
+      });
+      pushObj({
+        name: `${prefix}_TopRow_${rIdx + 1}_Lart`,
+        layer: 'karkasë',
+        moduleId: mod.id,
+        materialId: trMat,
+        localBounds: { x: tCm, y: 0, z: trZ + tr.heightCm - tCm, w: w - 2 * tCm, d, h: tCm },
+      });
+      if (highLodBackAndGrooves) {
+        pushObj({
+          name: `${prefix}_TopRow_${rIdx + 1}_ShpinaHDF`,
           layer: 'karkasë',
           moduleId: mod.id,
-          materialId: trMat,
-          boundsCm: { x: xOffsetCm, y: yOffsetCm, z: trZ, w: tCm, d, h: tr.heightCm },
-        },
-        {
-          name: `${prefix}_TopRow_${rIdx + 1}_AnaDjathtas`,
-          layer: 'karkasë',
+          materialId: 'HDF_4mm',
+          lod: 'high',
+          localBounds: {
+            x: 1.2,
+            y: setbackCm,
+            z: trZ + tCm,
+            w: w - 2.4,
+            d: 0.4,
+            h: Math.max(2, tr.heightCm - 2 * tCm),
+          },
+        });
+      }
+      for (let k = 1; k < cnt; k += 1) {
+        pushObj({
+          name: `${prefix}_TopRow_${rIdx + 1}_Ndares_${k}`,
+          layer: 'brendësi',
           moduleId: mod.id,
           materialId: trMat,
-          boundsCm: { x: xOffsetCm + w - tCm, y: yOffsetCm, z: trZ, w: tCm, d, h: tr.heightCm },
-        }
-      );
-      if (mod.doorSystem !== 'Open') {
-        const cnt = Math.max(1, tr.doorCount);
-        const trDoorW = getHingedDoorWidthMm(w * 10, cnt) / 10;
-        for (let di = 0; di < cnt; di += 1) {
-          objs.push({
-            name: `${prefix}_TopRow_${rIdx + 1}_Kanata_${di + 1}`,
-            layer: 'dyer',
+          localBounds: {
+            x: (k * w) / cnt - tCm / 2,
+            y: 1.5,
+            z: trZ + tCm,
+            w: tCm,
+            d: Math.max(4, d - 3),
+            h: Math.max(2, tr.heightCm - 2 * tCm),
+          },
+        });
+      }
+      if (tr.heightCm >= 45) {
+        for (let k = 0; k < cnt; k += 1) {
+          const bayW = Math.max(4, w / cnt - tCm - 0.4);
+          const bayX = k * (w / cnt) + tCm / 2 + 0.2;
+          pushObj({
+            name: `${prefix}_TopRow_${rIdx + 1}_Raft_${k + 1}`,
+            layer: 'brendësi',
             moduleId: mod.id,
             materialId: trMat,
-            boundsCm: {
-              x: xOffsetCm + di * (w / cnt) + 0.1,
-              y: yOffsetCm - tCm,
-              z: trZ + 0.15,
-              w: trDoorW,
-              d: tCm,
-              h: tr.heightCm - 0.3,
+            localBounds: {
+              x: bayX,
+              y: 2,
+              z: trZ + tr.heightCm / 2 - tCm / 2,
+              w: bayW,
+              d: Math.max(4, d - 4),
+              h: tCm,
             },
           });
         }
       }
+      emitHingedDoorsRow(`${prefix}_TopRow_${rIdx + 1}`, trZ + 0.15, tr.heightCm - 0.3, cnt, trMat, false);
       trZ += tr.heightCm;
     });
   }
 
-  // Cornice (C4 / Classic)
-  if (mod.composite?.hasCornice) {
-    objs.push({
-      name: `${prefix}_Kornishe`,
-      layer: 'karkasë',
-      moduleId: mod.id,
-      materialId: matId,
-      boundsCm: { x: xOffsetCm - 1, y: yOffsetCm - 4, z: mod.heightCm, w: w + 2, d: d + 4, h: 6 },
-    });
-  }
-
-  // Composite details (BedBridge, Desk, Vanity, TvTower)
-  if (isComposite) {
-    const clearCm = mod.composite?.bridgeClearanceCm ?? (mod.presetKind === 'BedBridge' ? 150 : 75);
-    if (mod.presetKind === 'BedBridge') {
-      if (mod.composite?.hasUpholsteredPanel) {
-        objs.push({
-          name: `${prefix}_PanelTapicuar`,
-          layer: 'brendësi',
-          moduleId: mod.id,
-          materialId: 'Velvet_Upholstery',
-          boundsCm: { x: xOffsetCm + 4, y: yOffsetCm + d - 5, z: 45, w: w - 8, d: 5, h: Math.max(60, clearCm - 50) },
-        });
-      }
-      if (mod.composite?.hasBedDrawers) {
-        objs.push({
-          name: `${prefix}_SirtareShtrati`,
-          layer: 'brendësi',
-          moduleId: mod.id,
-          materialId: secondaryMatId,
-          boundsCm: { x: xOffsetCm + 4, y: yOffsetCm, z: 0, w: w - 8, d: Math.min(d, 60), h: 32 },
-        });
-      }
-    } else if (mod.presetKind === 'IntegratedDesk' || mod.presetKind === 'VanityTable') {
-      objs.push({
-        name: `${prefix}_TavolinePune`,
-        layer: 'brendësi',
-        moduleId: mod.id,
-        materialId: secondaryMatId,
-        boundsCm: { x: xOffsetCm + tCm, y: yOffsetCm - 5, z: clearCm, w: w - 2 * tCm, d: d + 5, h: 2.5 },
-      });
-      if (mod.presetKind === 'VanityTable' && mod.composite?.hasMirrorLed !== false) {
-        objs.push({
-          name: `${prefix}_PasqyreLED`,
-          layer: 'dyer',
-          moduleId: mod.id,
-          materialId: 'Mirror_Reflective',
-          isReflectiveMirror: true,
-          boundsCm: { x: xOffsetCm + w * 0.2, y: yOffsetCm + d - 2, z: clearCm + 12, w: w * 0.6, d: 1.5, h: 70 },
-        });
-      }
-    }
-  }
-
   // Bays & Zones (N-02 + N-09)
   const bays = getEffectiveModuleBays(mod);
-  let bayCursorX = xOffsetCm;
+  let bayCursorX = 0;
   let maxExternalDrawerCm = 0;
 
   bays.forEach((bay, bIdx) => {
     const bw = bay.widthCm;
     if (bIdx > 0) {
-      objs.push({
+      pushObj({
         name: `${prefix}_NdaresVert_${bIdx}`,
         layer: 'brendësi',
         moduleId: mod.id,
         materialId: matId,
-        boundsCm: {
+        localBounds: {
           x: bayCursorX - tCm / 2,
-          y: yOffsetCm + 2,
+          y: 2,
           z: mod.plinthCm + tCm,
           w: tCm,
           d: d - 2,
@@ -284,14 +933,14 @@ function buildModuleSceneObjects(
     let currentZ = mod.plinthCm + tCm;
     bay.zones.forEach((zone, zIdx) => {
       if (zIdx > 0) {
-        objs.push({
+        pushObj({
           name: `${prefix}_B${bIdx + 1}_NdaresHoriz_${zIdx}`,
           layer: 'brendësi',
           moduleId: mod.id,
           materialId: matId,
-          boundsCm: {
+          localBounds: {
             x: bayCursorX + tCm / 2,
-            y: yOffsetCm + 2,
+            y: 2,
             z: currentZ,
             w: Math.max(10, bw - tCm),
             d: d - 2,
@@ -302,14 +951,14 @@ function buildModuleSceneObjects(
       }
 
       if (zone.kind === 'HangLong' || zone.kind === 'HangShort' || zone.kind === 'HangDouble') {
-        objs.push({
+        pushObj({
           name: `${prefix}_B${bIdx + 1}_Shufer_${zIdx + 1}`,
           layer: 'hardware',
           moduleId: mod.id,
           materialId: 'Alu_Rod',
-          boundsCm: {
+          localBounds: {
             x: bayCursorX + tCm,
-            y: yOffsetCm + d / 2,
+            y: d * 0.55 - 1.5,
             z: currentZ + zone.heightCm - 5,
             w: Math.max(10, bw - 2 * tCm),
             d: 3,
@@ -317,14 +966,14 @@ function buildModuleSceneObjects(
           },
         });
         if (zone.kind === 'HangDouble') {
-          objs.push({
+          pushObj({
             name: `${prefix}_B${bIdx + 1}_ShuferPoshte_${zIdx + 1}`,
             layer: 'hardware',
             moduleId: mod.id,
             materialId: 'Alu_Rod',
-            boundsCm: {
+            localBounds: {
               x: bayCursorX + tCm,
-              y: yOffsetCm + d / 2,
+              y: d * 0.55 - 1.5,
               z: currentZ + zone.heightCm * 0.45,
               w: Math.max(10, bw - 2 * tCm),
               d: 3,
@@ -336,14 +985,14 @@ function buildModuleSceneObjects(
         const count = zone.shelfCount ?? 4;
         const step = zone.heightCm / (count + 1);
         for (let s = 1; s <= count; s += 1) {
-          objs.push({
+          pushObj({
             name: `${prefix}_B${bIdx + 1}_Raft_${zIdx + 1}_${s}`,
             layer: 'brendësi',
             moduleId: mod.id,
             materialId: matId,
-            boundsCm: {
+            localBounds: {
               x: bayCursorX + tCm,
-              y: yOffsetCm + 2,
+              y: 2,
               z: currentZ + s * step,
               w: Math.max(10, bw - 2 * tCm),
               d: d - 4,
@@ -353,26 +1002,85 @@ function buildModuleSceneObjects(
         }
       } else if (zone.kind === 'Drawers') {
         const count = zone.drawerCount ?? 4;
-        const eachH = zone.heightCm / count;
         const isExt = zone.frontType === 'external';
+        const extStartZ = isExt && zIdx === 0 ? mod.plinthCm + 0.15 : currentZ;
+        const extTotalH = isExt && zIdx === 0 ? zone.heightCm + tCm - 0.15 : zone.heightCm;
+        const eachH = extTotalH / count;
         if (isExt && zIdx === 0) {
           maxExternalDrawerCm = Math.max(maxExternalDrawerCm, zone.heightCm + tCm);
         }
+        const pullOutCm = doorsOpen ? Math.min(24, Math.max(12, d * 0.45)) : 0;
         for (let dIdx = 0; dIdx < count; dIdx += 1) {
-          objs.push({
+          const dz = extStartZ + dIdx * eachH;
+          const closedFront: LocalBox = {
+            x: bayCursorX + (isExt ? 0.15 : tCm + 0.3),
+            y: isExt ? d + 0.1 : d - 3.5 - tCm,
+            z: dz,
+            w: Math.max(10, bw - (isExt ? 0.3 : 2 * tCm + 0.6)),
+            d: tCm,
+            h: eachH - 0.3,
+          };
+          pushObj({
             name: `${prefix}_B${bIdx + 1}_Sirtar_${zIdx + 1}_${dIdx + 1}`,
             layer: isExt ? 'dyer' : 'brendësi',
             moduleId: mod.id,
             materialId: isExt && mod.doorStyle === 'TwoTone' ? secondaryMatId : matId,
-            boundsCm: {
-              x: bayCursorX + (isExt ? 0.15 : tCm + 0.2),
-              y: yOffsetCm + (isExt ? -tCm : 2.5),
-              z: currentZ + dIdx * eachH,
-              w: Math.max(10, bw - (isExt ? 0.3 : 2 * tCm + 0.4)),
-              d: isExt ? tCm : d - 6,
-              h: eachH - 0.3,
+            localBounds: closedFront,
+            localOpenBounds: { ...closedFront, y: closedFront.y + pullOutCm },
+            openState: {
+              isOpen: doorsOpen,
+              isHidden: isExt ? doorsHidden : false,
+              pullOutCm,
             },
           });
+
+          const boxD = Math.max(18, d - 6);
+          const boxW = Math.max(8, bw - 2 * tCm - 2.4);
+          const closedKuti: LocalBox = {
+            x: bayCursorX + (bw - boxW) / 2,
+            y: (isExt ? d : d - 3.5) - boxD,
+            z: dz + 0.8,
+            w: boxW,
+            d: boxD,
+            h: Math.max(6, eachH - 3.2),
+          };
+          pushObj({
+            name: `${prefix}_B${bIdx + 1}_Sirtar_${zIdx + 1}_${dIdx + 1}_Kuti`,
+            layer: 'brendësi',
+            moduleId: mod.id,
+            materialId: matId,
+            localBounds: closedKuti,
+            localOpenBounds: { ...closedKuti, y: closedKuti.y + pullOutCm },
+            openState: {
+              isOpen: doorsOpen,
+              isHidden: false,
+              pullOutCm,
+            },
+          });
+
+          if (isExt && mod.handle !== 'None') {
+            const closedHandle: LocalBox = {
+              x: bayCursorX + bw / 2 - 6,
+              y: d + tCm + 0.1,
+              z: dz + eachH / 2 - 0.55,
+              w: 12,
+              d: 1.6,
+              h: 1.1,
+            };
+            pushObj({
+              name: `${prefix}_B${bIdx + 1}_Sirtar_${zIdx + 1}_${dIdx + 1}_Doreze`,
+              layer: 'hardware',
+              moduleId: mod.id,
+              materialId: 'Metal_Handle',
+              localBounds: closedHandle,
+              localOpenBounds: { ...closedHandle, y: closedHandle.y + pullOutCm },
+              openState: {
+                isOpen: doorsOpen,
+                isHidden: doorsHidden,
+                pullOutCm,
+              },
+            });
+          }
         }
       }
 
@@ -386,25 +1094,25 @@ function buildModuleSceneObjects(
   if (mod.hasLedStrip) {
     const ledZones = mod.ledZones?.length ? mod.ledZones : ['inside_hanging'];
     ledZones.forEach((lz, li) => {
-      objs.push({
+      pushObj({
         name: `${prefix}_LED_${lz}_${li + 1}`,
         layer: 'hardware',
         moduleId: mod.id,
         materialId: 'LED_3000K',
-        boundsCm: {
-          x: xOffsetCm + tCm,
-          y: yOffsetCm + 4,
-          z: lz === 'under_bridge_niche' ? mod.composite?.bridgeClearanceCm ?? 140 : mod.plinthCm + 4,
-          w: lz === 'vertical_profile' ? 1.5 : w - 2 * tCm,
-          d: 1.5,
-          h: lz === 'vertical_profile' ? hcCm - 8 : 1.5,
+        localBounds: {
+          x: tCm,
+          y: d - 4,
+          z: mod.plinthCm + 4,
+          w: lz === 'vertical_profile' ? 0.6 : w - 2 * tCm,
+          d: 0.6,
+          h: lz === 'vertical_profile' ? hcCm - 6 : 0.6,
         },
       });
     });
   }
 
   // Dyer (Hinged/Sliding)
-  if (mod.doorSystem !== 'Open' && mod.doorCount > 0 && !isComposite) {
+  if (mod.doorSystem !== 'Open' && mod.doorCount > 0) {
     const isMirror = mod.doorStyle === 'Mirror';
     const isGlass = mod.doorStyle === 'Glass' || mod.doorStyle === 'BlackFrameGlass';
     const doorMat = isMirror ? 'Mirror_Reflective' : isGlass ? 'Glass_Tempered' : matId;
@@ -412,64 +1120,81 @@ function buildModuleSceneObjects(
     const doorZ = mod.plinthCm + maxExternalDrawerCm + 0.15;
 
     if (mod.doorSystem === 'Hinged') {
-      const doorW = getHingedDoorWidthMm(w * 10, mod.doorCount) / 10;
-      for (let i = 0; i < mod.doorCount; i += 1) {
-        const doorX = xOffsetCm + i * (w / mod.doorCount) + 0.1;
-        const hingeOnLeft = i % 2 === 0;
-        objs.push({
-          name: `${prefix}_Kanata_${i + 1}`,
-          layer: 'dyer',
-          moduleId: mod.id,
-          materialId: doorMat,
-          isReflectiveMirror: isMirror,
-          boundsCm: { x: doorX, y: yOffsetCm - tCm, z: doorZ, w: doorW, d: tCm, h: doorH },
-          hingePivotCm: {
-            x: hingeOnLeft ? doorX : doorX + doorW,
-            y: yOffsetCm,
-            z: doorZ,
-            axis: 'Z',
-          },
-        });
-      }
+      emitHingedDoorsRow(prefix, doorZ, doorH, mod.doorCount, doorMat, isMirror);
     } else {
       const overlap = WARDROBE_PRODUCTION_STANDARDS.slidingOverlapCm;
       const doorW = (w + (mod.doorCount - 1) * overlap) / mod.doorCount;
       for (let i = 0; i < mod.doorCount; i += 1) {
         const track: 1 | 2 = i % 2 === 0 ? 1 : 2;
-        const doorX = xOffsetCm + i * (doorW - overlap);
-        objs.push({
+        const slideOffsetCm = doorsOpen ? (i % 2 === 0 ? doorW * 0.65 : -doorW * 0.65) : 0;
+        const doorX = i * (doorW - overlap);
+        const trackY = track === 1 ? d - 1.2 - tCm / 2 : d + 1.4 - tCm / 2;
+        const closedLeaf: LocalBox = {
+          x: doorX,
+          y: trackY,
+          z: mod.plinthCm,
+          w: doorW,
+          d: tCm,
+          h: hcCm - 0.4,
+        };
+        pushObj({
           name: `${prefix}_KanataRreshq_${i + 1}`,
           layer: 'dyer',
           moduleId: mod.id,
-          materialId: doorMat,
+          materialId: mod.doorStyle === 'TwoTone' && i % 2 === 1 ? secondaryMatId : doorMat,
           isReflectiveMirror: isMirror,
           slidingTrackIndex: track,
-          boundsCm: {
-            x: doorX,
-            y: yOffsetCm + (track === 1 ? 0.5 : 4.5),
-            z: mod.plinthCm,
-            w: doorW,
-            d: tCm,
-            h: hcCm,
+          localBounds: closedLeaf,
+          localOpenBounds: { ...closedLeaf, x: closedLeaf.x + slideOffsetCm },
+          openState: {
+            isOpen: doorsOpen,
+            isHidden: doorsHidden,
+            slideOffsetCm,
           },
         });
+        if (mod.handle !== 'None') {
+          const isLeft = i % 2 === 0;
+          const closedHandle: LocalBox = {
+            x: isLeft ? doorX + 2.0 : doorX + doorW - 3.3,
+            y: trackY + tCm,
+            z: mod.plinthCm + hcCm * 0.36,
+            w: 1.3,
+            d: 1.0,
+            h: 28,
+          };
+          pushObj({
+            name: `${prefix}_DorezeRreshq_${i + 1}`,
+            layer: 'hardware',
+            moduleId: mod.id,
+            materialId: 'Metal_Handle',
+            localBounds: closedHandle,
+            localOpenBounds: { ...closedHandle, x: closedHandle.x + slideOffsetCm },
+            openState: {
+              isOpen: doorsOpen,
+              isHidden: doorsHidden,
+              slideOffsetCm,
+            },
+          });
+        }
       }
     }
   }
 
-  void rotationDeg;
   return objs;
 }
 
 export function buildWardrobePayload(
   config: WardrobeConfig,
-  highLodBackAndGrooves = true
+  highLodBackAndGrooves = true,
+  viewportState?: { doorsOpen?: boolean; doorsHidden?: boolean }
 ): WardrobeBuildPayload {
   const report = validateWardrobe(config);
   if (!report.valid) {
     throw new Error(report.errors[0]);
   }
 
+  const doorsHidden = Boolean(viewportState?.doorsHidden);
+  const doorsOpen = !doorsHidden && Boolean(viewportState?.doorsOpen);
   const bom = generateWardrobeBom(config);
   const objects: WardrobeSceneObjectSpec[] = [];
   let cursorX = 0;
@@ -487,7 +1212,8 @@ export function buildWardrobePayload(
         0,
         0,
         config.globalMaterial,
-        highLodBackAndGrooves
+        highLodBackAndGrooves,
+        { doorsOpen, doorsHidden }
       )
     );
     cursorX += mod.widthCm;
@@ -506,7 +1232,8 @@ export function buildWardrobePayload(
           cursorB,
           90,
           config.globalMaterial,
-          highLodBackAndGrooves
+          highLodBackAndGrooves,
+          { doorsOpen, doorsHidden }
         )
       );
       cursorB += mod.widthCm;
@@ -526,7 +1253,8 @@ export function buildWardrobePayload(
           cursorC,
           -90,
           config.globalMaterial,
-          highLodBackAndGrooves
+          highLodBackAndGrooves,
+          { doorsOpen, doorsHidden }
         )
       );
       cursorC += mod.widthCm;
@@ -541,6 +1269,10 @@ export function buildWardrobePayload(
     projectId: config.projectId ?? crypto.randomUUID(),
     units: 'cm',
     highLodBackAndGrooves,
+    viewportState: {
+      doorsOpen,
+      doorsHidden,
+    },
     config,
     objects,
     partSpecs: bom.partSpecs,

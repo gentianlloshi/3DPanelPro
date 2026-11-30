@@ -1,6 +1,6 @@
-# Dokumentacioni SSOT (Single Source of Truth) — 3DPanel
+# Dokumentacioni SSOT (Single Source of Truth) — 3DPanel Studio
 
-Data: 2026-11-24 | Versioni: `v2.13.0` | Mbulon: `src/`, `tests/` (266 teste në 19 skedarë)
+Data: 2026-11-30 | Versioni: `v3.0.0` | Mbulon: `src/`, `tests/` (405 teste në 30 skedarë)
 
 Ky dokumentacion përbën burimin e vetëm të së vërtetës për produktin **3DPanel** (Konfigurator modular 2D/3D për kuzhina, dollapë, garderoba korridori, mobilje TV dhe dyer teleskopike me xhep *Linkage Pocket Door*, me integrim me 3ds Max 2024). Për të gjeneruar pamjen e unifikuar në një skedar të vetëm, ekzekutoni `npm run build:docs` për të krijuar [`docs/SSOT_UNIFIED.md`](../SSOT_UNIFIED.md).
 

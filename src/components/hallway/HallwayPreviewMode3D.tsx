@@ -406,6 +406,8 @@ export const HallwayPreviewMode3D: React.FC<HallwayPreviewMode3DProps> = ({
       <UnifiedHandlePreview3D
         title="Preview Mode 3D (Garderobë & Korridor)"
         subtitle="Inspektim i qartë i dorezave, distancave dhe hapjes së kanatave"
+        vertical="hallway"
+        config={config}
         handles={handles}
         customSceneBuilder={customSceneBuilder}
         bounds={hallwayBounds}

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   buildAiRenderPrompt,
+  calculateCameraPerspective,
   type AiRenderStylePreset,
   type AiPromptInput,
 } from '../../services/aiRenderPromptGenerator';
@@ -43,7 +44,7 @@ interface StyleCardOption {
   colors: string[];
 }
 
-const STYLE_OPTIONS: StyleCardOption[] = [
+export const AI_MATERIAL_STYLE_OPTIONS: StyleCardOption[] = [
   {
     id: 'project_materials',
     title: 'Materialet e Projektit',
@@ -55,22 +56,78 @@ const STYLE_OPTIONS: StyleCardOption[] = [
     id: 'italian_luxury',
     title: 'Luks Italian (Kashmir & Bronz)',
     badge: 'Popular',
-    description: 'Kashmir greige ultra-mat, thekse bronz shampanjë, arrë e brendshme dhe dritë e ngrohtë LED 3000K.',
+    description: 'Kashmir greige ultra-mat, thekse bronz shampanjë, arrë e brendshme dhe dritë LED 3000K.',
     colors: ['#c5b9ab', '#b58d5b', '#4a3728'],
   },
   {
     id: 'warm_walnut_contrast',
     title: 'Kontrast Druri (Arrë & Antracit)',
     badge: 'Modern',
-    description: 'Drurë arre canaletto me fije organike, kombinuar me panele Fenix antracit mat dhe thekse të errëta.',
+    description: 'Drurë arre canaletto me fije organike, kombinuar me panele Fenix antracit mat.',
     colors: ['#6b4423', '#27272a', '#e4d5b7'],
   },
   {
     id: 'japandi_minimalist',
     title: 'Japandi / Skandinav',
     badge: 'Zen',
-    description: 'Lis natyral i çelët evropian, mure të ngrohta suva gëlqereje, profil i fshehur dhe qetësi minimale.',
+    description: 'Lis natyral i çelët evropian, mure suva gëlqereje dhe qetësi minimale me tunxh të butë.',
     colors: ['#dfc9a5', '#ebe4db', '#d4af37'],
+  },
+  {
+    id: 'smoked_oak_brass',
+    title: 'Lis i Tymosur & Tunxh (Smoked Oak)',
+    badge: 'Boutique',
+    description: 'Lis i tymosur i thellë me tone espresso, profile tunxhi satin dhe mermer Pietra Grey.',
+    colors: ['#3d2e24', '#c59b49', '#52525b'],
+  },
+  {
+    id: 'sage_terrazzo',
+    title: 'E Gjelbër Sage & Terrazzo',
+    badge: 'Organik',
+    description: 'Llak mat gjelbërim sage botanik, banak terrazzo venecian krem dhe dru frashëri të ngrohtë.',
+    colors: ['#7c8c77', '#e5dfd5', '#d6c3a5'],
+  },
+  {
+    id: 'obsidian_fluted_walnut',
+    title: 'Obsidian Mat & Arrë me Kanale',
+    badge: 'Dramatik',
+    description: 'Mat i zi obsidian, listela CNC arre të thella, xham i tymosur dhe dritë LED 3000K.',
+    colors: ['#18181b', '#5b3a24', '#f59e0b'],
+  },
+  {
+    id: 'mediterranean_travertine',
+    title: 'Travertin Mesdhetar & Rërë',
+    badge: 'Arkitekturor',
+    description: 'Gur travertin natyral romak me pore organike, llak mat rëre dhe dru gështenje.',
+    colors: ['#d8cbb8', '#b8a993', '#8c6b4f'],
+  },
+  {
+    id: 'industrial_microcement',
+    title: 'Mikroçimento & Çelik i Zi',
+    badge: 'Loft',
+    description: 'Mikroçimento gri e punuar me dorë, korniza çeliku të zi mat dhe lis rustik natyral.',
+    colors: ['#6b7280', '#1f2937', '#a67b5b'],
+  },
+  {
+    id: 'calacatta_gloss_white',
+    title: 'E Bardhë Shkëlqim & Calacatta Gold',
+    badge: 'Klasik',
+    description: 'Llak i bardhë satin/shkëlqim, mermer Calacatta Gold me vena ari dhe detaje kromi.',
+    colors: ['#f8fafc', '#e5e7eb', '#d4af37'],
+  },
+  {
+    id: 'nordic_ash_blue',
+    title: 'Blu Nordike & Dru Frashëri',
+    badge: 'Skandinav',
+    description: 'Blu e thellë mat (Midnight Fjord), brendësi frashëri të çelët dhe doreza të zeza mat.',
+    colors: ['#243b53', '#e2d4b7', '#111827'],
+  },
+  {
+    id: 'terracotta_clay_oak',
+    title: 'Argjilë Terrakota & Lis Evropian',
+    badge: 'Artistike',
+    description: 'Tone dheu terrakota mat me lis të bardhë evropian, gur gëlqeror dhe bakër i krehur.',
+    colors: ['#b45f46', '#d8be98', '#b87333'],
   },
 ];
 
@@ -90,6 +147,8 @@ export function AiPromptExportModal({
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const cameraPerspective = calculateCameraPerspective(camera, controls);
 
   // Gjeneron ose rigjeneron prompt-in sa herë ndryshojnë parametrat bazë
   useEffect(() => {
@@ -139,7 +198,7 @@ export function AiPromptExportModal({
 
       setToastMessage(
         downloaded
-          ? 'Imazhi PNG transparent u shkarkua dhe Prompt-i u kopjua në clipboard! Ngjiteni në Gemini / Midjourney / SD.'
+          ? 'Imazhi PNG me rezolucion të lartë u shkarkua dhe Prompt-i u kopjua në clipboard!'
           : 'Prompt-i u kopjua në clipboard (Shkarkimi i imazhit u përfundua).'
       );
       setTimeout(() => setToastMessage(null), 5000);
@@ -167,12 +226,12 @@ export function AiPromptExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-prompt-modal-title"
     >
-      <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-zinc-900 border border-zinc-700/80 rounded-2xl shadow-2xl text-zinc-100 overflow-hidden">
+      <div className="relative w-full max-w-5xl max-h-[92vh] flex flex-col bg-zinc-900 border border-zinc-700/80 rounded-2xl shadow-2xl text-zinc-100 overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 bg-zinc-900/90">
           <div className="flex items-center gap-3">
@@ -189,7 +248,7 @@ export function AiPromptExportModal({
                 </span>
               </h3>
               <p className="text-xs text-zinc-400">
-                Gjeneron automatikisht prompt-in arkitekturor deterministik dhe sinkronizon këndin e kamerës 3D me PNG-në transparente.
+                Gjeneron automatikisht prompt-in arkitekturor deterministik dhe sinkronizon këndin + FOV e kamerës 3D me PNG-në HD/4K.
               </p>
             </div>
           </div>
@@ -204,7 +263,7 @@ export function AiPromptExportModal({
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {/* Toast Notification */}
           {toastMessage && (
             <div className="flex items-center gap-2 p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-medium animate-in fade-in slide-in-from-top-1">
@@ -215,10 +274,10 @@ export function AiPromptExportModal({
 
           {/* Style Selector Section */}
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
               <label className="text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
                 <Palette className="w-4 h-4 text-amber-400" />
-                Zgjidh Stilin e Renderimit Fotorealist
+                Zgjidh Stilin e Materialeve ({AI_MATERIAL_STYLE_OPTIONS.length} Presete)
               </label>
               <div className="flex items-center gap-2">
                 <label className="text-xs text-zinc-300 flex items-center gap-2 cursor-pointer select-none">
@@ -233,23 +292,23 @@ export function AiPromptExportModal({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {STYLE_OPTIONS.map((opt) => {
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
+              {AI_MATERIAL_STYLE_OPTIONS.map((opt) => {
                 const isSelected = selectedStyle === opt.id;
                 return (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setSelectedStyle(opt.id)}
-                    className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer relative ${
+                    className={`text-left p-3 rounded-xl border transition-all cursor-pointer relative ${
                       isSelected
                         ? 'bg-zinc-800/90 border-indigo-500 shadow-md shadow-indigo-500/10 ring-1 ring-indigo-500'
                         : 'bg-zinc-800/40 border-zinc-700/60 hover:bg-zinc-800 hover:border-zinc-600'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center justify-between mb-1 gap-1.5">
                       <span className="font-semibold text-xs text-zinc-200">{opt.title}</span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 shrink-0">
                         <div className="flex -space-x-1">
                           {opt.colors.map((c, i) => (
                             <span
@@ -268,7 +327,7 @@ export function AiPromptExportModal({
                         </span>
                       </div>
                     </div>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">{opt.description}</p>
+                    <p className="text-[11px] text-zinc-400 leading-snug">{opt.description}</p>
                   </button>
                 );
               })}
@@ -290,6 +349,9 @@ export function AiPromptExportModal({
               }`}
             >
               {doorsOpen ? 'Dyert: HAPUR (90° Swing / Interior Reveal)' : 'Dyert: MBYLLUR (Monolith Face)'}
+            </span>
+            <span className="px-2 py-0.5 bg-sky-500/15 text-sky-300 rounded-md font-mono text-[11px] border border-sky-500/25">
+              FOV: {cameraPerspective.fovDeg}° (~{cameraPerspective.focalLengthMm}mm)
             </span>
             <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded-md font-mono text-[11px] border border-emerald-500/20">
               2mm Fuga Shadow Gaps

@@ -718,7 +718,9 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
               onSelectModule={onSelectModule}
               plinthHeightCm={plinthHeightCm}
               worktopThicknessCm={worktopThicknessCm}
+              worktopMaterial={worktopMaterial}
               globalHandle={globalHandle}
+              globalDoorStyle={globalDoorStyle}
               globalDoorsHidden={effectiveDoorsHidden}
               globalDoorsOpen={effectiveDoorsOpen}
               onToggleGlobalDoorsHidden={toggleDoorsHidden}
@@ -2564,7 +2566,7 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                                     <>
                                       {/* LED Glow under cabinet */}
                                       {mod.hasLedStrip && (
-                                        <g>
+                                        <g data-testid={`led-strip-front-${mod.id}`}>
                                           {/* Trapezoid light spread downwards through the 60cm clearance */}
                                           <polygon
                                             points={`
@@ -2577,15 +2579,49 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                                             opacity="0.65"
                                             filter="url(#ledGlow)"
                                           />
-                                          {/* LED Strip bar mounted underneath the wall cabinet */}
+                                          {/* LED Profile bar mounted underneath the wall cabinet */}
                                           <rect
                                             x={mod.x + 2}
                                             y={wallBotY - 2}
                                             width={mod.w - 4}
                                             height={3}
-                                            fill="#38bdf8"
+                                            fill="#713f12"
+                                            stroke="#fef08a"
+                                            strokeWidth={1}
+                                          />
+                                          {/* Vija kryesore me ngjyrë të verdhë të zbehtë për pozicionin e shiritit LED */}
+                                          <line
+                                            x1={mod.x + 2}
+                                            y1={wallBotY}
+                                            x2={mod.x + mod.w - 2}
+                                            y2={wallBotY}
+                                            stroke="#fef08a"
+                                            strokeWidth={3}
+                                            strokeLinecap="round"
                                             filter="url(#ledGlow)"
                                           />
+                                          {/* Vijë e brendshme e hollë e verdhë e zbehtë (pale yellow centerline) */}
+                                          <line
+                                            x1={mod.x + 4}
+                                            y1={wallBotY}
+                                            x2={mod.x + mod.w - 4}
+                                            y2={wallBotY}
+                                            stroke="#fef9c3"
+                                            strokeWidth={1.5}
+                                            strokeDasharray="6 3"
+                                          />
+                                          <text
+                                            x={mod.x + mod.w / 2}
+                                            y={wallBotY - 4}
+                                            fill="#fef08a"
+                                            fontSize="7.5"
+                                            fontFamily="monospace"
+                                            fontWeight="bold"
+                                            textAnchor="middle"
+                                            opacity="0.95"
+                                          >
+                                            ━ LED ━
+                                          </text>
                                         </g>
                                       )}
 
@@ -2995,6 +3031,42 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                               </g>
                             )}
 
+                            {/* LED Strip on base modules without wall unit if hasLedStrip is enabled */}
+                            {!isTall && !isFiller && mod.wallType === 'None' && mod.hasLedStrip && (
+                              <g data-testid={`led-strip-front-base-${mod.id}`}>
+                                <line
+                                  x1={mod.x + 2}
+                                  y1={worktopTopY + worktopH}
+                                  x2={mod.x + mod.w - 2}
+                                  y2={worktopTopY + worktopH}
+                                  stroke="#fef08a"
+                                  strokeWidth={3}
+                                  strokeLinecap="round"
+                                  filter="url(#ledGlow)"
+                                />
+                                <line
+                                  x1={mod.x + 3}
+                                  y1={worktopTopY + worktopH}
+                                  x2={mod.x + mod.w - 3}
+                                  y2={worktopTopY + worktopH}
+                                  stroke="#fef9c3"
+                                  strokeWidth={1.5}
+                                  strokeDasharray="6 3"
+                                />
+                                <text
+                                  x={mod.x + mod.w / 2}
+                                  y={worktopTopY + worktopH + 11}
+                                  fill="#fef08a"
+                                  fontSize="7.5"
+                                  fontFamily="monospace"
+                                  fontWeight="bold"
+                                  textAnchor="middle"
+                                >
+                                  ━ LED ━
+                                </text>
+                              </g>
+                            )}
+
                             {/* Dimension Text Below Each Module */}
                             {showDimensions && (
                               <g>
@@ -3072,6 +3144,12 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                       kind: 'dashedLine',
                       color: '#22d3ee',
                       label: 'Dollapët e sipërm (35 cm projeksion)',
+                    },
+                    {
+                      id: 'k-led',
+                      kind: 'line',
+                      color: '#fef08a',
+                      label: 'Shiritat LED (vija e verdhë e zbehtë)',
                     },
                     {
                       id: 'k-carcass',
@@ -3657,19 +3735,83 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                                 const wallEndX = paddingX + totalWidthCm * scale - endClearancePx;
                                 const visibleWidth = Math.max(0, Math.min(mod.w, wallEndX - mod.x));
                                 return visibleWidth > 0 ? (
-                                  <rect
-                                    x={mod.x}
-                                    y={0}
-                                    width={visibleWidth}
-                                    height={wallDepthPx}
-                                    fill="none"
-                                    stroke="#38bdf8"
-                                    strokeDasharray="4 4"
-                                    strokeWidth="1"
-                                    opacity="0.6"
-                                  />
+                                  <>
+                                    <rect
+                                      x={mod.x}
+                                      y={0}
+                                      width={visibleWidth}
+                                      height={wallDepthPx}
+                                      fill="none"
+                                      stroke="#38bdf8"
+                                      strokeDasharray="4 4"
+                                      strokeWidth="1"
+                                      opacity="0.6"
+                                    />
+                                    {/* Shirit LED 2D me vijë të verdhë të zbehtë në bazë të hasLedStrip */}
+                                    {mod.hasLedStrip && (
+                                      <g data-testid={`top-led-strip-${mod.id}`}>
+                                        <line
+                                          x1={mod.x + 3}
+                                          y1={wallDepthPx - 5 * scale}
+                                          x2={mod.x + visibleWidth - 3}
+                                          y2={wallDepthPx - 5 * scale}
+                                          stroke="#fef08a"
+                                          strokeWidth={2.5}
+                                          strokeLinecap="round"
+                                          filter="url(#ledGlow)"
+                                        />
+                                        <line
+                                          x1={mod.x + 4}
+                                          y1={wallDepthPx - 5 * scale}
+                                          x2={mod.x + visibleWidth - 4}
+                                          y2={wallDepthPx - 5 * scale}
+                                          stroke="#fef9c3"
+                                          strokeWidth={1.2}
+                                          strokeDasharray="5 3"
+                                        />
+                                        <text
+                                          x={mod.x + visibleWidth / 2}
+                                          y={wallDepthPx - 5 * scale - 3}
+                                          fill="#fef08a"
+                                          fontSize="7.5"
+                                          fontFamily="monospace"
+                                          fontWeight="bold"
+                                          textAnchor="middle"
+                                        >
+                                          LED
+                                        </text>
+                                      </g>
+                                    )}
+                                  </>
                                 ) : null;
                               })()
+                            )}
+
+                            {/* Kur moduli nuk ka dollap muri por ka hasLedStrip aktiv */}
+                            {mod.wallType === 'None' && mod.hasLedStrip && (
+                              <g data-testid={`top-led-strip-base-${mod.id}`}>
+                                <line
+                                  x1={mod.x + 3}
+                                  y1={wtDepthPx - 5 * scale}
+                                  x2={mod.x + mod.w - 3}
+                                  y2={wtDepthPx - 5 * scale}
+                                  stroke="#fef08a"
+                                  strokeWidth={2}
+                                  strokeDasharray="5 3"
+                                  filter="url(#ledGlow)"
+                                />
+                                <text
+                                  x={mod.x + mod.w / 2}
+                                  y={wtDepthPx - 5 * scale - 3}
+                                  fill="#fef08a"
+                                  fontSize="7"
+                                  fontFamily="monospace"
+                                  fontWeight="bold"
+                                  textAnchor="middle"
+                                >
+                                  LED
+                                </text>
+                              </g>
                             )}
 
                             {/* Label */}
@@ -3798,17 +3940,55 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                                     const wallLength = Math.max(0, modH - wallStartAdjustment);
                                     if (wallLength <= 0) return null;
                                     return (
-                                      <rect
-                                        x={isLeftArm ? armBX : armBackX - wallDepthPx}
-                                        y={wallY}
-                                        width={wallDepthPx}
-                                        height={wallLength}
-                                        fill="#22d3ee"
-                                        fillOpacity="0.06"
-                                        stroke="#22d3ee"
-                                        strokeDasharray="3 3"
-                                        strokeWidth="1"
-                                      />
+                                      <>
+                                        <rect
+                                          x={isLeftArm ? armBX : armBackX - wallDepthPx}
+                                          y={wallY}
+                                          width={wallDepthPx}
+                                          height={wallLength}
+                                          fill="#22d3ee"
+                                          fillOpacity="0.06"
+                                          stroke="#22d3ee"
+                                          strokeDasharray="3 3"
+                                          strokeWidth="1"
+                                        />
+                                        {/* Shirit LED në Krahun B me vija me ngjyrë të verdhë të zbehtë */}
+                                        {mod.hasLedStrip && (
+                                          <g data-testid={`top-b-led-strip-${mod.id}`}>
+                                            <line
+                                              x1={isLeftArm ? armBX + wallDepthPx - 5 * scale : armBackX - wallDepthPx + 5 * scale}
+                                              y1={wallY + 3}
+                                              x2={isLeftArm ? armBX + wallDepthPx - 5 * scale : armBackX - wallDepthPx + 5 * scale}
+                                              y2={wallY + wallLength - 3}
+                                              stroke="#fef08a"
+                                              strokeWidth={2.5}
+                                              strokeLinecap="round"
+                                              filter="url(#ledGlow)"
+                                            />
+                                            <line
+                                              x1={isLeftArm ? armBX + wallDepthPx - 5 * scale : armBackX - wallDepthPx + 5 * scale}
+                                              y1={wallY + 4}
+                                              x2={isLeftArm ? armBX + wallDepthPx - 5 * scale : armBackX - wallDepthPx + 5 * scale}
+                                              y2={wallY + wallLength - 4}
+                                              stroke="#fef9c3"
+                                              strokeWidth={1.2}
+                                              strokeDasharray="5 3"
+                                            />
+                                            <text
+                                              x={isLeftArm ? armBX + wallDepthPx - 5 * scale + 6 : armBackX - wallDepthPx + 5 * scale - 6}
+                                              y={wallY + wallLength / 2}
+                                              fill="#fef08a"
+                                              fontSize="7"
+                                              fontFamily="monospace"
+                                              fontWeight="bold"
+                                              textAnchor="middle"
+                                              transform={`rotate(${isLeftArm ? -90 : 90} ${isLeftArm ? armBX + wallDepthPx - 5 * scale + 6 : armBackX - wallDepthPx + 5 * scale - 6} ${wallY + wallLength / 2})`}
+                                            >
+                                              LED
+                                            </text>
+                                          </g>
+                                        )}
+                                      </>
                                     );
                                   })()}
                                   <text
@@ -3892,17 +4072,55 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                                     const wallLength = Math.max(0, modH - trimBridge);
                                     if (wallLength <= 0) return null;
                                     return (
-                                      <rect
-                                        x={armCX + wtDepthPx - wallDepthPx}
-                                        y={wallY}
-                                        width={wallDepthPx}
-                                        height={wallLength}
-                                        fill="#22d3ee"
-                                        fillOpacity="0.06"
-                                        stroke="#22d3ee"
-                                        strokeDasharray="3 3"
-                                        strokeWidth="1"
-                                      />
+                                      <>
+                                        <rect
+                                          x={armCX + wtDepthPx - wallDepthPx}
+                                          y={wallY}
+                                          width={wallDepthPx}
+                                          height={wallLength}
+                                          fill="#22d3ee"
+                                          fillOpacity="0.06"
+                                          stroke="#22d3ee"
+                                          strokeDasharray="3 3"
+                                          strokeWidth="1"
+                                        />
+                                        {/* Shirit LED në Krahun C me vija me ngjyrë të verdhë të zbehtë */}
+                                        {mod.hasLedStrip && (
+                                          <g data-testid={`top-c-led-strip-${mod.id}`}>
+                                            <line
+                                              x1={armCX + wtDepthPx - wallDepthPx + 5 * scale}
+                                              y1={wallY + 3}
+                                              x2={armCX + wtDepthPx - wallDepthPx + 5 * scale}
+                                              y2={wallY + wallLength - 3}
+                                              stroke="#fef08a"
+                                              strokeWidth={2.5}
+                                              strokeLinecap="round"
+                                              filter="url(#ledGlow)"
+                                            />
+                                            <line
+                                              x1={armCX + wtDepthPx - wallDepthPx + 5 * scale}
+                                              y1={wallY + 4}
+                                              x2={armCX + wtDepthPx - wallDepthPx + 5 * scale}
+                                              y2={wallY + wallLength - 4}
+                                              stroke="#fef9c3"
+                                              strokeWidth={1.2}
+                                              strokeDasharray="5 3"
+                                            />
+                                            <text
+                                              x={armCX + wtDepthPx - wallDepthPx + 5 * scale - 6}
+                                              y={wallY + wallLength / 2}
+                                              fill="#fef08a"
+                                              fontSize="7"
+                                              fontFamily="monospace"
+                                              fontWeight="bold"
+                                              textAnchor="middle"
+                                              transform={`rotate(90 ${armCX + wtDepthPx - wallDepthPx + 5 * scale - 6} ${wallY + wallLength / 2})`}
+                                            >
+                                              LED
+                                            </text>
+                                          </g>
+                                        )}
+                                      </>
                                     );
                                   })()}
                                   <text
@@ -4164,6 +4382,10 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
                 <span className="w-2 h-2 rounded-sm bg-cyan-400"></span>
                 <span>Projekti: <strong>Krahët {layoutShape === 'Straight' ? 'A' : layoutShape === 'LShape' ? 'A + B (90°)' : 'A + B + C (U-Shape)'}</strong></span>
               </div>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] bg-zinc-950 px-2 py-0.5 rounded border border-yellow-500/30 text-yellow-200">
+                <span className="w-2 h-2 rounded-sm bg-yellow-200"></span>
+                <span>Shiritat LED: <strong>Vija e verdhë e zbehtë (35cm)</strong></span>
+              </div>
             </>
           ) : (
             <>
@@ -4178,6 +4400,10 @@ export const SchematicView: React.FC<SchematicViewProps> = ({
               <div className="flex items-center gap-1.5 font-mono text-[11px] bg-zinc-950 px-2 py-0.5 rounded border border-blue-500/30 text-blue-300">
                 <span className="w-2 h-2 rounded-sm bg-sky-400"></span>
                 <span>Backsplash: <strong>85.8–145.8 cm (60cm)</strong></span>
+              </div>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] bg-zinc-950 px-2 py-0.5 rounded border border-yellow-500/30 text-yellow-200">
+                <span className="w-2 h-2 rounded-sm bg-yellow-200"></span>
+                <span>Shiritat LED: <strong>Vija e verdhë e zbehtë</strong></span>
               </div>
               <div className="flex items-center gap-1.5 font-mono text-[11px] bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800">
                 <span className="w-2 h-2 rounded-sm bg-blue-500"></span>

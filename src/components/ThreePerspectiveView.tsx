@@ -65,6 +65,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { AiPromptExportModal } from './preview/AiPromptExportModal';
+import { DEFAULT_VIEWPORT_FOV_DEG, useViewportFullscreen } from '../hooks/useViewportFullscreen';
 
 interface ThreePerspectiveViewProps {
   canonicalParts?: import('../services/canonicalScene').CanonicalScenePart[];
@@ -542,6 +543,8 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
   const selectedIdRef = useRef<string | null>(selectedId);
   selectedIdRef.current = selectedId;
 
+  const { wrapperRef, isFullscreen, toggleFullscreen } = useViewportFullscreen();
+  const [cameraFov, setCameraFov] = useState<number>(DEFAULT_VIEWPORT_FOV_DEG);
   const [activeCamPreset, setActiveCamPreset] = useState<ViewportCameraPreset>('isometric');
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const showGridRef = useRef<boolean>(showGrid);
@@ -553,6 +556,13 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
   const [imageExportNotice, setImageExportNotice] = useState<{ text: string; isError?: boolean } | null>(null);
   const [localDoorsOpen, setLocalDoorsOpen] = useState<boolean>(false);
   const [localDoorsHidden, setLocalDoorsHidden] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (cameraRef.current) {
+      cameraRef.current.fov = cameraFov;
+      cameraRef.current.updateProjectionMatrix();
+    }
+  }, [cameraFov]);
   const effectiveDoorsHidden = globalDoorsHidden ?? localDoorsHidden;
   const effectiveDoorsOpen = !effectiveDoorsHidden && (globalDoorsOpen ?? localDoorsOpen);
   const toggleDoorsHidden = () => {
@@ -594,7 +604,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
     sceneRef.current = scene;
 
     // 2. Camera
-    const camera = new THREE.PerspectiveCamera(45, width / height, 1, 2000);
+    const camera = new THREE.PerspectiveCamera(cameraFov, width / height, 1, 15000);
     camera.position.set(220, 180, 320);
     cameraRef.current = camera;
 
@@ -638,7 +648,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
     controls.target.set(100, 70, 0);
     controls.maxPolarAngle = Math.PI / 2 + 0.05; // don't go below floor
     controls.minDistance = 60;
-    controls.maxDistance = 800;
+    controls.maxDistance = 6000;
     controlsRef.current = controls;
 
     // 5. Professional Studio Lighting Rig + Ambient & Dual Fill for Dark Matte Surfaces
@@ -3385,7 +3395,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
           renderer,
           scene,
           camera,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           format: 'png',
           transparentBackground: exportTransparent,
           hideHelpers: true,
@@ -3433,7 +3443,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
           renderer,
           scene,
           camera,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           format: 'png',
           transparentBackground: exportTransparent,
           hideHelpers: true,
@@ -3514,7 +3524,14 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
   }, [glError, contextLost]);
 
   return (
-    <div className="flex flex-col h-full bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl relative select-none">
+    <div
+      ref={wrapperRef}
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[70] w-screen h-screen flex flex-col bg-zinc-950 rounded-none border-0 overflow-hidden shadow-2xl select-none'
+          : 'flex flex-col h-full bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl relative select-none'
+      }
+    >
       {imageExportNotice && (
         <div
           role={imageExportNotice.isError ? 'alert' : 'status'}
@@ -3541,7 +3558,7 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
           ref={mountRef}
           className="absolute inset-0 cursor-grab active:cursor-grabbing outline-none overflow-hidden"
         />
-        <div className="absolute top-3 left-3 z-10 pointer-events-none hidden sm:flex items-center gap-2 text-[11px] font-medium text-zinc-200 bg-zinc-900/75 backdrop-blur-md px-2.5 py-1 rounded-lg border border-zinc-700/60">
+        <div className="absolute top-3 left-3 z-10 pointer-events-none hidden sm:flex items-center gap-2 text-[11px] font-medium text-zinc-200 bg-zinc-900/90 px-2.5 py-1 rounded-lg border border-zinc-700/60">
           <Box className="w-3.5 h-3.5 text-blue-400" aria-hidden="true" />
           <span>Pamja 3D · {layoutShape}</span>
         </div>
@@ -3557,6 +3574,10 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
           activeCamPreset={activeCamPreset}
           onSetCameraPreset={setCameraPreset}
           onResetCamera={() => setCameraPreset('isometric')}
+          cameraFov={cameraFov}
+          onChangeCameraFov={setCameraFov}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={toggleFullscreen}
           onOpenAiModal={() => setIsAiModalOpen(true)}
           onExportPng={handleExport3dImage}
           onCopyPng={handleCopy3dImage}
@@ -3628,11 +3649,19 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
           layoutShape,
           globalMaterial: modulesA[0]?.material,
           globalHandle,
+          globalDoorStyle,
+          carcassMaterial,
           worktopMaterial,
           backsplashMaterial: worktopMaterial,
+          plinthHeightCm,
+          worktopThicknessCm,
+          ceilingHeightCm,
+          doorsOpen: effectiveDoorsOpen,
+          doorsHidden: effectiveDoorsHidden,
           modulesA,
           modulesB,
           modulesC,
+          islands,
         }}
         camera={cameraRef.current ?? undefined}
         controls={controlsRef.current ?? undefined}

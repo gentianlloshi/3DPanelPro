@@ -88,7 +88,7 @@ export async function captureThreeCanvasImage({
   scene,
   camera,
   targetWidthPx = 1920,
-  maxDimensionPx = 2560,
+  maxDimensionPx = 3840,
   format = 'png',
   quality = 0.95,
   isSoftwareGl = false,

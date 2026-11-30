@@ -83,6 +83,8 @@ export const HallwayWorkspace: React.FC<HallwayWorkspaceProps> = ({
     () => initialConfig.modulesA[0]?.id ?? null
   );
   const [fitPreviewActive, setFitPreviewActive] = useState(false);
+  const [doorsHidden, setDoorsHidden] = useState(false);
+  const [doorsOpen, setDoorsOpen] = useState(false);
   const [isBomOpen, setIsBomOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isBridgeOpen, setIsBridgeOpen] = useState(false);
@@ -459,7 +461,7 @@ export const HallwayWorkspace: React.FC<HallwayWorkspaceProps> = ({
     }
     setIsBuilding(true);
     try {
-      const payload = buildHallwayPayload(config, true);
+      const payload = buildHallwayPayload(config, true, { doorsOpen, doorsHidden });
       showToast('Kërkesa BUILD_HALLWAY po dërgohet në 3ds Max…', 'info');
       await sendTo3dsMax('BUILD_HALLWAY', payload);
       if (!isMountedRef.current) return;
@@ -476,7 +478,7 @@ export const HallwayWorkspace: React.FC<HallwayWorkspaceProps> = ({
     } finally {
       if (isMountedRef.current) setIsBuilding(false);
     }
-  }, [config, validation, showToast]);
+  }, [config, validation, showToast, doorsOpen, doorsHidden]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -610,6 +612,10 @@ export const HallwayWorkspace: React.FC<HallwayWorkspaceProps> = ({
               selectedId={selectedId}
               onSelectModule={setSelectedId}
               fitPreviewActive={fitPreviewActive}
+              doorsHidden={doorsHidden}
+              doorsOpen={doorsOpen}
+              onToggleDoorsHidden={setDoorsHidden}
+              onToggleDoorsOpen={setDoorsOpen}
               isInspectorOpen={isInspectorOpen}
               onToggleInspector={() => setIsInspectorOpen((v) => !v)}
               export2dPdfRef={hallwayPdfExportRef}
@@ -783,7 +789,11 @@ export const HallwayWorkspace: React.FC<HallwayWorkspaceProps> = ({
         onClose={() => setIsBridgeOpen(false)}
         isWebView2Available={isWebView2Available}
         projectId={config.projectId ?? 'hallway-01'}
-        v2Payload={validation.valid ? buildHallwayPayload(config, true) : { error: validation.errors }}
+        v2Payload={
+          validation.valid
+            ? buildHallwayPayload(config, true, { doorsOpen, doorsHidden })
+            : { error: validation.errors }
+        }
       />
       <UserGuideModal
         isOpen={isHelpOpen}

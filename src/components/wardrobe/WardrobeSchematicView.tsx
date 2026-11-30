@@ -59,6 +59,10 @@ interface WardrobeSchematicViewProps {
   selectedId: string | null;
   onSelectModule: (id: string | null) => void;
   fitPreviewActive?: boolean;
+  doorsHidden?: boolean;
+  doorsOpen?: boolean;
+  onToggleDoorsHidden?: (next: boolean) => void;
+  onToggleDoorsOpen?: (next: boolean) => void;
   isInspectorOpen?: boolean;
   onToggleInspector?: () => void;
   export2dPdfRef?: React.MutableRefObject<(() => Promise<void>) | null>;
@@ -79,6 +83,10 @@ export const WardrobeSchematicView: React.FC<WardrobeSchematicViewProps> = ({
   selectedId,
   onSelectModule,
   fitPreviewActive = false,
+  doorsHidden: controlledDoorsHidden,
+  doorsOpen: controlledDoorsOpen,
+  onToggleDoorsHidden,
+  onToggleDoorsOpen,
   isInspectorOpen = true,
   onToggleInspector,
   export2dPdfRef,
@@ -86,6 +94,12 @@ export const WardrobeSchematicView: React.FC<WardrobeSchematicViewProps> = ({
   const [viewMode, setViewMode] = useState<'front' | 'top' | 'side' | '3d' | 'preview'>('front');
   const wardrobeInspection = useMemo(() => collectWardrobePanelAndHandleSpecs(config), [config]);
   const [xrayInterior, setXrayInterior] = useState(true);
+  const [localDoorsHidden, setLocalDoorsHidden] = useState(false);
+  const [localDoorsOpen, setLocalDoorsOpen] = useState(false);
+  const doorsHidden = controlledDoorsHidden ?? localDoorsHidden;
+  const doorsOpen = controlledDoorsOpen ?? localDoorsOpen;
+  const handleToggleDoorsHidden = onToggleDoorsHidden ?? setLocalDoorsHidden;
+  const handleToggleDoorsOpen = onToggleDoorsOpen ?? setLocalDoorsOpen;
   const [ambientIntensity, setAmbientIntensity] = useState(0.95);
   const [edgedFaces, setEdgedFaces] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -1223,11 +1237,17 @@ export const WardrobeSchematicView: React.FC<WardrobeSchematicViewProps> = ({
             <UnifiedHandlePreview3D
               title="Preview Mode 3D (Dollap Dhome Gjumi)"
               subtitle="Inspektim i qartë i dorezave, hapjes së dyerve dhe distancave"
+              vertical="wardrobe"
+              config={config}
               handles={wardrobeInspection.handles}
               panels={wardrobeInspection.panels}
               customSceneBuilder={(root, opts) =>
                 buildWardrobeGhostCarcass(root, config, opts)
               }
+              doorsHidden={doorsHidden}
+              doorsOpen={doorsOpen}
+              onToggleDoorsHidden={handleToggleDoorsHidden}
+              onToggleDoorsOpen={handleToggleDoorsOpen}
               ambientIntensity={ambientIntensity}
               edgedFaces={edgedFaces}
               exportFilenamePrefix="Dollap_Preview3D"
@@ -1240,6 +1260,10 @@ export const WardrobeSchematicView: React.FC<WardrobeSchematicViewProps> = ({
               config={config}
               selectedId={selectedId}
               onSelectModule={onSelectModule}
+              doorsHidden={doorsHidden}
+              doorsOpen={doorsOpen}
+              onToggleDoorsHidden={handleToggleDoorsHidden}
+              onToggleDoorsOpen={handleToggleDoorsOpen}
               ambientIntensity={ambientIntensity}
               edgedFaces={edgedFaces}
             />

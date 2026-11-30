@@ -66,7 +66,7 @@ export const RoomPlacementBar: React.FC<RoomPlacementBarProps> = ({ moduleType, 
   return (
     <div
       data-testid={`room-placement-bar-${moduleType}`}
-      className={`flex flex-wrap items-center gap-2 px-3 py-1.5 bg-slate-900/95 border-b border-slate-800 text-xs text-slate-200 ${className}`}
+      className={`flex flex-wrap items-center gap-2 px-3 py-1.5 bg-slate-900/95 border-b border-slate-800 text-xs text-slate-200 shrink-0 z-20 ${className}`}
     >
       <button
         type="button"

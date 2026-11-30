@@ -29,6 +29,7 @@ import { Box } from 'lucide-react';
 import { AiPromptExportModal } from '../preview/AiPromptExportModal';
 import { UnifiedViewportHUD, type ViewportCameraPreset } from '../shared/UnifiedViewportHUD';
 import { useLrgxRoomContext3D } from '../lrgx/useLrgxRoomContext3D';
+import { useViewportFullscreen } from '../../hooks/useViewportFullscreen';
 
 interface TvFurnitureThreeViewProps {
   config: TvFurnitureConfig;
@@ -54,6 +55,10 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
   edgedFaces = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { wrapperRef, isFullscreen, toggleFullscreen } = useViewportFullscreen();
+  const [cameraFov, setCameraFov] = useState<number>(42);
+  const cameraFovRef = useRef<number>(cameraFov);
+  cameraFovRef.current = cameraFov;
   const [localDoorsHidden, setLocalDoorsHidden] = useState(false);
   const [localDoorsOpen, setLocalDoorsOpen] = useState(false);
   const effectiveDoorsHidden = doorsHidden ?? localDoorsHidden;
@@ -184,7 +189,7 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
     roomEnv.dispose();
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 1, 2500);
+    const camera = new THREE.PerspectiveCamera(cameraFovRef.current, width / height, 1, 15000);
     if (savedCameraRef.current) {
       camera.position.copy(savedCameraRef.current.pos);
     } else {
@@ -201,7 +206,7 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
       controls.target.set(0, 105, 0);
     }
     controls.minDistance = 80;
-    controls.maxDistance = 720;
+    controls.maxDistance = 6000;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controlsRef.current = controls;
 
@@ -754,6 +759,14 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
     };
   }, [config, selectedBayId, showDoors, effectiveDoorsOpen, retryCount, attachContextListeners, setGlError]);
 
+  useEffect(() => {
+    if (cameraRef.current) {
+      cameraRef.current.fov = cameraFov;
+      cameraRef.current.updateProjectionMatrix();
+      requestRenderRef.current?.();
+    }
+  }, [cameraFov]);
+
   const handleExport3dImage = async () => {
     const renderer = rendererRef.current;
     const scene = sceneRef.current;
@@ -771,7 +784,7 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
           renderer,
           scene,
           camera,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           format: 'png',
           transparentBackground: exportTransparent,
           hideHelpers: true,
@@ -797,7 +810,16 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
     setIsExportingImage(true);
     try {
       const captured = await runWithoutSelectionHighlight(scene, () =>
-        captureThreeCanvasImage({ renderer, scene, camera, targetWidthPx: 1600, format: 'png', transparentBackground: exportTransparent, hideHelpers: true, isSoftwareGl: isSoftwareGlRef.current })
+        captureThreeCanvasImage({
+          renderer,
+          scene,
+          camera,
+          targetWidthPx: isFullscreen ? 3840 : 1600,
+          format: 'png',
+          transparentBackground: exportTransparent,
+          hideHelpers: true,
+          isSoftwareGl: isSoftwareGlRef.current,
+        })
       );
       if (await copyImageBlobToClipboard(captured.blob)) {
         setCopiedImage(true);
@@ -870,7 +892,14 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
   }
 
   return (
-    <div className="relative w-full h-full">
+    <div
+      ref={wrapperRef}
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[70] w-screen h-screen overflow-hidden bg-zinc-950 rounded-none border-0'
+          : 'relative w-full h-full overflow-hidden bg-zinc-950'
+      }
+    >
       <div ref={containerRef} className="w-full h-full" />
 
       <UnifiedViewportHUD
@@ -885,6 +914,10 @@ export const TvFurnitureThreeView: React.FC<TvFurnitureThreeViewProps> = ({
         activeCamPreset={activeCamPreset}
         onSetCameraPreset={handleCameraPreset}
         onResetCamera={handleResetCamera}
+        cameraFov={cameraFov}
+        onChangeCameraFov={setCameraFov}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         onOpenAiModal={() => setIsAiModalOpen(true)}
         onExportPng={handleExport3dImage}
         onCopyPng={handleCopy3dImage}

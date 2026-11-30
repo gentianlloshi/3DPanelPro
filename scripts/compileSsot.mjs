@@ -60,11 +60,11 @@ for (const filename of CHAPTER_FILES) {
 }
 
 const header = [
-  '# 3DPanel Studio — Dokumentacioni i Unifikuar SSOT (v2.13.0)',
+  '# 3DPanel Studio — Dokumentacioni i Unifikuar SSOT (v3.0.0)',
   '',
   '> **Shënim:** Ky skedar gjenerohet automatikisht nga kapitujt modularë në `docs/ssot/` përmes komandës `npm run build:docs` (`scripts/compileSsot.mjs`). Mos e editoni direkt këtë skedar — editoni kapitujt përkatës në `docs/ssot/`.',
   '',
-  `- **Versioni:** \`v2.13.0\``,
+  `- **Versioni:** \`v3.0.0\``,
   `- **Data e Kompilimit:** ${new Date().toISOString().slice(0, 10)}`,
   `- **Kapituj të Përfshirë:** ${sections.length}`,
   '',

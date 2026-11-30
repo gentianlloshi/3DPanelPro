@@ -12,6 +12,8 @@ import {
   IslandItem,
   KitchenLayoutShape,
   HandleType,
+  DoorStyle,
+  WorktopMaterial,
   getDrawerHeightsCm,
   getDrawerFrontLayouts,
   getEffectiveHandleOrientation,
@@ -33,7 +35,30 @@ import {
   downloadImageBlob,
   runWithoutSelectionHighlight,
 } from '../utils/webglImageExport';
-import { CheckCircle2, AlertTriangle, Eye, Layers, Crosshair, RotateCcw, EyeOff, DoorOpen, Ruler, ImageDown, XCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  AlertTriangle,
+  Camera,
+  Eye,
+  Layers,
+  Crosshair,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  EyeOff,
+  DoorOpen,
+  Ruler,
+  ImageDown,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
+import { AiPromptExportModal } from './preview/AiPromptExportModal';
+import {
+  computeLensMmFromFov,
+  MAX_VIEWPORT_FOV_DEG,
+  MIN_VIEWPORT_FOV_DEG,
+  useViewportFullscreen,
+} from '../hooks/useViewportFullscreen';
 
 export interface PreviewMode3DProps {
   layoutShape: KitchenLayoutShape;
@@ -45,7 +70,9 @@ export interface PreviewMode3DProps {
   onSelectModule?: (id: string | null) => void;
   plinthHeightCm: number;
   worktopThicknessCm: number;
+  worktopMaterial?: WorktopMaterial;
   globalHandle: HandleType;
+  globalDoorStyle?: DoorStyle;
   globalDoorsHidden?: boolean;
   globalDoorsOpen?: boolean;
   onToggleGlobalDoorsHidden?: (next: boolean) => void;
@@ -1188,7 +1215,9 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
   onSelectModule,
   plinthHeightCm,
   worktopThicknessCm,
+  worktopMaterial = 'stone',
   globalHandle,
+  globalDoorStyle,
   globalDoorsHidden,
   globalDoorsOpen,
   onToggleGlobalDoorsHidden,
@@ -1229,6 +1258,8 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
     size: new THREE.Vector3(240, 200, 80),
   });
 
+  const { wrapperRef, isFullscreen, toggleFullscreen } = useViewportFullscreen();
+  const [cameraFov, setCameraFov] = useState<number>(42);
   const [ghostPanels, setGhostPanels] = useState(true);
   const [localDoorsHidden, setLocalDoorsHidden] = useState(false);
   const [localDoorsOpen, setLocalDoorsOpen] = useState(false);
@@ -1236,11 +1267,20 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
   const effectiveDoorsOpen = !effectiveDoorsHidden && (globalDoorsOpen ?? localDoorsOpen);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('iso');
   const [isExportingImage, setIsExportingImage] = useState(false);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const isMountedRef = useRef<boolean>(true);
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const { glError, setGlError, contextLost, retryCount, handleRetry, attachContextListeners } = useWebglGuard();
   const contextLostRef = useRef<boolean>(false);
   contextLostRef.current = contextLost;
+
+  useEffect(() => {
+    if (cameraRef.current) {
+      cameraRef.current.fov = cameraFov;
+      cameraRef.current.updateProjectionMatrix();
+      requestRenderRef.current();
+    }
+  }, [cameraFov]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -1270,7 +1310,7 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
           renderer,
           scene,
           camera,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           format: 'png',
           transparentBackground: true,
           hideHelpers: true,
@@ -1348,7 +1388,7 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
     scene.fog = new THREE.FogExp2(0x323949, 0.0007);
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 1, 2200);
+    const camera = new THREE.PerspectiveCamera(cameraFov, width / height, 1, 15000);
     camera.position.set(220, 175, 310);
     cameraRef.current = camera;
 
@@ -1426,7 +1466,7 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2 + 0.04;
     controls.minDistance = 50;
-    controls.maxDistance = 850;
+    controls.maxDistance = 6000;
     controls.target.set(120, 90, 10);
     controlsRef.current = controls;
 
@@ -2730,11 +2770,18 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
 
   return (
     <div
+      ref={wrapperRef}
       data-testid="preview-mode-3d"
       data-ghost-panels={ghostPanels ? 'true' : 'false'}
-      className={`relative w-full h-full min-h-[260px] sm:min-h-[340px] bg-zinc-950 overflow-hidden flex flex-col ${
-        ghostPanels ? 'preview-stage-transparent' : ''
-      }`}
+      className={
+        isFullscreen
+          ? `fixed inset-0 z-[70] w-screen h-screen bg-zinc-950 overflow-hidden flex flex-col ${
+              ghostPanels ? 'preview-stage-transparent' : ''
+            }`
+          : `relative w-full h-full min-h-[260px] sm:min-h-[340px] bg-zinc-950 overflow-hidden flex flex-col ${
+              ghostPanels ? 'preview-stage-transparent' : ''
+            }`
+      }
     >
       {/* Top-Left Minimal Spec Badge */}
       <div className="pointer-events-none absolute top-2 left-2 sm:top-3 sm:left-3 z-10 flex items-center gap-2">
@@ -3014,6 +3061,39 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
             <span>Çzgjidh</span>
           </button>
 
+          <div
+            className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-zinc-800 border border-zinc-700"
+            title="Ndrysho këndin e kamerës (FOV / Gjatesia Fokale)"
+          >
+            <Camera className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+            <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-wider">FOV</span>
+            <input
+              type="range"
+              min={MIN_VIEWPORT_FOV_DEG}
+              max={MAX_VIEWPORT_FOV_DEG}
+              step={1}
+              value={cameraFov}
+              onChange={(e) => setCameraFov(Number(e.target.value))}
+              aria-label="Këndi i Kamerës (FOV)"
+              className="w-16 accent-sky-500 cursor-pointer h-1.5"
+            />
+            <span className="text-[11px] font-mono text-zinc-200 tabular-nums whitespace-nowrap">
+              {cameraFov}° · ~{computeLensMmFromFov(cameraFov)}mm
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsAiModalOpen(true)}
+            disabled={isExportingImage || contextLost}
+            aria-label="Eksporto për AI (Prompt & PNG)"
+            title="Gjenero prompt arkitekturor fotorealist dhe eksporto PNG transparente për AI"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-gradient-to-r from-indigo-600 to-rose-600 hover:from-indigo-500 hover:to-rose-500 disabled:opacity-45 text-white shadow-sm transition-all cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Eksporto për AI ✨</span>
+          </button>
+
           <button
             type="button"
             onClick={handleExport3dImage}
@@ -3025,8 +3105,59 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
             <ImageDown className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{isExportingImage ? 'PNG...' : 'Eksporto PNG'}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={isFullscreen ? 'Dil nga Ekrani i Plotë' : 'Ekran i Plotë'}
+            aria-pressed={isFullscreen}
+            title={isFullscreen ? 'Dil nga Ekrani i Plotë (Esc)' : 'Hap pamjen 3D në Ekran të Plotë (4K PNG)'}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+              isFullscreen
+                ? 'bg-amber-600 hover:bg-amber-500 border-amber-500 text-white'
+                : 'bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-200'
+            }`}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+            )}
+            <span>{isFullscreen ? 'Dil' : 'Ekran i Plotë'}</span>
+          </button>
         </div>
       </div>
+
+      <AiPromptExportModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        vertical="kitchen"
+        config={{
+          layoutShape,
+          globalMaterial: modulesA[0]?.material,
+          globalHandle,
+          globalDoorStyle,
+          carcassMaterial,
+          worktopMaterial,
+          backsplashMaterial: worktopMaterial,
+          plinthHeightCm,
+          worktopThicknessCm,
+          ceilingHeightCm,
+          doorsOpen: effectiveDoorsOpen,
+          doorsHidden: effectiveDoorsHidden,
+          modulesA,
+          modulesB,
+          modulesC,
+          islands,
+        }}
+        camera={cameraRef.current ?? undefined}
+        controls={controlsRef.current ?? undefined}
+        doorsOpen={effectiveDoorsOpen}
+        onCaptureAndDownloadPng={async () => {
+          await handleExport3dImage();
+          return true;
+        }}
+      />
     </div>
   );
 };

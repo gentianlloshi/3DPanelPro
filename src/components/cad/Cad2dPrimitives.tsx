@@ -89,14 +89,14 @@ export const CadSvgDefs: React.FC<CadSvgDefsProps> = ({
     </marker>
 
     <linearGradient id="ledSideLight" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.75" />
-      <stop offset="40%" stopColor="#38bdf8" stopOpacity="0.35" />
-      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+      <stop offset="0%" stopColor="#fef08a" stopOpacity="0.8" />
+      <stop offset="40%" stopColor="#fef08a" stopOpacity="0.35" />
+      <stop offset="100%" stopColor="#fef9c3" stopOpacity="0.0" />
     </linearGradient>
     <linearGradient id="ledGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.9" />
-      <stop offset="30%" stopColor="#38bdf8" stopOpacity="0.4" />
-      <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+      <stop offset="0%" stopColor="#fef08a" stopOpacity="0.85" />
+      <stop offset="30%" stopColor="#fde047" stopOpacity="0.35" />
+      <stop offset="100%" stopColor="#fef9c3" stopOpacity="0.0" />
     </linearGradient>
     <linearGradient id="ovenNicheInterior" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stopColor="#1e293b" />

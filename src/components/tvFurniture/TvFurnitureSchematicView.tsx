@@ -54,6 +54,10 @@ interface TvFurnitureSchematicViewProps {
   config: TvFurnitureConfig;
   selectedBayId: string | null;
   onSelectBay: (id: string | null) => void;
+  doorsHidden?: boolean;
+  doorsOpen?: boolean;
+  onToggleDoorsHidden?: (next: boolean) => void;
+  onToggleDoorsOpen?: (next: boolean) => void;
   isInspectorOpen?: boolean;
   onToggleInspector?: () => void;
   export2dPdfRef?: React.MutableRefObject<(() => Promise<void>) | null>;
@@ -90,6 +94,10 @@ export const TvFurnitureSchematicView: React.FC<TvFurnitureSchematicViewProps> =
   config,
   selectedBayId,
   onSelectBay,
+  doorsHidden: controlledDoorsHidden,
+  doorsOpen: controlledDoorsOpen,
+  onToggleDoorsHidden,
+  onToggleDoorsOpen,
   isInspectorOpen = true,
   onToggleInspector,
   export2dPdfRef,
@@ -97,8 +105,12 @@ export const TvFurnitureSchematicView: React.FC<TvFurnitureSchematicViewProps> =
   const [viewMode, setViewMode] = useState<'front' | 'top' | 'side' | '3d' | 'preview'>('front');
   const tvInspection = useMemo(() => collectTvFurniturePanelAndHandleSpecs(config), [config]);
   const [xrayInterior, setXrayInterior] = useState(true);
-  const [doorsHidden, setDoorsHidden] = useState(false);
-  const [doorsOpen, setDoorsOpen] = useState(false);
+  const [localDoorsHidden, setLocalDoorsHidden] = useState(false);
+  const [localDoorsOpen, setLocalDoorsOpen] = useState(false);
+  const doorsHidden = controlledDoorsHidden ?? localDoorsHidden;
+  const doorsOpen = controlledDoorsOpen ?? localDoorsOpen;
+  const handleToggleDoorsHidden = onToggleDoorsHidden ?? setLocalDoorsHidden;
+  const handleToggleDoorsOpen = onToggleDoorsOpen ?? setLocalDoorsOpen;
   const [ambientIntensity, setAmbientIntensity] = useState(1.0);
   const [edgedFaces, setEdgedFaces] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -382,6 +394,8 @@ export const TvFurnitureSchematicView: React.FC<TvFurnitureSchematicViewProps> =
             <UnifiedHandlePreview3D
               title="Preview Mode 3D (Mobilje TV)"
               subtitle="Inspektim i qartë i dorezave dhe kufijve të hapjes së kanatave/sirtarëve"
+              vertical="tvFurniture"
+              config={config}
               handles={tvInspection.handles}
               panels={tvInspection.panels}
               customSceneBuilder={(root, opts) =>
@@ -389,8 +403,8 @@ export const TvFurnitureSchematicView: React.FC<TvFurnitureSchematicViewProps> =
               }
               doorsHidden={doorsHidden}
               doorsOpen={doorsOpen}
-              onToggleDoorsHidden={setDoorsHidden}
-              onToggleDoorsOpen={setDoorsOpen}
+              onToggleDoorsHidden={handleToggleDoorsHidden}
+              onToggleDoorsOpen={handleToggleDoorsOpen}
               ambientIntensity={ambientIntensity}
               edgedFaces={edgedFaces}
               exportFilenamePrefix="MobiljeTV_Preview3D"
@@ -406,8 +420,8 @@ export const TvFurnitureSchematicView: React.FC<TvFurnitureSchematicViewProps> =
               onSelectBay={onSelectBay}
               doorsHidden={doorsHidden}
               doorsOpen={doorsOpen}
-              onToggleDoorsHidden={setDoorsHidden}
-              onToggleDoorsOpen={setDoorsOpen}
+              onToggleDoorsHidden={handleToggleDoorsHidden}
+              onToggleDoorsOpen={handleToggleDoorsOpen}
               ambientIntensity={ambientIntensity}
               edgedFaces={edgedFaces}
             />

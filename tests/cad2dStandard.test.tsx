@@ -314,6 +314,44 @@ describe('Kitchen SchematicView & SideSectionView — Standardi Unik CAD 2D', ()
     expect(container.querySelectorAll('path').length).toBeGreaterThanOrEqual(4);
   });
 
+  it('renders 2D LED strip visualization with pale yellow lines based on hasLedStrip in Front and Top views', () => {
+    render(
+      <SchematicView
+        modules={sampleModules}
+        selectedId="k1"
+        onSelectModule={() => {}}
+        wallLengthCm={280}
+        plinthHeightCm={10}
+        worktopThicknessCm={3.8}
+        globalHandle="LinearBar"
+        globalDoorStyle="Flat"
+      />
+    );
+
+    // Front View: k1 and k3 have hasLedStrip: true, k2 and k4 have false
+    expect(screen.getByTestId('led-strip-front-k1')).toBeTruthy();
+    expect(screen.getByTestId('led-strip-front-k3')).toBeTruthy();
+    expect(screen.queryByTestId('led-strip-front-k2')).toBeNull();
+    expect(screen.queryByTestId('led-strip-front-k4')).toBeNull();
+
+    const k1FrontLed = screen.getByTestId('led-strip-front-k1');
+    const lines = k1FrontLed.querySelectorAll('line');
+    expect(lines.length).toBeGreaterThanOrEqual(1);
+    expect(lines[0].getAttribute('stroke')).toBe('#fef08a');
+
+    // Switch to Top View
+    fireEvent.click(screen.getByRole('button', { name: /Pamja nga Lart/ }));
+    expect(screen.getByTestId('top-led-strip-k1')).toBeTruthy();
+    expect(screen.getByTestId('top-led-strip-k3')).toBeTruthy();
+    expect(screen.queryByTestId('top-led-strip-k2')).toBeNull();
+    expect(screen.queryByTestId('top-led-strip-k4')).toBeNull();
+
+    const k1TopLed = screen.getByTestId('top-led-strip-k1');
+    const topLines = k1TopLed.querySelectorAll('line');
+    expect(topLines[0].getAttribute('stroke')).toBe('#fef08a');
+    expect(screen.getByText(/Shiritat LED \(vija e verdhë e zbehtë\)/)).toBeTruthy();
+  });
+
   it('renders Kitchen SideSectionView with interactive arm module selector and sink/spice cross-sections', () => {
     const onSelect = vi.fn();
     render(

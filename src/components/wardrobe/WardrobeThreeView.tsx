@@ -31,11 +31,16 @@ import { Box } from 'lucide-react';
 import { AiPromptExportModal } from '../preview/AiPromptExportModal';
 import { UnifiedViewportHUD, type ViewportCameraPreset } from '../shared/UnifiedViewportHUD';
 import { useLrgxRoomContext3D } from '../lrgx/useLrgxRoomContext3D';
+import { useViewportFullscreen } from '../../hooks/useViewportFullscreen';
 
 interface WardrobeThreeViewProps {
   config: WardrobeConfig;
   selectedId: string | null;
   onSelectModule: (id: string | null) => void;
+  doorsHidden?: boolean;
+  doorsOpen?: boolean;
+  onToggleDoorsHidden?: (next: boolean) => void;
+  onToggleDoorsOpen?: (next: boolean) => void;
   ambientIntensity?: number;
   edgedFaces?: boolean;
 }
@@ -44,12 +49,37 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
   config,
   selectedId,
   onSelectModule,
+  doorsHidden,
+  doorsOpen,
+  onToggleDoorsHidden,
+  onToggleDoorsOpen,
   ambientIntensity = 0.95,
   edgedFaces = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [showDoors, setShowDoors] = useState(true);
-  const [doorsOpen, setDoorsOpen] = useState(false);
+  const { wrapperRef, isFullscreen, toggleFullscreen } = useViewportFullscreen();
+  const [cameraFov, setCameraFov] = useState<number>(42);
+  const cameraFovRef = useRef<number>(cameraFov);
+  cameraFovRef.current = cameraFov;
+  const [localDoorsHidden, setLocalDoorsHidden] = useState(false);
+  const [localDoorsOpen, setLocalDoorsOpen] = useState(false);
+  const effectiveDoorsHidden = doorsHidden ?? localDoorsHidden;
+  const effectiveDoorsOpen = !effectiveDoorsHidden && (doorsOpen ?? localDoorsOpen);
+  const showDoors = !effectiveDoorsHidden;
+  const toggleDoorsHidden = () => {
+    const next = !effectiveDoorsHidden;
+    if (onToggleDoorsHidden) onToggleDoorsHidden(next);
+    else setLocalDoorsHidden(next);
+  };
+  const toggleDoorsOpen = () => {
+    if (effectiveDoorsHidden) {
+      if (onToggleDoorsHidden) onToggleDoorsHidden(false);
+      else setLocalDoorsHidden(false);
+    }
+    const next = !effectiveDoorsOpen;
+    if (onToggleDoorsOpen) onToggleDoorsOpen(next);
+    else setLocalDoorsOpen(next);
+  };
   const [showGrid, setShowGrid] = useState(true);
   const [exportTransparent, setExportTransparent] = useState(true);
   const [copiedImage, setCopiedImage] = useState(false);
@@ -97,6 +127,14 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
       requestRenderRef.current?.();
     }
   }, [ambientIntensity]);
+
+  useEffect(() => {
+    if (cameraRef.current) {
+      cameraRef.current.fov = cameraFov;
+      cameraRef.current.updateProjectionMatrix();
+      requestRenderRef.current?.();
+    }
+  }, [cameraFov]);
 
   useEffect(() => {
     const wardrobeRoot = wardrobeRootRef.current;
@@ -157,7 +195,7 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
     roomEnv.dispose();
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 1, 2500);
+    const camera = new THREE.PerspectiveCamera(cameraFovRef.current, width / height, 1, 15000);
     if (savedCameraRef.current) {
       camera.position.copy(savedCameraRef.current.pos);
     } else {
@@ -174,7 +212,7 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
       controls.target.set(0, 115, 0);
     }
     controls.minDistance = 80;
-    controls.maxDistance = 850;
+    controls.maxDistance = 6000;
     controls.maxPolarAngle = Math.PI / 2 - 0.02;
     controlsRef.current = controls;
 
@@ -1228,7 +1266,7 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
     };
-  }, [config, selectedId, showDoors, doorsOpen, showGrid, retryCount, attachContextListeners, setGlError]);
+  }, [config, selectedId, showDoors, effectiveDoorsOpen, showGrid, retryCount, attachContextListeners, setGlError]);
 
   const handleExport3dImage = async () => {
     const renderer = rendererRef.current;
@@ -1248,7 +1286,7 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
           renderer,
           scene,
           camera,
-          targetWidthPx: 1920,
+          targetWidthPx: isFullscreen ? 3840 : 1920,
           format: 'png',
           transparentBackground: exportTransparent,
           hideHelpers: true,
@@ -1274,7 +1312,16 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
     setIsExportingImage(true);
     try {
       const captured = await runWithoutSelectionHighlight(scene, () =>
-        captureThreeCanvasImage({ renderer, scene, camera, targetWidthPx: 1600, format: 'png', transparentBackground: exportTransparent, hideHelpers: true, isSoftwareGl: isSoftwareGlRef.current })
+        captureThreeCanvasImage({
+          renderer,
+          scene,
+          camera,
+          targetWidthPx: isFullscreen ? 3840 : 1600,
+          format: 'png',
+          transparentBackground: exportTransparent,
+          hideHelpers: true,
+          isSoftwareGl: isSoftwareGlRef.current,
+        })
       );
       if (await copyImageBlobToClipboard(captured.blob)) {
         setCopiedImage(true);
@@ -1336,17 +1383,21 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-zinc-950">
+    <div
+      ref={wrapperRef}
+      className={
+        isFullscreen
+          ? 'fixed inset-0 z-[70] w-screen h-screen overflow-hidden bg-zinc-950 rounded-none border-0'
+          : 'relative h-full w-full overflow-hidden bg-zinc-950'
+      }
+    >
       <div ref={containerRef} className="w-full h-full" />
 
       <UnifiedViewportHUD
-        doorsHidden={!showDoors}
-        onToggleDoorsHidden={() => setShowDoors((v) => !v)}
-        doorsOpen={doorsOpen}
-        onToggleDoorsOpen={() => {
-          if (!showDoors) setShowDoors(true);
-          setDoorsOpen((v) => !v);
-        }}
+        doorsHidden={effectiveDoorsHidden}
+        onToggleDoorsHidden={toggleDoorsHidden}
+        doorsOpen={effectiveDoorsOpen}
+        onToggleDoorsOpen={toggleDoorsOpen}
         showGrid={showGrid}
         onToggleGrid={() => setShowGrid((v) => !v)}
         exportTransparent={exportTransparent}
@@ -1354,6 +1405,10 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
         activeCamPreset={activeCamPreset}
         onSetCameraPreset={handleCameraPreset}
         onResetCamera={() => handleCameraPreset('isometric')}
+        cameraFov={cameraFov}
+        onChangeCameraFov={setCameraFov}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
         onOpenAiModal={() => setIsAiModalOpen(true)}
         onExportPng={handleExport3dImage}
         onCopyPng={handleCopy3dImage}
@@ -1371,7 +1426,7 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
         config={config}
         camera={cameraRef.current ?? undefined}
         controls={controlsRef.current ?? undefined}
-        doorsOpen={doorsOpen}
+        doorsOpen={effectiveDoorsOpen}
         onCaptureAndDownloadPng={async () => {
           await handleExport3dImage();
           return true;
