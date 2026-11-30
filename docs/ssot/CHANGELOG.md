@@ -4,6 +4,12 @@ Data: 2026-11-30
 Versioni: `v3.0.0`
 Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`
 
+## [3.0.0] - 2026-11-30 (patch: git-workflow)
+### Shtuar (Git Workflow & Branch Protection Guardrails)
+- **`AGENTS.md` & `CLAUDE.md`:** Seksioni `## 4. GIT WORKFLOW & BRANCH PROTECTION` i shtuar me rregullat: ndalohen commit-et direkte në `main`, Conventional Commits (`feat:`, `fix:`, `chore:`...), verifikimi para merge-it (`npm run build:docs`, `tsc --noEmit`, `vitest run`, `npm run build`), sinkronizimi me remote pas çdo merge-i.
+- **`.githooks/pre-commit`:** Skript bash i ri që bllokon commit-et direkte në `main` (përveç merge commits) dhe ekzekuton `npx tsc --noEmit` automatikisht para çdo commit-i. Aktivizuar me `git config core.hooksPath .githooks`.
+- Dega `chore/git-workflow-rules` u krijua, u verifikua (`405 teste ✅`, `tsc 0 ✅`, `build ✅`), u commit-ua, u shty, u bashkua në `main` me `--no-ff`, dhe dega e vjetër u fshi.
+
 ## [3.0.0] - 2026-11-30
 ### Shtuar & Përmirësuar (FOV 3D, Fullscreen 4K + AI Prompt, 12 Presete AI, Përputhja 1:1 WebView ↔ 3ds Max & Transferimi i Stadit Hapur/Mbyllur)
 - **Kontrolli i Kamerës 3D (FOV 20°–85°) & Ekuivalenti 35mm (`~XXmm`):** Shtuar slider-i i FOV në **`UnifiedViewportHUD.tsx`**, **`ThreePerspectiveView.tsx`**, **`PreviewMode3D.tsx`**, **`UnifiedHandlePreview3D.tsx`**, **`BuildingWorkspace.tsx`** dhe **`LinkageDoorThreeView.tsx`**. Fusha **`calculateCameraPerspective`** në **`src/services/aiRenderPromptGenerator.ts`** dhe **`AiPromptExportModal.tsx`** lexojnë FOV-in real të kamerës dhe e injektojnë automatikisht në promptin AI.
