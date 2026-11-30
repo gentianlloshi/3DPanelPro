@@ -19,3 +19,10 @@
   1. `npx tsc --noEmit` (0 errors)
   2. `npx vitest run` (all 405+ tests passing)
   3. `npm run build` (clean production bundle)
+
+## 4. GIT WORKFLOW & BRANCH PROTECTION
+- **Ndalohet puna direkte në `main`:** Çdo detyrë e re (`feature`, `fix`, `docs`, `refactor`, `chore`) DUHET të nisë në një degë të dedikuar (`feat/<emri>`, `fix/<emri>`, `docs/<emri>`, `chore/<emri>`) të krijuar nga `main` (`git checkout main && git pull && git checkout -b feat/<emri>`).
+- **Komite Atomike & Conventional Commits:** Përdor prefikset `feat:`, `fix:`, `docs:`, `refactor:`, `chore:` dhe mos lër kurrë punë të pakomituar në fund të sesionit.
+- **Kontrolli para Merge-it në `main`:** Para se një degë të bashkohet në `main`, agjenti duhet të ekzekutojë `npm run build:docs`, `npx tsc --noEmit`, `npx vitest run` dhe `npm run build`.
+- **Sinkronizimi me Remote:** Pas çdo merge-i në `main`, bëj menjëherë `git push origin main` (dhe `--tags` nëse ka release të ri) dhe fshij degën e vjetër të punës nëse ka përfunduar.
+- **Git Hooks (`.githooks/pre-commit`):** Konfigurohet me `git config core.hooksPath .githooks` për të bllokuar commit-et direkte në `main` (përveç merge commits) dhe për të verifikuar `npx tsc --noEmit`.

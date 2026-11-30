@@ -1,0 +1,23 @@
+#!/usr/bin/env sh
+# 3DPanel Studio — Git pre-commit guardrail
+# 1) Bllokon commit-et direkte ne 'main' (lejon vetem merge commits).
+# 2) Verifikon qe TypeScript (npx tsc --noEmit) kalon pa gabime.
+
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+GIT_DIR="$(git rev-parse --git-dir)"
+
+if [ "$BRANCH" = "main" ] && [ ! -f "$GIT_DIR/MERGE_HEAD" ]; then
+  echo "[3DPanel Hook] BLLOKUAR: Ndalohet commit-i direkt ne degen 'main'."
+  echo "               Krijo nje dege pune: git checkout -b feat/<emri>"
+  exit 1
+fi
+
+echo "[3DPanel Hook] Po verifikohet TypeScript (npx tsc --noEmit)..."
+npx tsc --noEmit
+STATUS=$?
+if [ $STATUS -ne 0 ]; then
+  echo "[3DPanel Hook] BLLOKUAR: 'npx tsc --noEmit' deshtoi. Rregullo gabimet para commit-it."
+  exit $STATUS
+fi
+
+exit 0
