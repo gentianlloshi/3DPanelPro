@@ -1,0 +1,6 @@
+{
+  "name": "3DPanel — Kuzhina Modulare",
+  "description": "Konfigurator arkitekturor 2D/3D CAD për kuzhina modulare me listë prerjeje (BOM) dhe eksport për CNC e 3ds Max.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,245 @@
+{
+  "schema": "3dpanel.catalog.v2",
+  "catalogVersion": "2026.11.1",
+  "modules": {
+    "BASE_DOOR": {
+      "typeId": "BASE_DOOR",
+      "legacyType": "StandardDoors",
+      "family": "B",
+      "label": "Dyer Standarde",
+      "description": "Modul baze me 1 ose 2 dyer hapëse dhe raft të brendshëm",
+      "defaultWidthCm": 60,
+      "allowedWidthsCm": [30, 40, 45, 50, 60, 80, 90, 100, 120],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_DRAWER": {
+      "typeId": "BASE_DRAWER",
+      "legacyType": "DrawerPack",
+      "family": "B",
+      "label": "Sirtarë Tandembox",
+      "description": "Sirtarë 2–4 me sistem metalik ose druri dhe organizer takëmesh opsional",
+      "defaultWidthCm": 60,
+      "allowedWidthsCm": [30, 40, 45, 50, 60, 80, 90, 100, 120],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_SINK": {
+      "typeId": "BASE_SINK",
+      "legacyType": "SinkUnit",
+      "family": "B",
+      "label": "Modul Lavamani",
+      "description": "Modul me trarë mbështetës, zonë sifoni dhe prerje lavamani në banak",
+      "defaultWidthCm": 80,
+      "allowedWidthsCm": [60, 80, 90, 100, 120],
+      "category": "base",
+      "isAppliance": true,
+      "minFixtureWidthCm": 60
+    },
+    "BASE_HOB": {
+      "typeId": "BASE_HOB",
+      "legacyType": "CooktopUnit",
+      "family": "B",
+      "label": "Vatër Gatimi",
+      "description": "Prerje për pllakë induksioni/gazi me furrë të integruar dhe sirtar poshtë",
+      "defaultWidthCm": 60,
+      "allowedWidthsCm": [60, 75, 80, 90],
+      "category": "base",
+      "isAppliance": true,
+      "minFixtureWidthCm": 60
+    },
+    "BASE_DW": {
+      "typeId": "BASE_DW",
+      "legacyType": "DishwasherPanel",
+      "family": "B",
+      "label": "Lavastovilje me Panel",
+      "description": "Panel front 72cm pa fund dhe pa raft për lavastovilje të integruar",
+      "defaultWidthCm": 60,
+      "allowedWidthsCm": [45, 60],
+      "category": "base",
+      "isAppliance": true,
+      "minFixtureWidthCm": 45
+    },
+    "BASE_OPEN": {
+      "typeId": "BASE_OPEN",
+      "legacyType": "OpenShelfBase",
+      "family": "B",
+      "label": "Raft i Hapur / Nikë",
+      "description": "Kabinë e hapur pa dyer me anë të kantuara 2mm dhe LED opsional",
+      "defaultWidthCm": 30,
+      "allowedWidthsCm": [20, 30, 40, 45, 50, 60],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_CORNER": {
+      "typeId": "BASE_CORNER",
+      "legacyType": "CornerBase",
+      "family": "B",
+      "label": "Modul Qosheje",
+      "description": "Modul qosheje me variante blind, meeting, diagonal 45° ose LeMans",
+      "defaultWidthCm": 100,
+      "allowedWidthsCm": [90, 100, 105, 110, 120],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_BLIND_CORNER": {
+      "typeId": "BASE_BLIND_CORNER",
+      "legacyType": "BaseBlindCorner",
+      "family": "B",
+      "label": "Qoshe e Verbër (Blind)",
+      "description": "Modul qosheje me panel të verbër (≥59.8 cm), filler 4 cm dhe 1 kanat me mentesha 95°",
+      "defaultWidthCm": 105,
+      "allowedWidthsCm": [90, 95, 100, 105, 110, 115, 120],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_DIAGONAL_CORNER": {
+      "typeId": "BASE_DIAGONAL_CORNER",
+      "legacyType": "BaseDiagonalCorner",
+      "family": "B",
+      "label": "Qoshe Diagonale 45°",
+      "description": "Modul qosheje pentagonal CNC me derë diagonale 45° (~44.5 cm) dhe mentesha 45°",
+      "defaultWidthCm": 90,
+      "allowedWidthsCm": [85, 90, 95, 100],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_CORNER_BIFOLD": {
+      "typeId": "BASE_CORNER_BIFOLD",
+      "legacyType": "BaseCornerBiFold",
+      "family": "B",
+      "label": "Qoshe L 90° Bi-Fold",
+      "description": "Modul qosheje formë L me 2 dyer të palosshme (mentesha 165° + 135° bi-fold)",
+      "defaultWidthCm": 90,
+      "allowedWidthsCm": [85, 90, 95],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_SPICE": {
+      "typeId": "BASE_SPICE",
+      "legacyType": "BaseSpiceCabinet",
+      "family": "B",
+      "label": "Erëzues Tërheqës",
+      "description": "Modul i ngushtë me shportë metalike 3-katëshe dhe shina me amortizim (0 mentesha)",
+      "defaultWidthCm": 20,
+      "allowedWidthsCm": [15, 20, 25, 30],
+      "category": "base",
+      "isAppliance": false
+    },
+    "BASE_DUSTBIN": {
+      "typeId": "BASE_DUSTBIN",
+      "legacyType": "DustbinCabinet",
+      "family": "B",
+      "label": "Bazë me Kosh Mbeturinash",
+      "description": "Modul me mekanizëm teleskopik 40kg dhe 2 kosha riciklimi 16L/20L (0 mentesha)",
+      "defaultWidthCm": 45,
+      "allowedWidthsCm": [40, 45, 50, 60],
+      "category": "base",
+      "isAppliance": false
+    },
+    "END_PANEL": {
+      "typeId": "END_PANEL",
+      "legacyType": "EndPanel",
+      "family": "B",
+      "label": "Panel Anësor / Mbyllës",
+      "description": "Panel dekorativ/mbyllës anash kolonave ose skajit të rreshtit",
+      "defaultWidthCm": 2,
+      "allowedWidthsCm": [2, 3, 4],
+      "category": "filler",
+      "isAppliance": false
+    },
+    "FILLER": {
+      "typeId": "FILLER",
+      "legacyType": "WallFiller",
+      "family": "B",
+      "label": "Fashë Muri (Filler)",
+      "description": "Shirit përshtatës 2–20 cm për mbylljen e hapësirës me murin",
+      "defaultWidthCm": 10,
+      "allowedWidthsCm": [2, 3, 4, 5, 8, 10, 12, 15, 20],
+      "category": "filler",
+      "isAppliance": false
+    },
+    "TALL_OVEN": {
+      "typeId": "TALL_OVEN",
+      "legacyType": "TallOvenTower",
+      "family": "T",
+      "label": "Kolonë Furre & Pajisjesh",
+      "description": "Kolonë e lartë me slote modulare: furrë 60, kompakt 45, mikrovalë, kafe",
+      "defaultWidthCm": 60,
+      "allowedWidthsCm": [60],
+      "category": "tall",
+      "isAppliance": true
+    },
+    "TALL_FRIDGE": {
+      "typeId": "TALL_FRIDGE",
+      "legacyType": "TallFridge",
+      "family": "T",
+      "label": "Kolonë Frigoriferi",
+      "description": "Kolonë frigoriferi incaso (nikë 88/122/178) ose nikë për frigorifer të lirë",
+      "defaultWidthCm": 60,
+      "allowedWidthsCm": [60, 75, 90],
+      "category": "tall",
+      "isAppliance": true
+    },
+    "TALL_PANTRY": {
+      "typeId": "TALL_PANTRY",
+      "legacyType": "TallPantry",
+      "family": "T",
+      "label": "Kolonë Dispense",
+      "description": "Kolonë pantry me 4–7 rafte dhe dyer të ndara sipër–poshtë",
+      "defaultWidthCm": 60,
+      "allowedWidthsCm": [30, 40, 45, 50, 60, 75, 90],
+      "category": "tall",
+      "isAppliance": false
+    },
+    "TALL_DISPLAY": {
+      "typeId": "TALL_DISPLAY",
+      "legacyType": "TallDisplay",
+      "family": "T",
+      "label": "Kolonë Vitrinë Xhami",
+      "description": "Kolonë ekspozimi me dyer xhami (clear/fluted/smoked) dhe ndriçim LED",
+      "defaultWidthCm": 45,
+      "allowedWidthsCm": [30, 40, 45, 50, 60],
+      "category": "tall",
+      "isAppliance": false
+    }
+  },
+  "wallModules": {
+    "None": { "typeId": "NONE", "label": "Pa Kabinet" },
+    "StandardDoor": { "typeId": "WALL_DOOR", "label": "Dyer të Sipërme" },
+    "GlassCabinet": { "typeId": "WALL_GLASS", "label": "Vitrinë me Xham" },
+    "OpenShelfWall": { "typeId": "WALL_OPEN", "label": "Nikë / Raft i Hapur" },
+    "LiftUp": { "typeId": "WALL_LIFTUP", "label": "Hapje Lart (Lift-Up)" },
+    "HoodIntegrated": { "typeId": "WALL_HOOD", "label": "Aspirator i Integruar" },
+    "WallCorner": { "typeId": "WALL_CORNER", "label": "Qoshe e Sipërme" },
+    "PocketDoors": { "typeId": "POCKET_DOORS", "label": "Dyer Pocket" }
+  },
+  "handles": {
+    "handleless_push": { "id": "handleless_push", "legacy": "None", "label": "Push-to-Open (Pa Dorezë)", "profileM": false },
+    "handleless_J": { "id": "handleless_J", "legacy": "ProfileIncaso", "label": "Profil Alumini J-Pull", "profileM": true },
+    "handleless_gola": { "id": "handleless_gola", "legacy": "GolaProfile", "label": "Profil Gola (C/L Shape)", "profileM": true },
+    "bar": { "id": "bar", "legacy": "LinearBar", "label": "Shufër Lineare", "profileM": false },
+    "knob": { "id": "knob", "legacy": "Knob", "label": "Dorezë Topth (Knob)", "profileM": false },
+    "finger_pull": { "id": "finger_pull", "legacy": "FingerPull", "label": "Profil Kapjeje (Finger Pull)", "profileM": false }
+  },
+  "frontStyles": {
+    "Flat": { "id": "Flat", "label": "Flat (Slab)" },
+    "Shaker": { "id": "Shaker", "label": "Shaker" },
+    "Slatted": { "id": "Slatted", "label": "Slatted" },
+    "Classic": { "id": "Classic", "label": "Klasike me Profile" },
+    "FramedGlass": { "id": "FramedGlass", "label": "Xham me Kornizë" },
+    "Fluted": { "id": "Fluted", "label": "Me Brinjë (Fluted)" }
+  },
+  "cornerVariants": ["blind", "meeting", "diagonal", "leMans"],
+  "plinthVariants": ["recessed", "flush", "black", "inset_grille"],
+  "fixtures": {
+    "OVEN60": { "typeId": "OVEN60", "nicheWidthCm": 56, "nicheHeightCm": 59.5, "nicheDepthCm": 55, "minModuleWidthCm": 60 },
+    "COMPACT45": { "typeId": "COMPACT45", "nicheWidthCm": 56, "nicheHeightCm": 45.5, "nicheDepthCm": 55, "minModuleWidthCm": 60 },
+    "FRIDGE": { "typeId": "FRIDGE", "nicheWidthCm": 56, "nicheHeightsCm": [88, 122, 178], "nicheDepthCm": 55, "minModuleWidthCm": 60 },
+    "DISHWASHER": { "typeId": "DISHWASHER", "widthsCm": [45, 60], "nicheHeightCm": 82, "minModuleWidthCm": 45 },
+    "HOB": { "typeId": "HOB", "cutoutDepthCm": 49, "cutoutsByWidthCm": { "60": 56, "80": 75 }, "minModuleWidthCm": 60 },
+    "SINK": { "typeId": "SINK", "cutoutDepthCm": 48, "minModuleWidthCm": 60 },
+    "HOOD": { "typeId": "HOOD", "types": ["island_cylinder", "under_wall", "chimney", "integrated"], "clearanceOverHobCm": 65 },
+    "LED": { "typeId": "LED", "colorTempRangeK": [2700, 4000] }
+  }
+}

@@ -1,0 +1,432 @@
+# 3DPanel: Analizë arkitekturore, plan refaktorizimi dhe strategji AI
+
+Data: 15.11.2026 · Burimi: `3dpanel-latest-15-11.zip` (frontend React/Vite/TypeScript), screenshot-e të ekranit dhe biseda e punës.
+Ky dokument nuk përmban kod. Është udhëzues dhe plan veprimi. Përpjekjet kohore janë **vlerësime të analistit**, jo matje.
+
+---
+
+## Përmbajtja
+
+1. Përmbledhje ekzekutive
+2. Gjendja e produktit (analizë arkitekturore)
+3. Problemi i brendësisë së kabineteve (kuzhina) dhe përhapja në dollap/korridor
+4. Plani i refaktorizimit dhe mitigimi i rreziqeve
+5. Gjetje të vogla nga screenshot-et
+6. Strategjia AI: lokal-së pari me eskalim në cloud
+7. Render konceptual me ComfyUI lokal
+8. Përparësitë sipas kursimit të kohës, dhe moduli Mobilje TV
+9. Çfarë nuk u verifikua dhe pyetje të hapura
+10. Burime
+11. Statusi i verifikuar i zip-it të ri (`3dpanel-latest-16.zip`)
+12. Konceptimi i Preview Mode 3D dhe vendimi arkitekturor
+13. Matrica e paritetit: 13 tipet e moduleve × 5 shtresat
+
+---
+
+## 1. Përmbledhje ekzekutive
+
+- Produkti është i pjekur funksionalisht (3 module: Kuzhina v2, Dollap v1, Garderobë Korridori v1) dhe i dokumentuar mirë (19 dokumente SSOT, ADR, `AGENTS.md`). Rreziqet kryesore janë arkitekturore, jo cilësia e kodit UI.
+- **Rreziku nr. 1:** nuk ka një model të vetëm të brendësisë së një moduli. BOM, 3D procedural, 3D parapamje, 2D dhe hosti e përcaktojnë secili vetë. Korrigjimi në njërin nuk arrin te të tjerët.
+- **Rreziku nr. 2:** dy motorë BOM pa autoritet të deklaruar (TypeScript dhe hosti C#) dhe skema të copëtuara (`msg.v2`, `kitchen.v2`, `wardrobe.v1`, `hallway.v1`).
+- **Strategjia AI:** modelet lokale të LM Studio për detyrat e thjeshta; kur dështojnë me kritere deterministike, eskalim në Gemini, Anthropic ose OpenAI. AI vetëm propozon, kodi dhe validatorët vendosin.
+- **Ku kursohet më shumë kohë (sipas përgjigjes tuaj):** ndërtimi i moduleve një nga një dhe përgatitja e pamjeve për klientin. Zgjidhjet më të mira janë kryesisht deterministike (auto-plotësim, komandë e shpejtë, "Pakoja e klientit"), me AI vetëm si shtresë rezervë.
+- **Renditja e rekomanduar:** kernel i përbashkët + brendësia e murit, rregullime të vogla, accelerators deterministikë, pakoja e klientit, gateway AI, render ComfyUI.
+
+---
+
+## 2. Gjendja e produktit (analizë arkitekturore)
+
+### 2.1 Çfarë përmban zip-i
+- 119 skedarë, rreth 38 mijë rreshta TS/TSX. Stack: React 19, Vite 8, TypeScript, Three.js 0.187, Tailwind 4.
+- Tre module: **Kuzhina** (v2), **Dollap** (v1), **Garderobë Korridori** (v1). Moduli **Mobilje TV** është prototip në launcher dhe nuk është në zip.
+- Në zip nuk ka hostin C# dhe MAXScript. Kontrata mes UI dhe hostit është JSON.
+- Në `src/` nuk gjeta asnjë `any`.
+
+### 2.2 Verifikimi i ekzekutuar
+| Kontrolli | Rezultati |
+|---|---|
+| `npm install` + `tsc --noEmit` | Pastër pas rregullimit të mëposhtëm |
+| `vitest` | 4 suite dështuan fillimisht (mungon `@testing-library/dom`, peer dependency). Pas instalimit: **66/66 kalojnë** |
+| `vite build` | OK, një chunk JS prej **2.46 MB** (657 KB gzip) |
+
+Dokumentacioni SSOT thotë "52 teste" dhe "2.76 MB", pra është i vjetruar.
+
+### 2.3 Pikat e forta
+1. Kontratë e mirë e urës: envelope `3dpanel.msg.v2`, `requestId`, idempotencë, FIFO, timeout 30 s, gjendje `RECEIVED` deri `DONE/FAILED/REJECTED`.
+2. Validim i rreptë i përgjigjes së hostit (`parseHostBom`), me kontroll mesh-i dhe konvertim Z-up (Max) në Y-up (Three) të izoluar në `canonicalScene.ts`.
+3. Rregullat e prodhimit për kuzhinën në `rules.json` (korpusi 1.8 cm, hendek dyersh 0.2 cm, 60 cm mbi planin e punës, kanto 2 mm/0.4 mm).
+4. Disiplinë dokumentimi: SSOT, ADR, rregulli "kodi ka të drejtë".
+5. Mekanizmi i auto-fix (`applyFix`) në validatorët.
+
+### 2.4 Rreziqet dhe borxhi (sipas prioritetit)
+| # | Rreziku | Detaje |
+|---|---|---|
+| 1 | Dy motorë BOM | `bomCalculator`/`partSpecGenerator` në TS dhe BOM i hostit (`host-configuration`). Pa autoritet të vetëm mund të ndahen. |
+| 2 | Skema të copëtuara | Standardet e dollapit dhe korridorit janë hardkoduar në TS, jo në `rules.json`. |
+| 3 | Kontrata pa burim të vetëm | Tipet jetojnë ndaras në TS dhe C#. |
+| 4 | Siguria e urës | Fusha `origin` vendoset nga dërguesi, nuk është kontroll sigurie. Dispatcher-i demo është në bundle të prodhimit. |
+| 5 | Persistenca | Vetëm `localStorage` (26 përdorime); nuk pashë migrim skemash. |
+| 6 | Monolite në UI | `SchematicView` 3107 rreshta, `ThreePerspectiveView` 2601, `PreviewMode3D` 1805, `ModuleInspector` 1517, `App.tsx` 1330 me 40 `useState`. |
+| 7 | Higjiena e paketës | Emri `react-example`; varësi të papërdorura (`@google/genai`, `express`, `dotenv`); `vitest`/`jsdom` në `dependencies`; `bun.lock` pa `package-lock.json`; pa Git. |
+| 8 | Bundle i vetëm 2.46 MB | Kërkon code-splitting. |
+| 9 | Borxh kompatibiliteti | Hartëzime `LEGACY_TO_V2_*` për module, doreza, mure. |
+
+---
+
+## 3. Problemi i brendësisë së kabineteve dhe përhapja në dollap/korridor
+
+### 3.1 Çfarë u verifikua
+Pamja që tregoi problemin është **3D Perspective, Izometrike**, e ekzekutuar në shfletues. Në atë pamje kabinetet e sipërme **shfaqin** raftet kur dyert janë të hapura (konfirmuar nga screenshot-i dhe nga kodi).
+
+| Vendi | Çfarë ndërton për kabinet muri |
+|---|---|
+| `ThreePerspectiveView` (rr. 1874–1940) | Karkasë e zbrazët me faqe, bazë, tavan, shpinë, **2 rafte** (1 nëse lartësia < 55 cm). Raftet vizatohen gjithmonë. Dyert hapen rreth 76°. |
+| `ThreePerspectiveView` | `TopBox` mbi murin ka raft dhe, kur gjerësia ≥ 80 cm, ndarje vertikale. |
+| `PreviewMode3D` (rr. 1381–1411) | Karkasa e murit është kuti e plotë (`addWireBox`). |
+| `partSpecGenerator` (rr. 761–864) | Vetëm faqe anësore, bazë/tavan, dyer. **Pa raft, pa shpinë, pa varëse.** `quantity: 2` ka vetëm një `boundsCm`. |
+| `WALL_MODULE_METAS` | Thotë "me 2 rafte" (kundërshton BOM-in). |
+
+### 3.2 Shpjegimi i pamjes së parë të kamerës
+Në presetin **Front** kamera është rreth 10 cm mbi qendrën e skenës, pra nën fundin e kabineteve të sipërme (rreth 146 cm). Paneli i poshtëm i kabinetit fsheh brendësinë, ndaj duken si kuti. Kjo nuk është mungesë rafti. **Korrigjim:** një hipotezë e mëparshme se pamja vinte nga skena e hostit ishte e gabuar. Në shfletues `sceneParts` vijnë vetëm nga hosti i lidhur.
+
+### 3.3 Mangësi reale (verifikuara në kod)
+| Gjetja | Vendi |
+|---|---|
+| Asnjë kabinet muri i zakonshëm nuk ka **ndarje vertikale**, edhe kur gjerësia ≥ 80 cm (vetëm `TopBox` e ka) | `ThreePerspectiveView` rr. 1894–1937 |
+| **Ura e qoshes së sipërme** është kuti e plotë me derë që nuk hapet | rr. 985–1010 |
+| `TallDisplay` dhe kolonat "else" janë kuti të plota | rr. 1019, 1146 |
+| Bazat jashtë `StandardDoors/DrawerPack/OpenShelfBase` janë kuti të plota (lavamani ka panele të veta) | rr. 1360–1392 |
+| `PocketDoors` dhe `WallCorner` përdorin degën e dyerve me menteshë, pa mekanizëm pocket | rr. 1934, 2002 |
+| Raftet janë të fiksuara në kod, jo parametër i modulit; nuk dalin te `partSpecGenerator` | `types/kitchen.ts`, `ModuleInspector` |
+| Te Korridori `TopBox` vizatohet si kuti e plotë | `HallwayThreeView` rr. 380–383 |
+
+### 3.4 Shkaku rrënjësor
+Brendësia e një moduli ka katër përkufizime të ndryshme (BOM, 3D procedural, 3D parapamje, 2D). Zgjidhja është një burim i vetëm.
+
+---
+
+## 4. Plani i refaktorizimit dhe mitigimi i rreziqeve
+
+### Faza 0: Higjienë (rreth 1 ditë)
+Shtoni `@testing-library/dom` te `devDependencies`; hiqni `@google/genai`, `express`, `dotenv` derisa të përdoren; aktivizoni Git; një lockfile; riemërtoni paketën; korrigjoni numrat në SSOT (66 teste, 2.46 MB).
+
+### Faza 1: Modeli i vetëm `CabinetSpec` dhe brendësia e parametrizuar
+- Një funksion i pastër `buildCabinet(module, rules)` për kuzhinë, dollap dhe korridor, që prodhon pjesë, hardware dhe zona të brendshme.
+- Zonat e brendshme: `shelf`, `partition`, `drawer`, `hang`, `open`, `appliance`. Modeli i zonave të dollapit (`HangLong`, `Shelves`, `Drawers`…) është baza.
+- **Çdo instancë pjese ka pozicionin e vet** (zgjidh problemin `quantity: 2` me një `bounds`).
+- Kabineti i murit përfshin: 2 faqe, bazë, tavan, shpinë HDF, rafte sipas lartësisë, ndarje vertikale kur gjerësia ≥ 80 cm, mentesha sipas lartësisë së derës, shina varëse.
+- Te `ModularItem` shtohet një `wallInterior` (numri i rafteve, ndarjet, lartësia) dhe kontrollet te `ModuleInspector`.
+
+### Faza 2: Të gjithë konsumatorët lexojnë `CabinetSpec`
+`ThreePerspectiveView`, `PreviewMode3D`, `AssemblyPreview3D`, 2D (`SchematicView`, `SideSectionView`) dhe BOM përdorin të njëjtin specifikim. Karkasat e plota (`addWireBox`, ura e qoshes, kolonat) kthehen në panele të zbrazëta me derë që hapet.
+
+### Faza 3: Kontrata me hostin
+- JSON Schema e përbashkët; tipe të gjeneruara për TS dhe C#.
+- **Teste kontrate të dyanshme:** skenarët referencë (`referenceScenarios.ts`) ngarkohen edhe nga xUnit i C# dhe krahasohen numri i pjesëve, përmasat dhe pozicionet.
+- Autoriteti i BOM-it: një i vetëm (rekomandim: hosti). Motori TS mbetet parapamje, me teste pariteti.
+
+### Faza 4: Përhapja në Dollap dhe Korridor
+Dollapi migron te `buildCabinet`. Korridori: `TopBox`, `TopBridge`, `OpenNiche`, `TallCloset` marrin brendësi të vërtetë. Standardet 18 mm dhe 2 mm bashkohen në `rules.json` për të tre modulet.
+
+### Faza 5: Pjesa tjetër e borxhit
+Persistencë si skedar me `schemaVersion` dhe migrime; zbërthim i `App.tsx` (store/reducer); copëtim i `SchematicView` dhe `ThreePerspectiveView`; një modul i përbashkët i gjeometrisë 3D; code-splitting; kontroll i origjinës te hosti; heqje e dispatcher-it demo nga prodhimi; një datë për heqjen e tipeve legacy.
+
+### 4.1 Mitigimi i rreziqeve
+| Rreziku | Masa |
+|---|---|
+| Rigresion vizual ose BOM pas migrimit | Snapshot teste (BOM, numri i pjesëve, kutitë kufitare) për çdo skenar referencë, para dhe pas çdo faze |
+| Projektet e ruajtura prishen | Migrim `schemaVersion` + test mbi projekte të vjetra |
+| Hosti dhe UI divergjojnë | Contract tests të dyanshme në CI, një burim skeme |
+| Rregullat e prodhimit zhvendosen | Gjithçka nga `rules.json`; test që dështon nëse 18 mm/2 mm përsëritet në kod |
+| Ndryshim në kuzhinë harrohet në dollap/korridor | Kernel i përbashkët: ndryshimi bëhet një herë |
+
+### 4.2 Kriteret e pranimit (kabineti i sipërm)
+- Hapja e dyerve në çdo pamje 3D tregon shpinë, rafte dhe, kur gjerësia ≥ 80 cm, ndarje.
+- BOM dhe CSV kanë shpinën, raftet dhe mentesha për çdo kabinet muri.
+- Skena në Max përputhet me parapamjen.
+- Të njëjtat rregulla kalojnë për `TopBox` të korridorit dhe dollapit.
+- Brendësia duhet të duket nga kamera "front" (material rafti më i çelët ose prerje automatike e panelit të poshtëm).
+
+---
+
+## 5. Gjetje të vogla nga screenshot-et
+
+Screenshot-et janë nga build më i vjetër se zip-i.
+
+| Gjetja | Statusi |
+|---|---|
+| Shiriti poshtë tregon `Kantim 2 mm: ~64.95199999999998 m` | **Konfirmuar në zip:** `BottomActionToolbar.tsx` rr. 68 dhe `BomModal.tsx` rr. 199 e printojnë vlerën e papërpunuar. Dollapi dhe korridori e formatojnë saktë. Zgjidhja: rrumbullakim te burimi (BOM) dhe formatim me 2 shifra në çdo shfaqje. |
+| Titulli i dritares thotë "Kuzhina" edhe te Garderoba | Titulli i faqes në zip është statik dhe `document.title` nuk përdoret. Titulli i dritares në screenshot mund të vijë nga hosti. Duhet përditësuar sipas modulit dhe projektit. |
+| Paralajmërime të përsëritura pa emër moduli, me butona "Fix" identikë | Shfaqja "+N të tjera" ekziston në zip; dublimi nuk u verifikua. Rekomandim: grupim sipas rregullit, shfaq modulin (#1, #2), një "Fix për të gjitha", dhe ndaje informacionin (p.sh. klapat anti-përmbysje) nga paralajmërimet. |
+
+---
+
+## 6. Strategjia AI: lokal-së pari me eskalim në cloud
+
+### 6.1 Konteksti
+Produkti është për përdorim personal, jo produkt komercial. Qëllimi është të lehtësohet puna dhe të shkurtohet koha. Kjo heq kujdesin "për produkt" (kuota, autentikim, ndarje për përdorues, buxhet të kontrolluar) dhe mban ato që mbrojnë punën tuaj.
+
+### 6.2 Çfarë u verifikua për LM Studio
+- Serveri lokal ndizet nga skeda Developer ose me `lms server start` dhe ofron `/v1/chat/completions` (parazgjedhje `localhost:1234`).
+- Mbështet dalje të strukturuar JSON me skemë JSON (`response_format`), në format të njëjtë me OpenAI.
+- Jo të gjitha modelet e mbështesin, sidomos ato nën 7B parametra.
+- Modelet GGUF përdorin mostrim me gramatikë të llama.cpp; MLX përdor Outlines.
+- Gramatika garanton **formën** JSON, jo korrektësinë semantike. Validatorët mbeten të detyrueshëm.
+
+### 6.3 Premisat e dokumentit të ideve AI (verifikuar)
+- Varësitë `@google/genai`, `express`, `tsx` dhe `GEMINI_API_KEY` ekzistojnë në `package.json` dhe `.env.example`, por nuk ka asnjë përdorim në `src/`.
+- Nuk ka `server.ts` dhe `vite.config.ts` nuk ka middleware Express.
+- Emrat e saktë: `validateKitchenReport`, `validateKitchenV2`, `validateWardrobe`, `validateHallway`; tipet `KitchenBuildConfig`, `WardrobeConfig`, `HallwayConfig`.
+- Validatorët kthejnë `applyFix(config) => config` si funksione të pastra, që është modeli i përshtatshëm për function calling.
+- Historiku Undo/Redo që verifikova është i kuzhinës (`historyRef` te `App.tsx`). Për dollapin dhe korridorin nuk është verifikuar.
+
+### 6.4 Arkitektura
+1. **Gateway lokal (sidecar)**, i lidhur vetëm në `127.0.0.1`. Faqja flet vetëm me të. Mban çelësat cloud nga variablat e mjedisit ose Windows Credential Manager (jo te frontend). Një implementim i vetëm i router-it (alternativa: host C# përmes ures, por dyfishon logjikën).
+2. **Një skemë e brendshme, adaptorë për secilin ofrues.** Skemat JSON mbahen të thjeshta (pa rekursion). Adapteri i përkthen për LM Studio/OpenAI (`response_format json_schema`), Anthropic dhe Gemini (kontrolloni dokumentimin aktual para zbatimit).
+3. **Skema e reduktuar e qëllimit.** Modeli nuk gjeneron `KitchenBuildConfig` të plotë. Kthen një "intent" të vogël (forma, gjatësitë e mureve, modulet me tip dhe gjerësi, materiali, stili); një **kompilues deterministik në kod** e kthen në konfigurim, pastaj validatorët, pastaj parapamja me diferencën.
+4. **AI propozon, kodi vendos.** Rezultati hyn në Undo si një hap dhe shfaqet si diferencë para pranimit. Veprimet e Copilot-it vijnë vetëm nga lista e lejuar e reduktorëve ekzistues. AI nuk ekzekuton kurrë MAXScript.
+
+### 6.5 Politika e eskalimit (deterministike)
+Eskalim në cloud kur:
+- JSON-i dështon në parsim ose skemë pas 1 riprovimi;
+- validatorët dështojnë pas 2 ciklesh riparimi;
+- kontrolli i kufizimeve të forta dështon (p.sh. shuma e gjerësive ≠ gjatësia e murit ± tolerancë);
+- LM Studio nuk është i ndezur, modeli nuk është i ngarkuar, ose kalon afati;
+- përdoruesi shtyp "Provo me cloud".
+
+### 6.6 Nivelet e detyrave
+| Veçoria | Niveli | Arsye |
+|---|---|---|
+| Oferta nga BOM | Lokal-së pari | Tekst i shkurtër, i kontrollueshëm |
+| Shpjego gabimin + zgjidh `applyFix` nga lista | Lokal-së pari | Zgjedhje nga enum |
+| Tekst në konfigurim | Lokal për raste të thjeshta, pastaj eskalim | Kërkesat komplekse kërkojnë model më të fortë |
+| Diagnozë `MAXSCRIPT_ERROR` | Lokal-së pari | Të dhënat e skenës mbeten në makinë |
+| Render konceptual | Lokal (ComfyUI) | Workflow ekzistues |
+| Foto/skicë në 3D, zë, mapim shader-ash | Shtyhen | Vlerë e ulët, përpjekje ose rrezik i lartë |
+
+### 6.7 Si vendoset çfarë është "e thjeshtë"
+Me të dhëna: një **set provash të artë** (10–20 kërkesa shqip për secilën detyrë). Matni për çdo model dhe detyrë: përqindjen që kalon validatorët, latencën dhe koston. Një detyrë kalon në nivelin "lokal" vetëm kur modeli lokal kalon pragun (p.sh. ≥ 90%). Cilësia e shqipes te modelet lokale duhet matur, jo supozuar.
+
+### 6.8 Kontrolle që mbeten
+- **Çelësat jashtë frontend-it**; gateway-i lidhet vetëm në localhost.
+- **Shenjë në UI** që tregon kush u përgjigj (lokal ose cloud) dhe pse eskaloi; log i thjeshtë.
+- **GPU:** LM Studio, ComfyUI dhe V-Ray garojnë për VRAM. Një punë e rëndë në çast; çngarkoni modelin kur nuk përdoret ose gjatë renderimit.
+- **Konteksti:** BOM-et e gjata mund të tejkalojnë dritaren e modelit lokal; ndajini ose eskaloni.
+- **Privatësia:** fotot e klientëve nuk dërgohen në cloud pa vendim të qartë; hiqni EXIF dhe emra/adresa.
+- **AI nuk bllokon:** ndërtimi, BOM dhe eksporti funksionojnë plotësisht pa AI.
+
+---
+
+## 7. Render konceptual me ComfyUI lokal
+
+### 7.1 Rrjedha
+1. Në 3DPanel: butoni "Gjenero Render Konceptual" kap pamjen e zgjedhur (dyert e mbyllura, rezolucion i fiksuar, fond neutral).
+2. Gateway lokal e dërgon te ComfyUI (parazgjedhje `127.0.0.1:8188`): ngarkon imazhin (`/upload/image`) dhe vë workflow-n në radhë (`/prompt`).
+3. Ekzekutimi është asinkron: `/prompt` kthen një `prompt_id`; rezultati ndiqet me `/history/{prompt_id}` ose WebSocket; imazhi shkarkohet nga `/view`.
+4. Rezultati kthehet me etiketën "Konceptual, jo kontraktues".
+Gjendjet e punës përputhen me gjendjet e urës (`RECEIVED` deri `DONE/FAILED`). Anulimi: `/interrupt`; çlirimi i memories: `/free`.
+
+### 7.2 Përgatitja e workflow-t
+- Eksportojeni në **API format** (File → Export Workflow (API)); skedari normal i ndërfaqes shkakton `node_errors`.
+- ID-të e nyjeve ndryshojnë kur ripërsërisni eksportin: mbani një regjistër hartëzimi (parametër → nyje): imazhi hyrës, prompt-i pozitiv/negativ, seed, përmasat, forca e LoRA, nyja dalëse.
+- 3 shabllone të versionuar: Kuzhinë, Dollap, Korridor. Stilet (modern, klasik…) janë paketa: prompt + LoRA + forcë.
+- Fiksoni versionin e ComfyUI dhe të nyjeve të personalizuara (rrugët mund të ndryshojnë me versionin).
+
+### 7.3 Ruajtja e gjeometrisë (pika kritike)
+- Përdorni kontroll strukturor (ControlNet me thellësi, skicë linjash ose canny) ose model redaktimi me imazh referues, jo img2img të thjeshtë.
+- Skena 3D e njeh gjeometrinë: prodhoni nga e njëjta kamerë një **hartë thellësie** dhe një **hartë zonash** (dyer, rafte, plan pune). Janë shumë më të besueshme se thellësia e vlerësuar nga imazhi.
+- Forcë e ulët ndryshimi; prompt negativ kundër elementeve shtesë.
+- Pranimi: krahasim vizual i numrit të dyerve/sirtarëve dhe pozicioneve kryesore para se imazhi t'i tregohet klientit.
+
+### 7.4 Licencimi
+Produkti është për përdorim personal dhe nuk e shpërndani modelin. Një kontroll i shkurtër mbetet nëse renderet përdoren në prezantime për klientë të studios:
+- Peshat FLUX dev dhe FLUX.2 [dev] janë nën licencë jo-komerciale; FLUX.1 Kontext [dev] është i hapur vetëm për redaktim, jo-komercial.
+- FLUX.1 schnell dhe FLUX.2 [klein] 4B janë Apache 2.0.
+- **Burimet nuk pajtohen:** disa thonë se daljet mund të përdoren komercialisht dhe vetëm vënia e modelit në produkt komercial kërkon licencë; të tjera thonë se nuk lejohet në proces që gjeneron të ardhura pa licencë. Verifikoni kushtet aktuale në bfl.ai/licensing.
+- Kontrolloni licencën e çdo LoRA dhe ControlNet të marrë nga jashtë; LoRA të trajnuara prej jush janë nën kontrollin tuaj.
+
+### 7.5 Siguria dhe provat
+- ComfyUI dëgjon vetëm lokalisht; vetëm gateway-i e thërret. Pastroni dosjen hyrëse dhe vendosni politikë ruajtjeje.
+- Çdo imazh ka etiketën "Konceptual" dhe shënim se përmasat e vërteta janë në BOM.
+- Prova: 10 skena referencë (presetet K01–K08 plus dollap/korridor) × 3 stile, me listë kontrolluese (numri i dyerve, sirtarëve, pozicionet, raporti i përmasave, mungesa e elementeve të shpikur). Përsëriten kur ndryshon modeli, LoRA ose versioni i ComfyUI.
+
+---
+
+## 8. Përparësitë sipas kursimit të kohës, dhe moduli Mobilje TV
+
+### 8.1 Ndërtimi modul pas moduli (nga e thjeshta te AI)
+1. **Auto-plotëso murin:** algoritëm deterministik nga gjatësia e murit dhe pajisjet (module standard 40/45/50/60/80/90/100 plus fashë). Njoftimi "mbeten 20 cm bosh" e ka tashmë llogaritjen.
+2. **Komandë e shpejtë** me parser gramatikor ("60 lavaman, 60 lavastovilje, 80 sirtarë").
+3. **Redaktim në grup:** zgjedhje e shumëfishtë dhe ndryshim materiali, dorezë ose kanatë për të gjitha.
+4. **Rreshti i sipërm i sugjeruar** nga rreshti i poshtëm (aspirator mbi pianurë, vitrinë, etj.).
+5. **AI si rezervë:** shkalla bëhet gramatikë → LM Studio → cloud, vetëm për frazat e lira.
+
+### 8.2 "Pakoja e klientit" me një klik
+- Set standard pamjesh: Ballore me përmasa, Nga lart, Izometrike me dyer mbyllur, Izometrike me dyer hapur, një pamje në nivel syri (presetet Front, Top, Side, Izometrike ekzistojnë; nivel syri është shtesa).
+- Stil për shtyp (temë e çelët), bllok titulli (projekti, data, shkalla), legjendë materialesh.
+- Dalja: një PDF me faqe të gatshme plus BOM veç.
+- Render konceptual ComfyUI nga të njëjtat kamera, me radhë në sfond për disa stile.
+- Rrjedha: PDF dhe rendera konceptualë për bisedën e hershme, pastaj V-Ray në Max vetëm për të miratuarit.
+
+### 8.3 Moduli Mobilje TV
+Mos e filloni para kernelit të përbashkët. Dollapi dhe korridori e kopjojnë tashmë të njëjtin skelet skedarësh, kështu që TV do të ishte kopja e katërt. Ndërtojeni si konsumatori i parë i `buildCabinet`: merr rafte, ndarje, kanto dhe BOM pa kod shtesë.
+
+### 8.4 Renditja e rekomanduar
+| # | Çfarë | Përpjekja (vlerësim) |
+|---|---|---|
+| 0 | Kernel + brendësia e murit (Fazat 0–1), TV si përdoruesi i parë | sipas planit |
+| 1 | Rregullimet e vogla (rrumbullakimi, titulli, paralajmërimet) | 1–2 ditë |
+| 2 | Auto-plotëso + komandë e shpejtë + redaktim në grup | 6–10 ditë |
+| 3 | Pakoja e klientit (pamje standarde + PDF) | 4–6 ditë |
+| 4 | Gateway + LM Studio (parser rezervë) | 3–5 ditë |
+| 5 | Render konceptual ComfyUI nga pakoja | 3–5 ditë |
+| 6 | Oferta tekstuale nga BOM (opsionale) | 3–5 ditë |
+
+---
+
+## 9. Çfarë nuk u verifikua dhe pyetje të hapura
+
+- **Hosti C# dhe MAXScript nuk janë në zip.** Nuk mund të verifikohet çfarë ndërton Max për kabinetet e sipërme; duhet testuar drejtpërdrejt në Max.
+- **Nuk u renderua faqja** në këtë mjedis (nuk ka shfletues). Verifikimi i brendësisë është nga kodi dhe screenshot-et.
+- Historiku Undo/Redo i dollapit dhe korridorit nuk u verifikua.
+- Cilësimi CORS i LM Studio dhe mbështetja për zë (STT) nuk u verifikuan; gateway-i i bën të parëndësishme për thirrjet nga faqja.
+- Nëse `canvas.toDataURL()` kthen imazh jo të zbrazët në renduesin aktual (kërkon `preserveDrawingBuffer` ose kapje menjëherë pas renderit) duhet kontrolluar.
+- Të gjitha përpjekjet kohore janë vlerësime.
+
+**Për të përfunduar dokumentimin e ComfyUI:** workflow-n tuaj në API format, listën e LoRA dhe ControlNet, modelin Flux dhe versionin e ComfyUI, GPU/VRAM, dhe a përdoren renderet vetëm për prezantim apo edhe për klientë.
+
+---
+
+## 10. Burime
+
+- LM Studio, Structured Output: https://lmstudio.ai/docs/advanced/structured-output dhe https://www.lmstudio.ai/docs/developer/openai-compat/structured-output
+- ComfyUI API (endpoint-et `/prompt`, `/history`, `/view`, `/upload/image`, `/free`, `/interrupt`): https://www.runflow.io/blog/comfyui-api-developer-guide dhe https://www.runflow.io/blog/comfyui-api-endpoints
+- Black Forest Labs, përmbledhje modelesh dhe licencimi: https://help.bfl.ai/articles/9364115800-flux-models-overview, https://help.bfl.ai/articles/3670520907-can-i-use-the-api-for-a-commercial-application dhe https://bfl.ai/legal/non-commercial-license-terms
+
+---
+
+## 11. Statusi i verifikuar i zip-it të ri (`3dpanel-latest-16.zip`)
+
+Verifikuar me të njëjtat kontrolle si zip-i i 15.11 (diff skedar pas skedari, `tsc`, `vitest`, `vite build`). Nuk është renderuar faqja në këtë mjedis.
+
+### 11.1 Çfarë ndryshoi vërtet
+Krahasuar me zip-in e 15.11, ndryshuan vetëm **dy skedarë burimorë**:
+- `PreviewMode3D.tsx`: nga 1805 në 1944 rreshta.
+- `SchematicView.tsx`: +3 rreshta (kalon `showDimensions`, `ceilingHeightCm`, `topBoxEnabled` te `PreviewMode3D`).
+
+Të gjithë të tjerët janë identikë, përfshirë `ThreePerspectiveView`, `wardrobe/*`, `hallway/*`, `partSpecGenerator`, BOM-et, `rules.json` dhe testet. Pjesa tjetër e përmbledhjes së sesionit (dollap/korridor, hapja e dyerve atje) nuk është në këtë zip.
+
+### 11.2 Pretendimet kundrejt kodit
+| Pretendimi | Statusi në zip-in e ri |
+|---|---|
+| Kabinetet e sipërme pa kuti të plota në `PreviewMode3D` | **Pjesërisht.** Janë shtuar raftet për `GlassCabinet`, dhe `TopBox` për mur dhe kolonë (me raft dhe ndarje kur gjerësia ≥ 80 cm). Por karkasa mbetet një kuti e plotë (`addWireBox`, `BoxGeometry` me `carcassMat` opak, pa transparencë), dhe raftet vendosen brenda saj. Sipas kodit nuk duhet të duken. Nuk është renderuar: verifikojeni vizualisht me "Kanatat hapur". |
+| Sirtarë dhe rafte kur dyert janë hapur/fshehur | Shtuar për `DrawerPack` dhe `TallPantry` në `PreviewMode3D`, por me të njëjtin kufizim (kuti brenda kutie të plotë). |
+| Karkasa të vërteta, shpinë, ndarje te `TopBox` e dollapit dhe korridorit | **Jo në këtë zip.** `HallwayThreeView` dhe `wardrobe/*` janë identikë me 15.11 (te korridori `TopBox` mbetet siç ishte). |
+| Hapja/mbyllja e dyerve 3D te dollapi dhe korridori | **Jo në këtë zip** (të njëjtat skedarë identikë). |
+| `ThreePerspectiveView` (qoshja, `TallDisplay`, kolonat) | **Pa ndryshim.** Gjetjet e seksionit 3.3 mbeten. |
+| Shtresa "Dimension Lines" | Është një **panel HTML** brenda `PreviewMode3D` që liston gjerësitë e moduleve (Rreshti A/B/C dhe ishujt), me buton aktivizimi. Nuk janë vija kuotash në skenën 3D. `SchematicView` vetëm kalon props, pra nuk u shtua monolitit (pozitive). |
+| 66 teste kaluan, 0 gabime compile/lint | **Vetëm pas instalimit të `@testing-library/dom`.** Siç ngarkohet zip-i, 4 suite dështojnë (`Cannot find module '@testing-library/dom'`) dhe `tsc` raporton gabime në `tests/*` (mungojnë `screen`, `fireEvent`, `within`). Me varësinë: 66/66 kalojnë. Asnjë test i ri. Build: 2.46 MB (657.8 KB gzip). |
+
+### 11.3 Çfarë mbetet e hapur
+- **BOM/`partSpecGenerator` për murin:** pa ndryshim (pa raft, shpinë, varëse). Parite BOM ↔ 3D mbetet rreziku nr. 1.
+- **Pragje të fiksuara në kod:** `wallH >= 55 ? 2 : 1` raft tani përsëritet në tre vende (`ThreePerspectiveView`, `PreviewMode3D` dy degë), me trashësi rafti të pabarabartë (1.2 dhe 1.8 cm). Parametrizimi (`wallInterior`) nuk është bërë.
+- **Brendësia e dukshme në `PreviewMode3D`:** nevojitet karkasë panel për panel (si në `ThreePerspectiveView`) ose transparencë kur dyert janë hapur.
+- Ndarje vertikale për kabinete muri ≥ 80 cm (vetëm `TopBox`), ura e qoshes së sipërme, `TallDisplay`, bazat e plota: të hapura.
+- Higjiena: `@testing-library/dom` mungon, emri `react-example`, varësi të papërdorura, pa Git.
+
+### 11.4 Hapat e menjëhershëm
+1. Shtoni `@testing-library/dom` te `devDependencies`.
+2. Ri-eksportoni zip-in me ndryshimet e dollapit dhe korridorit nëse ekzistojnë diku tjetër.
+3. Provoni vizualisht `PreviewMode3D` me "Kanatat hapur" dhe konfirmoni nëse raftet duken.
+4. Mos shtoni më pamje para se BOM-i të përputhet me 3D për brendësinë e re.
+
+---
+
+## 12. Konceptimi i Preview Mode 3D dhe vendimi arkitekturor
+
+Burimi: `PreviewMode3D.tsx` në zip-in 16 dhe screenshot-et e 15.11 (pamja 3D Perspective e saktë, Preview Mode pa brendësi të dukshme). Leximi është nga kodi, jo nga një qëllim i dokumentuar i autorit.
+
+### 12.1 Simptoma
+Në pamjen 3D Perspective, kabinetet e sipërme tregojnë raftet, aspiratorin dhe tubin. Në Preview Mode (Dorezat 3D), edhe me panelet transparente dhe kanatat e hapura, raftet dhe ndarjet nuk duken.
+
+### 12.2 Si është konceptuar Preview Mode
+- **Qëllimi:** "simplified 3D inspection scene" (koment në kod), me tekstin në ndërfaqe "Kontroll vizual i dorezave para 3ds Max". Kontrollon nëse dorezat dalin jashtë kanatave (`summarizePreviewHandles`, `isHandleWithinPanel`) dhe ku bien kanalet e profilit Gola.
+- **Tre lloje specifikimesh** (`collectModulePanelAndHandleSpecs`): `panels` (kanata, balla sirtarësh), `handles`, `channels`. Këto janë subjekti i skenës.
+- **Karkasa si kontekst:** "simplified carcass outline volume" (koment), pra një vëllim konturi, jo një model i ndërtuar panel për panel.
+- **Rindërtim i plotë** i skenës (`buildSimplifiedRun`) në çdo ndryshim të konfigurimit.
+
+### 12.3 Pse brendësia nuk i përshtatet
+Modeli është ndërtuar për fronte. Karkasa është një kuti e vetme (`addWireBox` me `BoxGeometry`), dhe raftet dhe ndarjet u shtuan më vonë si kuti të vogla brenda saj. Është çështje konceptuale: një vëllim i plotë nuk mund të tregojë brendësi.
+
+Në zip-in 16 karkasa (`carcassMat`) është opake dhe opsioni "Panele Transparente" prek vetëm panelet dhe banakun. Në screenshot karkasa duket e tejdukshme, pra versioni në AI Studio ka ndryshuar. Shkaku i mundshëm atje është renditja e transparencës në Three.js: pa `depthWrite` jo-aktiv dhe pa `renderOrder`, guaska e tejdukshme fsheh brendësinë që vizatohet pas saj. Test i shpejtë: me "Panele Solide" dhe "Fshih Kanatat", nëse raftet shfaqen është transparenca; nëse jo, karkasa është ende e plotë.
+
+### 12.4 Pasoja arkitekturore
+- **Kopjim në vend të ndarjes:** komenti "mirroring ThreePerspectiveView" tregon se logjika e gjerësisë së kabineteve të murit është kopjuar. `computeKitchenHandleBox` importohet nga skedari i komponentit `ThreePerspectiveView`.
+- **Konstante të fiksuara:** `baseH = 82` dhe 60 cm mbi banak janë shkruar drejt në kod, jo nga `rules.json`.
+- **Dy renderues me brendësi të ndryshme:** çdo përmirësim i brendësisë duhet bërë dy herë.
+
+### 12.5 Vendimi i rekomanduar
+Mos e kthejeni Preview Mode në renderues të plotë të brendësisë, sepse Perspektiva e bën tashmë mirë. Ruajeni rolin e tij si inspektim i dorezave, me dy rregullime:
+1. Karkasa merret nga **ndërtuesi i përbashkët panel për panel** (njëjtë me Perspektivën), jo nga një kuti e veçantë.
+2. Rafti dhe ndarja nuk shtohen më në këtë pamje, përveçse si opsion i qartë "X-Ray brendësia".
+
+Kështu Preview Mode mbetet i thjeshtë dhe me një qëllim, dhe brendësia ka një burim të vetëm. Kjo përputhet me Fazën 2 të seksionit 4.
+
+### 12.6 Udhëzim për Gemini (pa kod)
+> Te `PreviewMode3D.tsx`, zëvendëso karkasën e plotë (`addWireBox` me përmasa të plota) për kabinetet e sipërme, `TopBox`, kolonat dhe bazat me karkasë panel për panel: dy faqe, bazë, tavan, shpinë. Përdor të njëjtën logjikë të `ThreePerspectiveView` (`addHollowWallCarcass`), duke e nxjerrë në një modul të përbashkët. "Panele Transparente" prek vetëm kanatat dhe sirtarët, jo karkasën. Nëse karkasa bëhet gjysmë transparente, përdor `depthWrite: false` dhe `renderOrder` që brendësia të vizatohet para guaskës. Mos ndrysho BOM-in.
+
+### 12.7 Kriteret e pranimit
+- Me "Kanatat hapur" ose "Fshih Kanatat", çdo kabinet i sipërm tregon të njëjtat rafte dhe ndarje si te Perspektiva (kur zgjidhet X-Ray brendësia).
+- Ndezja ose fikja e transparencës nuk i fsheh brendësinë.
+- Një test që numëron panelet për çdo tip kabineti të sipërm dhe krahason me Perspektivën.
+
+---
+
+## 13. Matrica e paritetit: 13 tipet e moduleve × 5 shtresat
+
+Burimi: zip 16 (`3dpanel-latest-16.zip`), leximi i degëve në kod. Versioni në AI Studio mund të jetë më i ri. Shtresat: **2D** (`SchematicView`), **3D** (`ThreePerspectiveView`), **Preview** (`PreviewMode3D`), **Pjesët** (`partSpecGenerator`), **BOM** (hardware në `bomCalculator`).
+
+Legjenda: ✔ konsistent me shtresat e tjera · ◐ i thjeshtuar ose pjesërisht i ndryshëm · ✘ mungon ose kundërshton shtresë tjetër. Për 2D, ✔ do të thotë vetëm "ka vizatim të veçantë"; përmbajtja nuk u verifikua përveç `CooktopUnit`.
+
+| Tipi | 2D | 3D Perspective | Preview | Pjesët | BOM hardware | Gjykimi |
+|---|---|---|---|---|---|---|
+| `StandardDoors` | ✔ | ✔ karkasë e zbrazët, 1 raft, dyer | ◐ kuti e plotë, rafti brenda saj | ✔ derë/dyer, 1 raft | ✔ mentesha 2/4 | Në rregull |
+| `DrawerPack` | ✔ | ✔ sirtarë, pa derë | ◐ kuti e plotë | ✔ fronte, shpina, fund | ✔ shina | Në rregull; pa derë (konfirmuar) |
+| `SinkUnit` | ✔ | ✔ panele të veta | ◐ kuti e plotë | ✔ | ✔ mentesha + pllakë alumini | Në rregull |
+| `CooktopUnit` | furrë + sirtar (e fiksuar) | ✘ kuti e plotë + derë | ✘ derë | ✘ 2 sirtarë | ✘ 2 palë shina | **Kontradiktë katërfishe** |
+| `DishwasherPanel` | ✔ | ◐ kuti e plotë + panel | ◐ kuti e plotë + panel | ✔ vetëm panel + shina | ✔ pa mentesha | 3D vizaton karkasë që BOM nuk ka |
+| `OpenShelfBase` | ✔ | ✔ 2 rafte | ✘ pa rafte | ✔ 2 rafte | ✔ nuk kërkon | Mungon te Preview |
+| `CornerBase` | ✔ | ◐ kuti + derë, pa variante | ◐ kuti + derë | ◐ derë; varianti vetëm shënim | ✘ pa mentesha (vetëm LeMans) | Variantet nuk vizatohen; BOM jo i plotë |
+| `TallOvenTower` | ✔ | ◐ kuti e plotë, 2 dyer, prerje | ◐ 2 dyer, prerje | ✘ **pa dyer** | ✘ pa mentesha | 3D/Preview ≠ BOM |
+| `TallFridge` | ✔ | ✔ 2 variante (e lirë/e integruar) | ✔ 2 variante | ◐ dyer vetëm për të integruarin; plint me grilë | ✘ pa mentesha | BOM pa mentesha |
+| `TallPantry` | ✔ | ◐ karkasë e zbrazët, **3 rafte** | ◐ 3 rafte në kuti | ◐ **5 rafte** | ✘ pa mentesha (sirtarët ✔) | 3 kundrejt 5 |
+| `TallDisplay` | ✔ | ◐ kuti e plotë + derë xhami, pa rafte | ◐ pa rafte | ◐ 4 rafte xhami + xham | ✘ pa mentesha | Rafte në BOM, jo në 3D |
+| `EndPanel` | ✔ | ✔* | ✔ | ✔ | ✔ | Në rregull |
+| `WallFiller` | ✔ | ✔* | ✔ | ✔ | ✔ | Në rregull |
+
+\* Dega ekziston; gjeometria nuk u lexua në detaje.
+
+### 13.1 Gjetjet që ndikojnë prodhimin (BOM i gabuar)
+1. **`CooktopUnit`:** katalogu dhe pjesët thonë "sirtarë", 2D vizaton furrë plus sirtar, 3D dhe Preview një derë. Nuk ka veti "furrë poshtë vatrës". Shih seksionin 12 dhe udhëzimin për variantin.
+2. **`TallOvenTower`:** 3D dhe Preview vizatojnë derë të poshtme dhe të sipërme, por `partSpecGenerator` nuk ka asnjë pjesë dere për këtë tip.
+3. **Mentesha për dyert e larta:** `bomCalculator` ka mentesha vetëm për `StandardDoors`, `SinkUnit` dhe kabinetet e murit (standard/xham). Dyert e `TallPantry`, `TallFridge` (i integruar), `TallDisplay` dhe `CornerBase` kanë shpime për mentesha (`hinge_cup`) por asnjë artikull mentesha.
+4. **`CornerBase`:** `cornerVariant` ndikon vetëm te shënimi dhe te mekanizmi LeMans; 3D dhe Preview nuk e vizatojnë variantin.
+
+### 13.2 Mospërputhje pamore ose specifikimi
+- `TallPantry`: 3 rafte në 3D, 5 në pjesët.
+- `TallDisplay`: 4 rafte xhami në pjesët, asnjë i dukshëm në 3D (kuti e plotë).
+- `DishwasherPanel`: kuti e plotë në 3D, kurse BOM nuk ka karkasë.
+- Preview: të gjitha bazat janë kuti të plota; `OpenShelfBase` nuk ka rafte atje fare.
+
+### 13.3 Çfarë nuk mbulon kjo matricë
+- 7 tipet e kabineteve të murit (`StandardDoor`, `GlassCabinet`, `HoodIntegrated`, `LiftUp`, `PocketDoors`, `WallCorner`, `OpenShelfWall`) janë mbuluar vetëm pjesërisht te seksioni 3 dhe 11.
+- Korrektësia dimensionale e 2D nuk u verifikua.
+- Pjesët dhe numrat e BOM-it nuk u krahasuan me skenarë të plotë (vetëm struktura).
+
+### 13.4 Rregull udhëzimi për Gemini
+> Për çdo tip moduli të poshtëm, shto një test paritet që krahason: (a) pjesët e 3D (karkasë, rafte, dyer/sirtarë), (b) pjesët e `partSpecGenerator`, (c) hardware-in e `bomCalculator`. Teste duhet të dështojnë për rastet e §13.1 dhe §13.2 derisa të korrigjohen. Çdo derë me `hinge_cup` duhet të ketë mentesha në BOM.
+
+### 13.5 Prioriteti i rregullimit
+1. §13.1 pikat 1–3 (BOM i gabuar në prodhim).
+2. §13.1 pika 4 dhe §13.2 (specifikim dhe pamje).
+3. Matrica e 7 tipeve të murit.
