@@ -437,10 +437,10 @@ export function generateMaxScriptEmitter(
 
         -- 4.6 Lidhja parametrike me Float_Script në boshtin X (bazuar në qendrën e panelit)
         local fc = float_script()
-        fc.addTarget "t" ctrlDummy.LinkageControls[#openRatio]
+        fc.addTarget "openPct" ctrlDummy.LinkageControls[#openRatio]
         local xC = (xCenterClosed) as string
         local xO = (xOpenArr[i] + (panelW * 0.5)) as string
-        fc.setExpression (xC + " + (t / 100.0) * (" + xO + " - " + xC + ")")
+        fc.setExpression (xC + " + (openPct / 100.0) * (" + xO + " - " + xC + ")")
         p.pos.controller.X_Position.controller = fc
 
         append panelsArray p
@@ -516,7 +516,7 @@ export function generateMaxScriptEmitter(
         length:coverW width:20 height:${coverDoorH} \\
         pos:[${input.D_pocket + 10}, ${-coverDoorW / 2}, 12] \\
         wirecolor:(color 190 155 110)
-    coverDoor.parent = pocketCabinet
+    coverDoor.parent = ctrlDummy
 
     -- Kinematika e saktë Pivot & Slide: rrotullim 90° rreth boshtit Z + rrëshqitje X/Y në kanalin 60mm
     local fcCoverX = float_script()
