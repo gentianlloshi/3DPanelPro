@@ -554,3 +554,129 @@ export function lrgxRoofZ(x: number, y: number, basis: LrgxRoofBasis, settings: 
   }
   return wallTop;
 }
+
+export interface LrgxPoint3D {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface LrgxGableEndWallSpec {
+  id: string;
+  name: 'LRGX_GableEnds_1' | 'LRGX_GableEnds_2';
+  side: 'minU' | 'maxU';
+  vertices: [LrgxPoint3D, LrgxPoint3D, LrgxPoint3D];
+  thicknessCm: number;
+  zBaseCm: number;
+  apexZCm: number;
+}
+
+export interface LrgxTopSlabSpec {
+  name: 'LRGX_TopSlab';
+  zBottomCm: number;
+  thicknessCm: number;
+  contour: LrgxPoint3D[];
+}
+
+function roundLrgxCm(v: number): number {
+  return Math.round(v * 1000) / 1000;
+}
+
+/**
+ * Llogarit koordinatat e sakta trekëndore (`cm`, Z-up) të timpanëve të çatisë Gable (`roof === 4`)
+ * për përdorim të unifikuar në Three.js (`LRGX_GableEnds`) dhe recetën e 3ds Max.
+ */
+export function lrgxGableEndWalls(settings: LrgxSettings): LrgxGableEndWallSpec[] {
+  if (settings.roof !== 4 || settings.outline.length < 3) return [];
+  const val = lrgxValidatePolygon(settings.outline);
+  if (!val.ok) return [];
+
+  let outer: LrgxPoint2D[];
+  try {
+    outer = lrgxOffset(settings.outline, settings.wallThickness).outer;
+  } catch {
+    return [];
+  }
+
+  const pts = settings.outline;
+  const baseZ = pts[0]?.z ?? 0;
+  const storyGap = settings.wallHeight + settings.floorThickness;
+  const zRoofBase = baseZ + (settings.stories - 1) * storyGap + settings.wallHeight;
+  const basis = lrgxRoofBasis(pts, settings, outer);
+  const midV = (basis.minV + basis.maxV) * 0.5;
+  const apexZ = lrgxRoofZ(
+    basis.origin.x + basis.axisU.x * basis.minU + basis.axisV.x * midV,
+    basis.origin.y + basis.axisU.y * basis.minU + basis.axisV.y * midV,
+    basis,
+    settings
+  );
+
+  const uInMin = basis.minU + settings.overhang;
+  const uInMax = basis.maxU - settings.overhang;
+  const vInMin = basis.minV + settings.overhang;
+  const vInMax = basis.maxV - settings.overhang;
+
+  const toWorld = (u: number, v: number, z: number): LrgxPoint3D => ({
+    x: roundLrgxCm(basis.origin.x + basis.axisU.x * u + basis.axisV.x * v),
+    y: roundLrgxCm(basis.origin.y + basis.axisU.y * u + basis.axisV.y * v),
+    z: roundLrgxCm(z),
+  });
+
+  const sides: Array<{ side: 'minU' | 'maxU'; uEdge: number; name: 'LRGX_GableEnds_1' | 'LRGX_GableEnds_2' }> = [
+    { side: 'minU', uEdge: uInMin, name: 'LRGX_GableEnds_1' },
+    { side: 'maxU', uEdge: uInMax, name: 'LRGX_GableEnds_2' },
+  ];
+
+  return sides.map(({ side, uEdge, name }) => ({
+    id: `gable_${side}`,
+    name,
+    side,
+    vertices: [
+      toWorld(uEdge, vInMin, zRoofBase),
+      toWorld(uEdge, vInMax, zRoofBase),
+      toWorld(uEdge, midV, apexZ),
+    ],
+    thicknessCm: settings.wallThickness,
+    zBaseCm: roundLrgxCm(zRoofBase),
+    apexZCm: roundLrgxCm(apexZ),
+  }));
+}
+
+/**
+ * Llogarit pllakën e sipërme (`LRGX_TopSlab`) kur çatia mungon (`roof === 1`)
+ * ose kur mbulimi i sipërm/tavani mungon mbi katin e fundit.
+ */
+export function lrgxTopSlabData(settings: LrgxSettings): LrgxTopSlabSpec | null {
+  if (!settings.floors || settings.outline.length < 3) return null;
+  const roofCoversTop = settings.roof === 2 && settings.roofThickness > 0;
+  const needsTopSlab =
+    settings.roof === 1 || (!roofCoversTop && !settings.addCeilings);
+  if (!needsTopSlab) return null;
+
+  const val = lrgxValidatePolygon(settings.outline);
+  if (!val.ok) return null;
+
+  let outer: LrgxPoint2D[];
+  try {
+    outer = lrgxOffset(settings.outline, settings.wallThickness).outer;
+  } catch {
+    return null;
+  }
+
+  const baseZ = settings.outline[0]?.z ?? 0;
+  const storyGap = settings.wallHeight + settings.floorThickness;
+  const zTop = baseZ + (settings.stories - 1) * storyGap + settings.wallHeight;
+  const zBottomCm = settings.roof === 1 ? zTop : zTop - settings.floorThickness;
+
+  return {
+    name: 'LRGX_TopSlab',
+    zBottomCm: roundLrgxCm(zBottomCm),
+    thicknessCm: settings.floorThickness,
+    contour: outer.map((p) => ({
+      x: roundLrgxCm(p.x),
+      y: roundLrgxCm(p.y),
+      z: roundLrgxCm(zBottomCm),
+    })),
+  };
+}
+
