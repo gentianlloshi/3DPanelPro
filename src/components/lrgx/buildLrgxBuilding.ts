@@ -11,11 +11,13 @@
 import * as THREE from 'three';
 import type { LrgxOpening, LrgxPoint2D, LrgxSettings, LrgxWallDisplayMode } from '../../types/lrgx';
 import {
+  lrgxGableEndWalls,
   lrgxOffset,
   lrgxOffsetSingle,
   lrgxRoofBasis,
   lrgxRoofZ,
   lrgxStairData,
+  lrgxTopSlabData,
   lrgxWallSubdivide,
 } from '../../engine/lrgx/lrgxMath';
 import { lrgxValidate } from '../../engine/lrgx/lrgxValidation';
@@ -549,10 +551,19 @@ export function buildLrgxBuildingGroup(
     }
   }
 
-  // Soleta e tavanit të katit të fundit kur floors = true dhe roof = 1 ose 2
-  if (settings.floors && settings.roof === 1) {
-    const zTop = baseZ + (settings.stories - 1) * storyGap + settings.wallHeight;
-    root.add(buildSlabMesh(outer, [], zTop, settings.floorThickness, mats.floor, 'LRGX_TopSlab'));
+  // Soleta e tavanit të katit të fundit (`LRGX_TopSlab`) kur mbulimi i sipërm mungon
+  const topSlabData = lrgxTopSlabData(settings);
+  if (topSlabData) {
+    root.add(
+      buildSlabMesh(
+        topSlabData.contour,
+        [],
+        topSlabData.zBottomCm,
+        topSlabData.thicknessCm,
+        mats.floor,
+        topSlabData.name
+      )
+    );
   }
 
   // 2. Shkallët (`InstancedMesh` për hapat & ballinat + stringers & rails)
@@ -764,33 +775,12 @@ export function buildLrgxBuildingGroup(
 
       // Trekëndëshat e fasadës (gable ends) për Gable
       if (settings.roof === 4) {
-        const apexZ = lrgxRoofZ(
-          basis.origin.x + basis.axisU.x * basis.minU + basis.axisV.x * midV,
-          basis.origin.y + basis.axisU.y * basis.minU + basis.axisV.y * midV,
-          basis,
-          settings
-        );
-        const uInMin = basis.minU + settings.overhang;
-        const uInMax = basis.maxU - settings.overhang;
-        const vInMin = basis.minV + settings.overhang;
-        const vInMax = basis.maxV - settings.overhang;
+        const gables = lrgxGableEndWalls(settings);
         const gablePos: number[] = [];
-        for (const uEdge of [uInMin, uInMax]) {
-          const w1 = toThree(
-            basis.origin.x + basis.axisU.x * uEdge + basis.axisV.x * vInMin,
-            basis.origin.y + basis.axisU.y * uEdge + basis.axisV.y * vInMin,
-            zRoofBase
-          );
-          const w2 = toThree(
-            basis.origin.x + basis.axisU.x * uEdge + basis.axisV.x * vInMax,
-            basis.origin.y + basis.axisU.y * uEdge + basis.axisV.y * vInMax,
-            zRoofBase
-          );
-          const wTop = toThree(
-            basis.origin.x + basis.axisU.x * uEdge + basis.axisV.x * midV,
-            basis.origin.y + basis.axisU.y * uEdge + basis.axisV.y * midV,
-            apexZ
-          );
+        for (const g of gables) {
+          const w1 = toThree(g.vertices[0].x, g.vertices[0].y, g.vertices[0].z);
+          const w2 = toThree(g.vertices[1].x, g.vertices[1].y, g.vertices[1].z);
+          const wTop = toThree(g.vertices[2].x, g.vertices[2].y, g.vertices[2].z);
           gablePos.push(...w1, ...w2, ...wTop, ...w2, ...w1, ...wTop);
         }
         const gableGeom = new THREE.BufferGeometry();

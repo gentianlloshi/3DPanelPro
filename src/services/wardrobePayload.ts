@@ -34,6 +34,16 @@ export interface WardrobeObjectOpenState {
   };
 }
 
+export interface WardrobeCurvedGeometrySpec {
+  kind: 'rounded_end_panel';
+  radiusCm: number;
+  curveSegments: 16;
+  corner: 'front_right';
+  thicknessCm: number;
+  contourPointsCm: Array<{ x: number; y: number; z: number }>;
+  arcPointsCm: Array<{ x: number; y: number; z: number }>;
+}
+
 export interface WardrobeSceneObjectSpec {
   name: string; // WRD_<krahu>_<nr>_<pjesa>
   layer: WardrobeSceneLayer;
@@ -41,6 +51,8 @@ export interface WardrobeSceneObjectSpec {
   materialId: string;
   isReflectiveMirror?: boolean;
   rotationDeg?: number;
+  shape?: 'rect' | 'curved';
+  curvedGeometry?: WardrobeCurvedGeometrySpec;
   boundsCm: {
     x: number;
     y: number;
@@ -60,6 +72,9 @@ export interface WardrobeBuildPayload {
   kind: 'wardrobe';
   projectId: string;
   units: 'cm';
+  coordinateSystem?: '3dsMax_Zup_RightHanded';
+  axisMapping?: '(x, -z, y)';
+  determinant?: 1;
   highLodBackAndGrooves: boolean;
   viewportState?: {
     doorsOpen: boolean;
@@ -77,9 +92,17 @@ export interface WardrobeBuildPayload {
 type LocalBox = { x: number; y: number; z: number; w: number; d: number; h: number };
 
 function roundCm(val: number): number {
-  return Math.round(val * 1000) / 1000;
+  const r = Math.round(val * 1000) / 1000;
+  return r === 0 ? 0 : r;
 }
 
+/**
+ * Transformon kutinë lokale (cm) në koordinata 3ds Max Z-up *right-handed* (`det = +1`):
+ *   `(Max.X, Max.Y, Max.Z) = (Three.X, -Three.Z, Three.Y)`
+ * Frontet e Krahut A (`local.y = d`) drejtohen nga `-Max.Y` (`boundsCm.y < 0`),
+ * Krahu B (`+90°`, muri i majtë) shtrihet në `-Max.Y` me frontet drejt `+Max.X`,
+ * Krahu C (`-90°`, muri i djathtë) shtrihet në `-Max.Y` me frontet drejt `-Max.X`.
+ */
 function transformArmBox(
   arm: 'A' | 'B' | 'C',
   originX: number,
@@ -88,10 +111,10 @@ function transformArmBox(
   local: LocalBox
 ): LocalBox {
   if (arm === 'B') {
-    // +90 deg on left wall: local y (0=wall, d=front) -> +X, local x (0..w) -> descending Y from originY+modW down to originY
+    // +90 deg on left wall: local y (0=wall, d=front) -> +X, local x (0..w) -> -Y from -originY down to -(originY+modW)
     return {
       x: roundCm(originX + local.y),
-      y: roundCm(originY + modW - local.x - local.w),
+      y: roundCm(-(originY + modW - local.x)),
       z: roundCm(local.z),
       w: roundCm(local.d),
       d: roundCm(local.w),
@@ -99,10 +122,10 @@ function transformArmBox(
     };
   }
   if (arm === 'C') {
-    // -90 deg on right wall (originX = right wall X): local y -> -X, local x -> +Y
+    // -90 deg on right wall (originX = right wall X): local y -> -X, local x -> -Y
     return {
       x: roundCm(originX - local.y - local.d),
-      y: roundCm(originY + local.x),
+      y: roundCm(-(originY + local.x + local.w)),
       z: roundCm(local.z),
       w: roundCm(local.d),
       d: roundCm(local.w),
@@ -111,7 +134,7 @@ function transformArmBox(
   }
   return {
     x: roundCm(originX + local.x),
-    y: roundCm(originY + local.y),
+    y: roundCm(-(originY + local.y + local.d)),
     z: roundCm(local.z),
     w: roundCm(local.w),
     d: roundCm(local.d),
@@ -129,7 +152,7 @@ function transformArmPivot(
   if (arm === 'B') {
     return {
       x: roundCm(originX + local.y),
-      y: roundCm(originY + modW - local.x),
+      y: roundCm(-(originY + modW - local.x)),
       z: roundCm(local.z),
       axis: 'Z',
     };
@@ -137,16 +160,71 @@ function transformArmPivot(
   if (arm === 'C') {
     return {
       x: roundCm(originX - local.y),
-      y: roundCm(originY + local.x),
+      y: roundCm(-(originY + local.x)),
       z: roundCm(local.z),
       axis: 'Z',
     };
   }
   return {
     x: roundCm(originX + local.x),
-    y: roundCm(originY + local.y),
+    y: roundCm(-originY - local.y),
     z: roundCm(local.z),
     axis: 'Z',
+  };
+}
+
+function buildCurvedPanelGeometry(
+  arm: 'A' | 'B' | 'C',
+  originX: number,
+  originY: number,
+  modW: number,
+  localX0: number,
+  localY0: number,
+  panelW: number,
+  panelD: number,
+  zBottomCm: number,
+  radiusCm: number,
+  thicknessCm: number
+): WardrobeCurvedGeometrySpec {
+  const curveSegments = 16 as const;
+  const r = roundCm(Math.min(radiusCm, panelW * 0.48, panelD * 0.75));
+  const toWorldPt = (lx: number, ly: number) => {
+    const p = transformArmPivot(arm, originX, originY, modW, { x: lx, y: ly, z: zBottomCm });
+    return { x: p.x, y: p.y, z: p.z };
+  };
+
+  // Quadratic Bezier P0=(w, d-r) -> P1=(w, d) -> P2=(w-r, d) matching WardrobeThreeView.addRoundedShelf
+  const p0x = localX0 + panelW;
+  const p0y = localY0 + panelD - r;
+  const p1x = localX0 + panelW;
+  const p1y = localY0 + panelD;
+  const p2x = localX0 + panelW - r;
+  const p2y = localY0 + panelD;
+
+  const arcPointsCm: Array<{ x: number; y: number; z: number }> = [];
+  for (let i = 0; i <= curveSegments; i += 1) {
+    const t = i / curveSegments;
+    const omt = 1 - t;
+    const lx = omt * omt * p0x + 2 * omt * t * p1x + t * t * p2x;
+    const ly = omt * omt * p0y + 2 * omt * t * p1y + t * t * p2y;
+    arcPointsCm.push(toWorldPt(lx, ly));
+  }
+
+  const contourPointsCm = [
+    toWorldPt(localX0, localY0),
+    toWorldPt(localX0 + panelW, localY0),
+    ...arcPointsCm,
+    toWorldPt(localX0, localY0 + panelD),
+  ];
+
+  return {
+    kind: 'rounded_end_panel',
+    radiusCm: r,
+    curveSegments,
+    corner: 'front_right',
+    thicknessCm: roundCm(thicknessCm),
+    contourPointsCm,
+    arcPointsCm,
   };
 }
 
@@ -737,43 +815,99 @@ function buildModuleSceneObjects(
   // STANDARD & SPECIALTY WARDROBES
   const sideStartZ = mod.plinthSideMode === 'sidesToFloor' ? 0 : mod.plinthCm;
   const sideH = mod.plinthSideMode === 'sidesToFloor' ? hcCm + mod.plinthCm : hcCm;
+  const isCurvedOpenEnd =
+    Boolean(mod.hasCurvedEnd) && (mod.presetKind === 'OpenTower' || mod.doorSystem === 'Open');
+  const curvedRadius = Math.min(w * 0.45, d * 0.68);
 
-  pushObj(
-    {
-      name: `${prefix}_AnaMajtas`,
+  pushObj({
+    name: `${prefix}_AnaMajtas`,
+    layer: 'karkasë',
+    moduleId: mod.id,
+    materialId: matId,
+    localBounds: { x: 0, y: 0, z: sideStartZ, w: tCm, d, h: sideH },
+  });
+
+  if (isCurvedOpenEnd) {
+    // OpenTower me skaj të lakuar: shtyllë këndore e pasme + fund/tavan i lakuar (pa panel anësor të djathtë)
+    pushObj({
+      name: `${prefix}_ShtyllaKendore`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
-      localBounds: { x: 0, y: 0, z: sideStartZ, w: tCm, d, h: sideH },
-    }
-  );
-  pushObj(
-    {
+      localBounds: {
+        x: w - tCm,
+        y: 1.4,
+        z: mod.plinthCm + tCm,
+        w: tCm,
+        d: tCm,
+        h: Math.max(4, hcCm - 2 * tCm),
+      },
+    });
+    pushObj({
+      name: `${prefix}_Poshte`,
+      layer: 'karkasë',
+      moduleId: mod.id,
+      materialId: matId,
+      shape: 'curved',
+      curvedGeometry: buildCurvedPanelGeometry(
+        arm,
+        xOffsetCm,
+        yOffsetCm,
+        w,
+        0,
+        0,
+        w,
+        d,
+        mod.plinthCm,
+        curvedRadius,
+        tCm
+      ),
+      localBounds: { x: 0, y: 0, z: mod.plinthCm, w, d, h: tCm },
+    });
+    pushObj({
+      name: `${prefix}_Lart`,
+      layer: 'karkasë',
+      moduleId: mod.id,
+      materialId: matId,
+      shape: 'curved',
+      curvedGeometry: buildCurvedPanelGeometry(
+        arm,
+        xOffsetCm,
+        yOffsetCm,
+        w,
+        0,
+        0,
+        w,
+        d,
+        mod.plinthCm + hcCm - tCm,
+        curvedRadius,
+        tCm
+      ),
+      localBounds: { x: 0, y: 0, z: mod.plinthCm + hcCm - tCm, w, d, h: tCm },
+    });
+  } else {
+    pushObj({
       name: `${prefix}_AnaDjathtas`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
       localBounds: { x: w - tCm, y: 0, z: sideStartZ, w: tCm, d, h: sideH },
-    }
-  );
-  pushObj(
-    {
+    });
+    pushObj({
       name: `${prefix}_Poshte`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
       localBounds: { x: tCm, y: 0, z: mod.plinthCm, w: w - 2 * tCm, d, h: tCm },
-    }
-  );
-  pushObj(
-    {
+    });
+    pushObj({
       name: `${prefix}_Lart`,
       layer: 'karkasë',
       moduleId: mod.id,
       materialId: matId,
       localBounds: { x: tCm, y: 0, z: mod.plinthCm + hcCm - tCm, w: w - 2 * tCm, d, h: tCm },
-    }
-  );
+    });
+  }
 
   if (mod.plinthCm > 0 && mod.plinthSideMode !== 'sidesToFloor') {
     pushObj({
@@ -985,20 +1119,54 @@ function buildModuleSceneObjects(
         const count = zone.shelfCount ?? 4;
         const step = zone.heightCm / (count + 1);
         for (let s = 1; s <= count; s += 1) {
-          pushObj({
-            name: `${prefix}_B${bIdx + 1}_Raft_${zIdx + 1}_${s}`,
-            layer: 'brendësi',
-            moduleId: mod.id,
-            materialId: matId,
-            localBounds: {
-              x: bayCursorX + tCm,
-              y: 2,
-              z: currentZ + s * step,
-              w: Math.max(10, bw - 2 * tCm),
-              d: d - 4,
-              h: tCm,
-            },
-          });
+          const shelfZ = currentZ + s * step - tCm / 2;
+          if (isCurvedOpenEnd && bIdx === bays.length - 1) {
+            const curvedShelfW = Math.max(10, bw - tCm);
+            const curvedShelfD = Math.max(10, d - 2);
+            pushObj({
+              name: `${prefix}_B${bIdx + 1}_Raft_${zIdx + 1}_${s}`,
+              layer: 'brendësi',
+              moduleId: mod.id,
+              materialId: matId,
+              shape: 'curved',
+              curvedGeometry: buildCurvedPanelGeometry(
+                arm,
+                xOffsetCm,
+                yOffsetCm,
+                w,
+                bayCursorX,
+                0,
+                curvedShelfW,
+                curvedShelfD,
+                shelfZ,
+                curvedRadius,
+                tCm
+              ),
+              localBounds: {
+                x: bayCursorX,
+                y: 0,
+                z: shelfZ,
+                w: curvedShelfW,
+                d: curvedShelfD,
+                h: tCm,
+              },
+            });
+          } else {
+            pushObj({
+              name: `${prefix}_B${bIdx + 1}_Raft_${zIdx + 1}_${s}`,
+              layer: 'brendësi',
+              moduleId: mod.id,
+              materialId: matId,
+              localBounds: {
+                x: bayCursorX + tCm,
+                y: 2,
+                z: shelfZ,
+                w: Math.max(10, bw - 2 * tCm),
+                d: d - 4,
+                h: tCm,
+              },
+            });
+          }
         }
       } else if (zone.kind === 'Drawers') {
         const count = zone.drawerCount ?? 4;
@@ -1268,6 +1436,9 @@ export function buildWardrobePayload(
     kind: 'wardrobe',
     projectId: config.projectId ?? crypto.randomUUID(),
     units: 'cm',
+    coordinateSystem: '3dsMax_Zup_RightHanded',
+    axisMapping: '(x, -z, y)',
+    determinant: 1,
     highLodBackAndGrooves,
     viewportState: {
       doorsOpen,

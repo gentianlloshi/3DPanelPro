@@ -118,11 +118,10 @@ export function convertMaxZUpToThreeYUp(maxCoords: {
 }
 
 /**
- * Shkallëzon kutinë kufizuese nga `cm` (në Y-up/lokale të payload-it) në `mm`
- * duke zbatuar transformimin (Max.X, Max.Y, Max.Z) = (xMm, -zMm, yMm) mbi koordinatat lokale.
- * Shënim: në payload-et tona (`wardrobePayload`, `hallwayPayload`, `tvFurniturePayload`),
- * `boundsCm` ruhet tashmë me akset lokale `(x=gjerësia, y=thellësia, z=lartësia)` në `cm`,
- * kështu konvertimi i tyre i drejtpërdrejtë në `mm` kryhet para aplikimit të origjinës së projektit.
+ * Shkallëzon kutinë kufizuese nga `cm` në `mm` (`× 10`).
+ * Në payload-et tona (`wardrobePayload`, `hallwayPayload`, `tvFurniturePayload`),
+ * `boundsCm` konvertohet paraprakisht në hapësirën kanonike *right-handed* 3ds Max `Z-up`
+ * (`det = +1`, frontet drejt `-Max.Y`), kështu ky funksion kryen shkallëzimin e pastër `cm -> mm`.
  */
 export function convertLocalCmBoundsToMm(boundsCm: {
   x: number;
@@ -355,6 +354,7 @@ export function buildProjectPayload(
           name: o.name,
           layer: o.layer,
           materialId: o.materialId,
+          ...(typeof o.rotationDeg === 'number' ? { rotationDeg: o.rotationDeg } : {}),
           maxBoundsMm: convertLocalCmBoundsToMm(o.boundsCm),
           ...(mappedOpen ? { openState: mappedOpen } : {}),
         };

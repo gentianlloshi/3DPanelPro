@@ -3,7 +3,7 @@
 > **Shënim:** Ky skedar gjenerohet automatikisht nga kapitujt modularë në `docs/ssot/` përmes komandës `npm run build:docs` (`scripts/compileSsot.mjs`). Mos e editoni direkt këtë skedar — editoni kapitujt përkatës në `docs/ssot/`.
 
 - **Versioni:** `v3.0.0`
-- **Data e Kompilimit:** 2026-11-30
+- **Data e Kompilimit:** 2026-12-01
 - **Kapituj të Përfshirë:** 20
 
 ## Tabela e Përmbajtjes
@@ -470,23 +470,24 @@ Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/services/maxBridge.ts`, `se
 - **Trajtimi i Gabimeve:** Klasa `BridgeError` kap gabimet e urës me kode specifike (`BridgeErrorCode`).
 
 ## 2. Konvertimi i Koordinatave `Y-up` ⇄ `Z-up` & Njësive (`cm → mm`)
-- `kitchenBuildRequest.ts`, Dollapi, Korridori, Mobiljet TV dhe motori arkitekturor LRGX serializojnë përmasat në **`cm`** (`"units": "cm"`), ndërsa `LinkageDoor` operon në **`mm`**.
+- `kitchenBuildRequest.ts`, Dollapi (`wardrobePayload.ts`), Korridori (`hallwayPayload.ts`), Mobiljet TV (`tvFurniturePayload.ts`) dhe motori arkitekturor LRGX serializojnë përmasat në **`cm`** (`"units": "cm"`), ndërsa `LinkageDoor` operon në **`mm`**.
 - Gjatë konvertimit për 3ds Max, shkallëzimi `cm → mm` (`× 10`) aplikohet **para** mapimit të boshteve (`xMm = xCm * 10`, `yMm = yCm * 10`, `zMm = zCm * 10`).
 - **Rregulli i Prerë *Right-Handed* ($\det = +1$, pa pasqyrim):**
   $$(\text{Max.X},\ \text{Max.Y},\ \text{Max.Z}) = (\text{xMm},\ -\text{zMm},\ \text{yMm})$$
-  Ky transformim garanton ruajtjen e normaleve dhe orientimit `L-Shape`/`U-Shape` (një rrotullim rreth boshtit vertikal `Y` në Three.js mapohet në rotacion rreth boshtit vertikal `Z` në 3ds Max).
+  `wardrobePayload.ts`, `hallwayPayload.ts` dhe `tvFurniturePayload.ts` i konvertojnë të gjitha `boundsCm`, `openBoundsCm` dhe `hingePivotCm` në hapësirën kanonike Z-up (`coordinateSystem: '3dsMax_Zup_RightHanded'`, `determinant: 1`), kështu frontet e Krahut A drejtohen drejt **`-Max.Y`**, Krahu B (`+90°`) shtrihet drejt `-Max.Y` duke shikuar `+Max.X` dhe Krahu C (`-90°`) shtrihet drejt `-Max.Y` duke shikuar `-Max.X`.
 
-## 3. Transferimi i Stadit Hapur/Mbyllur (`openState` / `viewportState`)
+## 3. Transferimi i Stadit Hapur/Mbyllur (`openState` / `viewportState`) & Gjeometria e Veçantë
 - Gjendjet e kanatave dhe sirtarëve (`doorsOpen`, `doorsHidden`, `openAngleDeg`, `openRotXDeg`, `pullOutMm`, `slideOffsetMm`) transmetohen automatikisht në payload-et e ndërtimit drejt 3ds Max:
-  - Kanatat rrotulluese eksportojnë këndin real të hapjes (p.sh. 90° ose 135° për bifold).
-  - Sirtarët eksportojnë zhvendosjen e tërheqjes (`pullOutMm = 350 mm`).
-  - Dyer me xhep eksportojnë pozicionet e kanatave teleskopike dhe kapakun e xhepit (`LinkageSystem_CoverDoor`).
+  - Kanatat rrotulluese eksportojnë këndin real të hapjes dhe `hingePivotCm` në `-Max.Y`.
+  - Sirtarët eksportojnë zhvendosjen e tërheqjes dhe `openBoundsCm` të zhvendosura drejt frontit (`-Max.Y`).
+  - `OpenTower` me `hasCurvedEnd: true` (`wardrobePayload.ts`) serializohet me `shape: 'curved'` + `curvedGeometry` (`radiusCm`, `curveSegments: 16`, `contourPointsCm`, `arcPointsCm`) dhe `_ShtyllaKendore` (pa `_AnaDjathtas`).
+  - Dyer me xhep (`generateMaxScriptEmitter` në `linkageDoorSolver.ts`) gjenerojnë xhepin me zgavër 5-paneleshe `18mm` + ndarës, 4 profile `20×40mm` + xham `8mm`, rrota anti-sway, amortizatorë, shirit dyshemeje, dorezë të inkasuar dhe kinematikën 3-aksëshe **Pivot & Slide** (`X_Position`, `Y_Position`, `Z_Rotation`) për `LinkageSystem_CoverDoor`.
 
 ## 4. Receta e Ndërtesës LRGX dhe Placements `1:N` (`encodeLrgxRecipePayload`)
 - `encodeLrgxRecipePayload(settings, placements)` serializon strukturën e plotë shumëkatëshe LRGX në JSON Schema v3/v4 (`engine_version: "0.6"`, `units: "cm"`):
-  - Konturi i jashtëm poligonal dhe nivelet e dyshemesë/tavanit.
-  - Muret ndarëse të brendshme (`interiorWalls`) dhe dhomat/zonat funksionale (`rooms: LrgxRoomZone[]`).
-  - Çatitë (Hip, Gable, Shed, Mansard, Flat), shkallët e drejta dhe hapjet e dyerve/dritareve.
+  - Konturi i jashtëm poligonal, muret ndarëse të brendshme (`interiorWalls`) dhe dhomat/zonat funksionale (`rooms: LrgxRoomZone[]`).
+  - Timpanët trekëndorë të çatisë Gable (`gableEndWalls`: `LRGX_GableEnds_1..2`) dhe pllaka e sipërme (`topSlab`: `LRGX_TopSlab`) nga burimi i unifikuar `lrgxMath.ts`.
+  - Të gjitha fushat Schema v4 në `params` (`entranceSteps`, `entryDrop`, `entryCount`, `entryTread`, `entryMargin`, `entryLanding`, `autoTerraces`, `terraceRail`, `postSpacing`, `infillSpacing`, `levelsJSON`, `terracesJSON`) dhe skripti plotësues `generateLrgxMaxScriptEmitter`.
   - Pozicionimet `modulePlacements` të të gjitha mobiljeve të ndërlidhura me katin, dhomën, murin W# dhe offset-in cm.
 
 ## 5. Serveri Lokal MCP (`3dpanel-mcp` — 20 Mjete)
@@ -632,7 +633,7 @@ Data: 2026-11-21 | Versioni: `v2.8.5` | Burimi: `src/`
 
 # 12. Testimi dhe Cilësia
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
+Data: 2026-12-01 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
 
 ## Gjendja e Ekzekutimit dhe Mjedisit
 - **Menaxheri i Paketave & Varësitë:** `package.json` deklaron në mënyrë eksplicite `jspdf` (`^4.2.1`), `jspdf-autotable`, `exceljs`, `qrcode` (+ `@types/qrcode`), `three`, `react` 19 dhe `lucide-react` (`html2pdf.js` është hequr plotësisht). Lockfile-i i repos është `bun.lock` (me përputhshmëri me `npm install`).
@@ -640,7 +641,7 @@ Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.
 - **Ndarja e Chunks në Vite (`vite.config.ts`):** Bundle-i ndahet në `vendor-three`, `vendor-pdf` (`jspdf`, `jspdf-autotable`, `qrcode`), `vendor-excel` (`exceljs`), `vendor-icons` dhe `vendor-react`, duke garantuar ngarkim të shpejtë të pavarur.
 - **Paralajmërimi WebGL në Teste (`BUG-014`):** `THREE.WebGLRenderer: Error creating WebGL context` shfaqet në stderr gjatë ekzekutimit headless në JSDOM (sepse JSDOM nuk ofron WebGL kontekst të plotë), por izolohet me siguri nga `useWebglGuard` / `ErrorBoundary` dhe nuk pengon kalimin e testeve. Pastrimi i plotë me `disposeThreeSubtree()` shmang rrjedhjet e memories (VRAM leak).
 - **Protokolli MCP & Inspektimi Live:** Serveri `3dpanel-mcp` (20 mjete në portën `3945`) testohet me teste të automatizuara protokollare dhe lejon vërtetim vizual live përmes `capture_viewport`.
-- **Rezultatet e Verifikimit:** **405/405 teste në 30 skedarë** kalojnë 100% me Vitest:
+- **Rezultatet e Verifikimit:** **409/409 teste në 31 skedarë** kalojnë 100% me Vitest:
   - `app.test.tsx` (41): Undo/Redo, eksport PDF/BOM, navigim Home 3×2, presete, kanata hapur/mbyllur, panele të palosshme, eksport 2D White Mode.
   - `specV2.test.tsx` (26): Specifikimet PartSpec v2, katalogu, qoshet, distancat e qarkullimit të ishullit (walkway clearance >= 90cm).
   - `lrgxMath.test.ts` (26): Gjeometria e konturit LRGX, poligonet, llogaritja e mureve dhe niveleve.
@@ -670,7 +671,8 @@ Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.
   - `lrgxSprint3.test.tsx` (5): Editori 2D SVG, çatia Hip, Undo/Redo LRGX dhe integrimi në 3D.
   - `mcpServer.test.ts` (4): Testet e serverit MCP dhe shpërndarja e thirrjeve.
   - `lrgxBuilding3d.test.ts` (4): Gjenerimi i gjeometrive 3D të ndërtesës pa operacione CSG.
-  - `mcpStdio.test.ts`: Transporti i standardeve të hyrje/daljeve për MCP CLI.
+  - `mcpStdio.test.ts` (7): Transporti i standardeve të hyrje/daljeve për MCP CLI.
+  - `p0ParityFixes.test.ts` (4): Pariteti P0 React ⇄ 3ds Max (`LRGX_GableEnds` + `LRGX_TopSlab` + Schema v4 `params`, kontrata *right-handed* `-Max.Y` te Dollapi/Korridori/TV/`BUILD_PROJECT`, `OpenTower` me `hasCurvedEnd`, dhe `LinkageDoor` me zgavër 5-paneleshe + *Pivot & Slide* 3-aksësh).
 
 ---
 

@@ -115,18 +115,18 @@ describe('WebView ↔ 3ds Max Parity & Open/Closed State Transfer', () => {
     expect(openPayload.viewportState).toEqual({ doorsOpen: true, doorsHidden: false });
     expect(hiddenPayload.viewportState).toEqual({ doorsOpen: false, doorsHidden: true });
 
-    // Arm B (+90°) and Arm C (-90°) start cleanly outside Arm A depth [0..60]
+    // Arm B (+90°) and Arm C (-90°) start cleanly outside Arm A depth [-60..0] toward -Max.Y
     const armBObjects = openPayload.objects.filter((o) => o.name.startsWith('WRD_B_'));
     const armCObjects = openPayload.objects.filter((o) => o.name.startsWith('WRD_C_'));
     expect(armBObjects.length).toBeGreaterThan(0);
     expect(armCObjects.length).toBeGreaterThan(0);
     for (const obj of armBObjects) {
       expect(obj.rotationDeg).toBe(90);
-      expect(obj.boundsCm.y).toBeGreaterThanOrEqual(59.9);
+      expect(obj.boundsCm.y + obj.boundsCm.d).toBeLessThanOrEqual(-59.9);
     }
     for (const obj of armCObjects) {
       expect(obj.rotationDeg).toBe(-90);
-      expect(obj.boundsCm.y).toBeGreaterThanOrEqual(59.9);
+      expect(obj.boundsCm.y + obj.boundsCm.d).toBeLessThanOrEqual(-59.9);
     }
 
     // TopRow and composite BedBridge parts emitted
@@ -134,11 +134,11 @@ describe('WebView ↔ 3ds Max Parity & Open/Closed State Transfer', () => {
     expect(openPayload.objects.some((o) => o.name.includes('_UrePoshte'))).toBe(true);
     expect(openPayload.objects.some((o) => o.name.includes('_PanelTapicuar'))).toBe(true);
 
-    // Open drawers receive pullOutCm > 0 and shifted openBoundsCm.y
+    // Open drawers receive pullOutCm > 0 and shift toward -Max.Y (front of cabinet)
     const openDrawer = openPayload.objects.find((o) => o.name.includes('_Sirtar_') && !o.name.includes('_Doreze') && !o.name.includes('_Kuti'));
     expect(openDrawer?.openState?.isOpen).toBe(true);
     expect(openDrawer?.openState?.pullOutCm).toBeGreaterThan(0);
-    expect(openDrawer?.openState?.openBoundsCm?.y).toBeGreaterThan(openDrawer!.boundsCm.y);
+    expect(openDrawer?.openState?.openBoundsCm?.y).toBeLessThan(openDrawer!.boundsCm.y);
 
     // Hinged doors receive openAngleDeg when open, and doorsHidden turns off isOpen + sets isHidden
     const openDoor = openPayload.objects.find((o) => o.layer === 'dyer' && o.name.includes('_Kanata_'));
@@ -204,7 +204,7 @@ describe('WebView ↔ 3ds Max Parity & Open/Closed State Transfer', () => {
     expect(armBObjects.length).toBeGreaterThan(0);
     for (const obj of armBObjects) {
       expect(obj.rotationDeg).toBe(90);
-      expect(obj.boundsCm.y).toBeGreaterThanOrEqual(37.9);
+      expect(obj.boundsCm.y + obj.boundsCm.d).toBeLessThanOrEqual(-37.9);
     }
 
     // Bench cushion, acoustic base, hat shelf, hanging rod, TopBox door all emitted
@@ -218,7 +218,7 @@ describe('WebView ↔ 3ds Max Parity & Open/Closed State Transfer', () => {
     const drw = openPayload.objects.find((o) => o.name.includes('_Sirtar_') && !o.name.includes('_Kuti') && !o.name.includes('_Doreze'));
     expect(drw?.openState?.isOpen).toBe(true);
     expect(drw?.openState?.pullOutCm).toBeGreaterThan(0);
-    expect(drw?.openState?.openBoundsCm?.y).toBeGreaterThan(drw!.boundsCm.y);
+    expect(drw?.openState?.openBoundsCm?.y).toBeLessThan(drw!.boundsCm.y);
 
     const topDoor = openPayload.objects.find((o) => o.name.includes('_TopBox_Kanata_1'));
     expect(topDoor?.openState?.isOpen).toBe(true);
@@ -245,7 +245,7 @@ describe('WebView ↔ 3ds Max Parity & Open/Closed State Transfer', () => {
     const drawer = openPayload.objects.find((o) => o.name.endsWith('_Sirtar_1'));
     expect(drawer?.openState?.isOpen).toBe(true);
     expect(drawer?.openState?.pullOutCm).toBeGreaterThan(0);
-    expect(drawer?.openState?.openBoundsCm?.y).toBeGreaterThan(drawer!.boundsCm.y);
+    expect(drawer?.openState?.openBoundsCm?.y).toBeLessThan(drawer!.boundsCm.y);
   });
 
   it('5. Linkage Door transfers viewportState, avoids double-shift kinematics, and includes LinkageSystem_CoverDoor in MaxScript', () => {
