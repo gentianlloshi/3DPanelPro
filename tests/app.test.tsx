@@ -804,7 +804,7 @@ describe('Home module launcher and multi-module navigation', () => {
       />
     );
 
-    expect(screen.getByText(/3DPanel v2\.\d+\.\d+ · Studio & Prodhim/)).toBeTruthy();
+    expect(screen.getByText(/3DPanel v\d+\.\d+\.\d+ · Studio & Prodhim/)).toBeTruthy();
     expect(screen.getByText('Zgjidhni modulin me të cilin dëshironi të punoni')).toBeTruthy();
 
     const expectedModules: Array<{ cta: RegExp; id: string }> = [

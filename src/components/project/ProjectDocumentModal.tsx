@@ -545,7 +545,7 @@ export const ProjectDocumentModal: React.FC<ProjectDocumentModalProps> = ({
                   Projekti i Unifikuar (Multi-Dhomë &amp; IndexedDB)
                 </h2>
                 <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  v2.12.0 · mm / Z-up
+                  v3.1.0 · mm / Z-up
                 </span>
               </div>
               <p className="text-xs text-zinc-400 truncate">

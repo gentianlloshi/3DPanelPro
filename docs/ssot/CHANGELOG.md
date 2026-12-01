@@ -2,7 +2,7 @@
 
 Data: 2026-12-01
 Versioni: `v3.1.0`
-Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`, `docs/audit/v3.0.0/`
+Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`, `docs/audit/`
 
 ## [3.1.0] - 2026-12-01
 ### Shtuar & Përmirësuar (Pariteti i Detajeve Arkitekturore & Gjeometrisë 3D — `feat/v3.1-geometry-parity`)

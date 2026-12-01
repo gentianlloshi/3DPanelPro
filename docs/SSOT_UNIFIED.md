@@ -34,7 +34,7 @@
 
 # 00. Përmbledhje e Produktit
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `src/components/ModuleLauncherHome.tsx`, `src/components/lrgx/BuildingWorkspace.tsx`, `src/context/LrgxBuildingContext.tsx`, `server/mcp/`, `src/components/project/ProjectDocumentModal.tsx`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/App.tsx`, `src/components/ModuleLauncherHome.tsx`, `src/components/lrgx/BuildingWorkspace.tsx`, `src/context/LrgxBuildingContext.tsx`, `server/mcp/`, `src/components/project/ProjectDocumentModal.tsx`
 
 ## Çfarë është 3DPanel Studio?
 3DPanel Studio është një platformë web e avancuar (React 19 me TypeScript, Vite 8, Tailwind CSS v4 dhe Three.js) që shërben si konfigurator modular inxhinierik për **5 linja mobiljesh** dhe **1 motor të plotë arkitekturor ndërtese (`LRGX`)**:
@@ -73,7 +73,7 @@ Aplikacioni integron Standardin 4-Zonal UI/UX (`UnifiedTopHeaderBar`, `UnifiedVi
 
 # 01. Arkitektura
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/costingEngine.ts`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/App.tsx`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/costingEngine.ts`
 
 ## Stack-u Teknologjik
 - **Frontend Framework:** React 19 me TypeScript.
@@ -109,7 +109,7 @@ Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `server/mcp/`, `s
 
 # 02. Harta e Kodit
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/`, `server/mcp/`, `tests/`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/`, `server/mcp/`, `tests/`
 
 ## Pema e Skedarëve dhe Përgjegjësitë
 - `src/main.tsx`: Pika e hyrjes së aplikacionit React.
@@ -447,7 +447,7 @@ Data: 2026-11-23 | Versioni: `v2.11.0` | Burimi: `src/services/cad2dStandard.ts`
 
 # 08. Ura me 3ds Max & Serveri MCP
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/services/maxBridge.ts`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx`, `src/services/linkageDoorSolver.ts`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/services/maxBridge.ts`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx`, `src/services/linkageDoorSolver.ts`
 
 ## 1. Protokolli i Komunikimit WebView2 (`3dpanel.msg.v2`)
 - **Skema e Kërkesës (Request Schema):** `BRIDGE_SCHEMA_REQ = '3dpanel.msg.v2'` (`src/services/maxBridge.ts` & `src/services/kitchenBuildRequest.ts` me 18 `BaseModuleType` të katalogut `2026.11.1`).
@@ -529,7 +529,7 @@ Të 5 vertikalet (`Kuzhinë`, `Dollap`, `Garderobë`, `Mobilje TV`, `Dyer Pocket
 
 # 10. Katalogu i Veçorive dhe Statusi
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/`, `server/mcp/`, `tests/`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/`, `server/mcp/`, `tests/`
 
 | Veçoria | Statusi | Skedarët Kryesorë | Testet |
 | :--- | :--- | :--- | :--- |

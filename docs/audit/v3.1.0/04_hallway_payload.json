@@ -1,0 +1,474 @@
+{
+  "schema": "3dpanel.hallway.v1",
+  "projectId": "hallway-default-01",
+  "units": "cm",
+  "coordinateSystem": "3dsMax_Zup_RightHanded",
+  "axisMapping": "(x, -z, y)",
+  "determinant": 1,
+  "highLodBackAndGrooves": true,
+  "viewportState": {
+    "doorsOpen": true,
+    "doorsHidden": false
+  },
+  "config": {
+    "kind": "hallway",
+    "projectId": "hallway-default-01",
+    "wallLengthCm": 80,
+    "roomHeightCm": 265,
+    "layoutShape": "Straight",
+    "globalDoorStyle": "Flat",
+    "globalHandle": "LinearBar",
+    "globalMaterial": "OakWood",
+    "modulesA": [
+      {
+        "id": "hrw_shoe_tilt_4",
+        "presetKind": "ShoeCabinet",
+        "widthCm": 80,
+        "heightCm": 230,
+        "depthCm": 38,
+        "plinthCm": 8,
+        "benchHeightCm": 45,
+        "topBoxCm": 0,
+        "doorCount": 2,
+        "doorStyle": "Flat",
+        "handle": "LinearBar",
+        "material": "OakWood",
+        "hookCount": 0,
+        "shoeShelfCount": 4,
+        "drawerCount": 1,
+        "shelfCount": 2,
+        "hasMirror": false,
+        "hasSlattedBack": false,
+        "hasBenchCushion": false,
+        "cushionColor": "AnthraciteFabric",
+        "hasHangingRod": false,
+        "verticalDividers": 0,
+        "hasLedStrip": true,
+        "ledSensor": true
+      }
+    ],
+    "modulesB": []
+  },
+  "objects": [
+    {
+      "name": "HRW_A_1_AnaMajtas",
+      "layer": "karkasë",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0,
+        "y": -38,
+        "z": 8,
+        "w": 1.8,
+        "d": 38,
+        "h": 222
+      }
+    },
+    {
+      "name": "HRW_A_1_AnaDjathtas",
+      "layer": "karkasë",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 78.2,
+        "y": -38,
+        "z": 8,
+        "w": 1.8,
+        "d": 38,
+        "h": 222
+      }
+    },
+    {
+      "name": "HRW_A_1_Poshte",
+      "layer": "karkasë",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -38,
+        "z": 8,
+        "w": 76.4,
+        "d": 38,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "HRW_A_1_Lart",
+      "layer": "karkasë",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -38,
+        "z": 228.2,
+        "w": 76.4,
+        "d": 38,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "HRW_A_1_Plinth",
+      "layer": "karkasë",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0.2,
+        "y": -34.9,
+        "z": 0,
+        "w": 79.6,
+        "d": 34.5,
+        "h": 8
+      }
+    },
+    {
+      "name": "HRW_A_1_ShpinaHDF",
+      "layer": "karkasë",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "HDF_4mm",
+      "lod": "high",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.2,
+        "y": -1.4,
+        "z": 9.2,
+        "w": 77.6,
+        "d": 0.4,
+        "h": 219.6
+      }
+    },
+    {
+      "name": "HRW_A_1_NdaresSirtari",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -37.5,
+        "z": 209.6,
+        "w": 76.4,
+        "d": 37,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "HRW_A_1_LED",
+      "layer": "hardware",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 2,
+        "y": -27.2,
+        "z": 227.3,
+        "w": 76,
+        "d": 1.2,
+        "h": 0.8
+      }
+    },
+    {
+      "name": "HRW_A_1_B1_Raft_1",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -36.5,
+        "z": 75.5,
+        "w": 76.4,
+        "d": 35,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "HRW_A_1_B1_Raft_2",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -36.5,
+        "z": 142.1,
+        "w": 76.4,
+        "d": 35,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "HRW_A_1_B1_RaftKepucesh_1",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationXRad": 0.24,
+      "tiltGeometry": {
+        "rotationXRad": 0.24,
+        "rotationXDeg": 13.751,
+        "rawDepthCm": 34,
+        "rawThicknessCm": 1.53
+      },
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -35.694,
+        "z": 44.976,
+        "w": 76.4,
+        "d": 33.389,
+        "h": 9.568
+      }
+    },
+    {
+      "name": "HRW_A_1_B1_RaftKepucesh_2",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationXRad": 0.24,
+      "tiltGeometry": {
+        "rotationXRad": 0.24,
+        "rotationXDeg": 13.751,
+        "rawDepthCm": 34,
+        "rawThicknessCm": 1.53
+      },
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -35.694,
+        "z": 84.936,
+        "w": 76.4,
+        "d": 33.389,
+        "h": 9.568
+      }
+    },
+    {
+      "name": "HRW_A_1_B1_RaftKepucesh_3",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationXRad": 0.24,
+      "tiltGeometry": {
+        "rotationXRad": 0.24,
+        "rotationXDeg": 13.751,
+        "rawDepthCm": 34,
+        "rawThicknessCm": 1.53
+      },
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -35.694,
+        "z": 124.896,
+        "w": 76.4,
+        "d": 33.389,
+        "h": 9.568
+      }
+    },
+    {
+      "name": "HRW_A_1_B1_RaftKepucesh_4",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationXRad": 0.24,
+      "tiltGeometry": {
+        "rotationXRad": 0.24,
+        "rotationXDeg": 13.751,
+        "rawDepthCm": 34,
+        "rawThicknessCm": 1.53
+      },
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -35.694,
+        "z": 164.856,
+        "w": 76.4,
+        "d": 33.389,
+        "h": 9.568
+      }
+    },
+    {
+      "name": "HRW_A_1_Sirtar_1_Kuti",
+      "layer": "brendësi",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 3.1,
+        "y": -38,
+        "z": 213.7,
+        "w": 73.8,
+        "d": 33.5,
+        "h": 14
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "pullOutCm": 19.76,
+        "openBoundsCm": {
+          "x": 3.1,
+          "y": -57.76,
+          "z": 213.7,
+          "w": 73.8,
+          "d": 33.5,
+          "h": 14
+        }
+      }
+    },
+    {
+      "name": "HRW_A_1_Sirtar_1",
+      "layer": "dyer",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0.3,
+        "y": -39.8,
+        "z": 211.7,
+        "w": 79.4,
+        "d": 1.8,
+        "h": 18
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "pullOutCm": 19.76,
+        "openBoundsCm": {
+          "x": 0.3,
+          "y": -59.56,
+          "z": 211.7,
+          "w": 79.4,
+          "d": 1.8,
+          "h": 18
+        }
+      }
+    },
+    {
+      "name": "HRW_A_1_Sirtar_1_Doreze_1",
+      "layer": "hardware",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 25,
+        "y": -41.8,
+        "z": 219.9,
+        "w": 30,
+        "d": 2,
+        "h": 1.6
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "pullOutCm": 19.76,
+        "openBoundsCm": {
+          "x": 25,
+          "y": -61.56,
+          "z": 219.9,
+          "w": 30,
+          "d": 2,
+          "h": 1.6
+        }
+      }
+    },
+    {
+      "name": "HRW_A_1_Kanata_1",
+      "layer": "dyer",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0.15,
+        "y": -39.8,
+        "z": 8.15,
+        "w": 39.7,
+        "d": 1.8,
+        "h": 201.3
+      },
+      "hingePivotCm": {
+        "x": 0,
+        "y": -38,
+        "z": 8.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "HRW_A_1_Kanata_1_Doreze_1",
+      "layer": "hardware",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 35.7,
+        "y": -41.8,
+        "z": 99.8,
+        "w": 1.5,
+        "d": 2,
+        "h": 18
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "HRW_A_1_Kanata_2",
+      "layer": "dyer",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 40.15,
+        "y": -39.8,
+        "z": 8.15,
+        "w": 39.7,
+        "d": 1.8,
+        "h": 201.3
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -38,
+        "z": 8.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "HRW_A_1_Kanata_2_Doreze_1",
+      "layer": "hardware",
+      "moduleId": "hrw_shoe_tilt_4",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 42.8,
+        "y": -41.8,
+        "z": 99.8,
+        "w": 1.5,
+        "d": 2,
+        "h": 18
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    }
+  ],
+  "bomPartRowCount": 10,
+  "bomTotalPieceCount": 18,
+  "hardwareCount": 31
+}
