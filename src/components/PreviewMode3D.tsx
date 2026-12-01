@@ -25,7 +25,11 @@ import {
 } from '../types/kitchen';
 import { getKitchenModuleStructureSpec } from '../services/kitchenInteriorSpec';
 import { createCooktopOvenPlaceholder3D } from '../services/ovenPlaceholder3D';
-import { computeKitchenHandleBox, isHandleWithinPanel } from '../services/unifiedHandleGeometry';
+import {
+  computeKitchenHandleBox,
+  createUnifiedHandle3D,
+  isHandleWithinPanel,
+} from '../services/unifiedHandleGeometry';
 import { applyEdgedFacesToGroup, removeEdgedFacesFromGroup } from '../utils/threeEdgedFaces';
 import { useWebglGuard } from '../hooks/useWebglGuard';
 import { detectSoftwareGl, disposeThreeSubtree } from '../utils/webglUtils';
@@ -1752,6 +1756,9 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
       roughness: 0.22,
       metalness: 0.85,
     });
+    const ledStripMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+    });
     const handleWarnMat = new THREE.MeshStandardMaterial({
       color: 0xef4444,
       emissive: 0x991b1b,
@@ -2045,7 +2052,14 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
               }
             }
 
-            // Tall topBox
+            // Tall topBox & TallDisplay LED
+            if (mod.baseType === 'TallDisplay' && mod.hasLedStrip) {
+              const ledBar = new THREE.Mesh(new THREE.BoxGeometry(1.2, tallH - 8, 1.2), ledStripMat);
+              ledBar.name = `LED_TallDisplay_${mod.id}`;
+              ledBar.position.set(width / 2, tallPlinth + tallH / 2, depth - 3);
+              ledBar.renderOrder = 3;
+              modGroup.add(ledBar);
+            }
             const tallTop = tallPlinth + tallH;
             const topBoxH = topBoxEnabled && ceilingHeightCm ? ceilingHeightCm - tallTop - 3 : 0;
             if (topBoxEnabled && topBoxH >= 36) {
@@ -2166,6 +2180,16 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
                   1
                 );
               });
+              if (mod.hasLedStrip) {
+                const ledMesh = new THREE.Mesh(
+                  new THREE.BoxGeometry(Math.max(4, width - 6), 1.0, 1.2),
+                  ledStripMat
+                );
+                ledMesh.name = `LED_OpenShelf_${mod.id}`;
+                ledMesh.position.set(width / 2, plinthHeightCm + carcassH - 2.3, depth - 4);
+                ledMesh.renderOrder = 3;
+                modGroup.add(ledMesh);
+              }
             } else if (showInterior) {
               if (mod.baseType === 'StandardDoors' || mod.baseType === 'BaseBlindCorner') {
                 addWireBox(
@@ -2495,6 +2519,17 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
                 }
               }
             }
+            // Under-wall LED strip in PreviewMode3D
+            if (mod.hasLedStrip && wallWidthOverride) {
+              const underLed = new THREE.Mesh(
+                new THREE.BoxGeometry(Math.max(4, wallWidthOverride - 4), 1.0, 2.0),
+                ledStripMat
+              );
+              underLed.name = `LED_UnderWall_${mod.id}`;
+              underLed.position.set(wallOffset + wallWidthOverride / 2, wallBot - 0.5, wallD / 2);
+              underLed.renderOrder = 3;
+              modGroup.add(underLed);
+            }
             // Wall topBox
             const wallTopY = wallBot + wallH;
             const topBoxH = topBoxEnabled && ceilingHeightCm ? ceilingHeightCm - wallTopY - 3 : 0;
@@ -2645,7 +2680,24 @@ export const PreviewMode3D: React.FC<PreviewMode3DProps> = ({
           const localY = box.cy - offY;
           const localBaseZ = h.localInPivot ? h.z : h.z - offZ + zShift;
 
-          if (h.handleType === 'Knob') {
+          if (
+            h.handleType === 'LongVerticalBar' ||
+            h.handleType === 'RingPull' ||
+            h.handleType === 'HalfMoon' ||
+            h.handleType === 'Butterfly'
+          ) {
+            const pbrHandle = createUnifiedHandle3D({
+              type: h.handleType,
+              orientation: h.orientation,
+              lengthCm: h.orientation === 'horizontal' ? box.w : box.h,
+              material: mat,
+            });
+            pbrHandle.position.set(localX, localY, localBaseZ + 0.1);
+            pbrHandle.traverse((obj) => {
+              obj.renderOrder = 4;
+            });
+            targetParent.add(pbrHandle);
+          } else if (h.handleType === 'Knob') {
             const knobMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 0.95, 2.0, 14), mat);
             knobMesh.rotation.x = Math.PI / 2;
             knobMesh.position.set(localX, localY, localBaseZ + 0.4);

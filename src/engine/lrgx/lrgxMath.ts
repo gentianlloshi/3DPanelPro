@@ -59,14 +59,38 @@ export interface LrgxStairStep {
   depth: number;
   height: number;
   angleRad: number;
+  /** Drejtimi njësi 2D i krahut ku ndodhet ky hap (cm). */
+  dir?: { x: number; y: number };
+}
+
+export interface LrgxStairFlight {
+  start: LrgxPoint2D;
+  dir: { x: number; y: number };
+  lateral: { x: number; y: number };
+  runLength: number;
+  zStart: number;
+  zEnd: number;
+  steps: LrgxStairStep[];
+}
+
+export interface LrgxStairLandingBox {
+  center: { x: number; y: number; z: number };
+  width: number;
+  depth: number;
+  thickness: number;
+  angleRad: number;
 }
 
 export interface LrgxStairData {
   wallIndex: number;
+  stairKind: 1 | 2 | 3;
+  turnSide: 1 | 2;
   start: LrgxPoint2D;
   tangent: { x: number; y: number };
   inward: { x: number; y: number };
   steps: LrgxStairStep[];
+  flights: LrgxStairFlight[];
+  landingBox?: LrgxStairLandingBox;
   /** Poligoni 2D i vrimës në soletë (4 kulme në cm) për `THREE.Shape.holes`. */
   hole: LrgxPoint2D[];
   /** Poligoni 2D i sheshpushimit të sipërm. */
@@ -401,7 +425,7 @@ export function lrgxWallSubdivide(
   return { wallIndex, segmentLength, angleRad, xs, zs, cells };
 }
 
-/** Llogarit gjeometrinë e shkallëve dhe vrimën e soletës (`LRGX_StairData` në 0.6). */
+/** Llogarit gjeometrinë e shkallëve (të drejta, L-Shape, U-Shape) dhe vrimën e soletës (`LRGX_StairData` në 0.6). */
 export function lrgxStairData(settings: LrgxSettings, level = 0): LrgxStairData | null {
   if (!settings.stairs || settings.stories < 2 || settings.outline.length < 3) return null;
   const n = settings.outline.length;
@@ -423,6 +447,11 @@ export function lrgxStairData(settings: LrgxSettings, level = 0): LrgxStairData 
 
   const storyGap = settings.wallHeight + settings.floorThickness;
   const baseZ = (p1.z ?? 0) + level * storyGap;
+  const stairKind: 1 | 2 | 3 = settings.stairKind === 2 ? 2 : settings.stairKind === 3 ? 3 : 1;
+  const turnSide: 1 | 2 = settings.turnSide === 2 ? 2 : 1;
+  const turnSign = turnSide === 2 ? -1 : 1;
+  const turnDir = { x: tx * turnSign, y: ty * turnSign };
+
   const treadDepth = settings.stairRun / settings.stairSteps;
   const riserHeight = storyGap / settings.stairSteps;
 
@@ -435,51 +464,207 @@ export function lrgxStairData(settings: LrgxSettings, level = 0): LrgxStairData 
     z: baseZ,
   };
 
-  const steps: LrgxStairStep[] = [];
-  for (let i = 1; i <= settings.stairSteps; i++) {
-    const stepDist = treadDepth * (i - 0.5);
-    steps.push({
-      index: i,
-      center: {
-        x: start.x + inX * stepDist,
-        y: start.y + inY * stepDist,
-        z: baseZ + riserHeight * i - riserHeight * 0.5,
-      },
-      width: settings.stairWidth,
-      depth: treadDepth,
-      height: riserHeight,
-      angleRad,
-    });
-  }
+  const buildFlightSteps = (
+    flightStart: LrgxPoint2D,
+    dir: { x: number; y: number },
+    count: number,
+    zOffset: number,
+    startIndex: number
+  ): LrgxStairStep[] => {
+    const flightAngle = Math.atan2(dir.y, dir.x);
+    const out: LrgxStairStep[] = [];
+    for (let i = 1; i <= count; i++) {
+      const dist = treadDepth * (i - 0.5);
+      out.push({
+        index: startIndex + i - 1,
+        center: {
+          x: flightStart.x + dir.x * dist,
+          y: flightStart.y + dir.y * dist,
+          z: zOffset + riserHeight * i - riserHeight * 0.5,
+        },
+        width: settings.stairWidth,
+        depth: treadDepth,
+        height: riserHeight,
+        angleRad: flightAngle,
+        dir,
+      });
+    }
+    return out;
+  };
 
   const clearance = 5.0;
-  const halfW = settings.stairWidth * 0.5 + clearance;
-  const hole: LrgxPoint2D[] = [
-    { x: start.x - tx * halfW - inX * clearance, y: start.y - ty * halfW - inY * clearance },
-    { x: start.x + tx * halfW - inX * clearance, y: start.y + ty * halfW - inY * clearance },
-    {
-      x: start.x + tx * halfW + inX * (settings.stairRun + clearance),
-      y: start.y + ty * halfW + inY * (settings.stairRun + clearance),
-    },
-    {
-      x: start.x - tx * halfW + inX * (settings.stairRun + clearance),
-      y: start.y - ty * halfW + inY * (settings.stairRun + clearance),
-    },
-  ];
+  const steps: LrgxStairStep[] = [];
+  const flights: LrgxStairFlight[] = [];
+  let landingBox: LrgxStairLandingBox | undefined;
+  let hole: LrgxPoint2D[];
+  let landing: LrgxPoint2D[];
 
-  const landing: LrgxPoint2D[] = [
-    hole[2],
-    hole[3],
-    { x: hole[3].x + inX * settings.stairWidth, y: hole[3].y + inY * settings.stairWidth },
-    { x: hole[2].x + inX * settings.stairWidth, y: hole[2].y + inY * settings.stairWidth },
-  ];
+  if (stairKind === 1 || settings.stairSteps < 2) {
+    const flightSteps = buildFlightSteps(start, { x: inX, y: inY }, settings.stairSteps, baseZ, 1);
+    steps.push(...flightSteps);
+    flights.push({
+      start,
+      dir: { x: inX, y: inY },
+      lateral: { x: tx, y: ty },
+      runLength: settings.stairRun,
+      zStart: baseZ,
+      zEnd: baseZ + storyGap,
+      steps: flightSteps,
+    });
+
+    const halfW = settings.stairWidth * 0.5 + clearance;
+    hole = [
+      { x: start.x - tx * halfW - inX * clearance, y: start.y - ty * halfW - inY * clearance },
+      { x: start.x + tx * halfW - inX * clearance, y: start.y + ty * halfW - inY * clearance },
+      {
+        x: start.x + tx * halfW + inX * (settings.stairRun + clearance),
+        y: start.y + ty * halfW + inY * (settings.stairRun + clearance),
+      },
+      {
+        x: start.x - tx * halfW + inX * (settings.stairRun + clearance),
+        y: start.y - ty * halfW + inY * (settings.stairRun + clearance),
+      },
+    ];
+    landing = [
+      hole[2],
+      hole[3],
+      { x: hole[3].x + inX * settings.stairWidth, y: hole[3].y + inY * settings.stairWidth },
+      { x: hole[2].x + inX * settings.stairWidth, y: hole[2].y + inY * settings.stairWidth },
+    ];
+  } else if (stairKind === 2) {
+    const steps1 = Math.max(1, Math.floor(settings.stairSteps / 2));
+    const steps2 = Math.max(1, settings.stairSteps - steps1);
+    const run1 = treadDepth * steps1;
+    const run2 = treadDepth * steps2;
+    const zMid = baseZ + steps1 * riserHeight;
+    const landingD = Math.max(settings.stairWidth, settings.landingDepth);
+    const slabThick = Math.min(8, Math.max(4, riserHeight * 0.5));
+
+    const f1Steps = buildFlightSteps(start, { x: inX, y: inY }, steps1, baseZ, 1);
+    steps.push(...f1Steps);
+    flights.push({
+      start,
+      dir: { x: inX, y: inY },
+      lateral: { x: tx, y: ty },
+      runLength: run1,
+      zStart: baseZ,
+      zEnd: zMid,
+      steps: f1Steps,
+    });
+
+    const landCx = start.x + inX * (run1 + landingD * 0.5);
+    const landCy = start.y + inY * (run1 + landingD * 0.5);
+    landingBox = {
+      center: { x: landCx, y: landCy, z: zMid - slabThick * 0.5 },
+      width: settings.stairWidth,
+      depth: landingD,
+      thickness: slabThick,
+      angleRad: Math.atan2(inY, inX),
+    };
+
+    const f2Start: LrgxPoint2D = {
+      x: start.x + inX * (run1 + landingD - settings.stairWidth * 0.5) + turnDir.x * (settings.stairWidth * 0.5),
+      y: start.y + inY * (run1 + landingD - settings.stairWidth * 0.5) + turnDir.y * (settings.stairWidth * 0.5),
+      z: zMid,
+    };
+    const f2Steps = buildFlightSteps(f2Start, turnDir, steps2, zMid, steps1 + 1);
+    steps.push(...f2Steps);
+    flights.push({
+      start: f2Start,
+      dir: turnDir,
+      lateral: { x: -inX, y: -inY },
+      runLength: run2,
+      zStart: zMid,
+      zEnd: baseZ + storyGap,
+      steps: f2Steps,
+    });
+
+    // Kufizimi 2D i vrimës së soletës përgjatë (turnDir, inward)
+    const minLat = -settings.stairWidth * 0.5 - clearance;
+    const maxLat = settings.stairWidth * 0.5 + run2 + clearance;
+    const minIn = -clearance;
+    const maxIn = run1 + landingD + clearance;
+    const pt = (lat: number, inDist: number): LrgxPoint2D => ({
+      x: start.x + turnDir.x * lat + inX * inDist,
+      y: start.y + turnDir.y * lat + inY * inDist,
+    });
+    hole = [pt(minLat, minIn), pt(maxLat, minIn), pt(maxLat, maxIn), pt(minLat, maxIn)];
+    landing = [pt(minLat, run1), pt(settings.stairWidth * 0.5 + clearance, run1), pt(settings.stairWidth * 0.5 + clearance, run1 + landingD), pt(minLat, run1 + landingD)];
+  } else {
+    // U-Shape (stairKind === 3): dy krahë paralelë të kthyer 180° me sheshpushim ndërmjetës
+    const steps1 = Math.max(1, Math.floor(settings.stairSteps / 2));
+    const steps2 = Math.max(1, settings.stairSteps - steps1);
+    const run1 = treadDepth * steps1;
+    const run2 = treadDepth * steps2;
+    const zMid = baseZ + steps1 * riserHeight;
+    const gap = Math.max(0, settings.stairGap);
+    const landingD = Math.max(settings.stairWidth, settings.landingDepth);
+    const landingW = settings.stairWidth * 2 + gap;
+    const lateralShift = settings.stairWidth + gap;
+    const slabThick = Math.min(8, Math.max(4, riserHeight * 0.5));
+
+    const f1Steps = buildFlightSteps(start, { x: inX, y: inY }, steps1, baseZ, 1);
+    steps.push(...f1Steps);
+    flights.push({
+      start,
+      dir: { x: inX, y: inY },
+      lateral: { x: tx, y: ty },
+      runLength: run1,
+      zStart: baseZ,
+      zEnd: zMid,
+      steps: f1Steps,
+    });
+
+    const landCx = start.x + inX * (run1 + landingD * 0.5) + turnDir.x * (lateralShift * 0.5);
+    const landCy = start.y + inY * (run1 + landingD * 0.5) + turnDir.y * (lateralShift * 0.5);
+    landingBox = {
+      center: { x: landCx, y: landCy, z: zMid - slabThick * 0.5 },
+      width: landingW,
+      depth: landingD,
+      thickness: slabThick,
+      angleRad: Math.atan2(inY, inX),
+    };
+
+    const backDir = { x: -inX, y: -inY };
+    const f2Start: LrgxPoint2D = {
+      x: start.x + inX * run1 + turnDir.x * lateralShift,
+      y: start.y + inY * run1 + turnDir.y * lateralShift,
+      z: zMid,
+    };
+    const f2Steps = buildFlightSteps(f2Start, backDir, steps2, zMid, steps1 + 1);
+    steps.push(...f2Steps);
+    flights.push({
+      start: f2Start,
+      dir: backDir,
+      lateral: { x: -tx, y: -ty },
+      runLength: run2,
+      zStart: zMid,
+      zEnd: baseZ + storyGap,
+      steps: f2Steps,
+    });
+
+    const minLat = -settings.stairWidth * 0.5 - clearance;
+    const maxLat = lateralShift + settings.stairWidth * 0.5 + clearance;
+    const minIn = Math.min(0, run1 - run2) - clearance;
+    const maxIn = run1 + landingD + clearance;
+    const pt = (lat: number, inDist: number): LrgxPoint2D => ({
+      x: start.x + turnDir.x * lat + inX * inDist,
+      y: start.y + turnDir.y * lat + inY * inDist,
+    });
+    hole = [pt(minLat, minIn), pt(maxLat, minIn), pt(maxLat, maxIn), pt(minLat, maxIn)];
+    landing = [pt(minLat, run1), pt(maxLat, run1), pt(maxLat, run1 + landingD), pt(minLat, run1 + landingD)];
+  }
 
   return {
     wallIndex,
+    stairKind,
+    turnSide,
     start,
     tangent: { x: tx, y: ty },
     inward: { x: inX, y: inY },
     steps,
+    flights,
+    landingBox,
     hole,
     landing,
     treadDepth,

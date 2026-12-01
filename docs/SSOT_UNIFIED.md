@@ -633,7 +633,7 @@ Data: 2026-11-21 | Versioni: `v2.8.5` | Burimi: `src/`
 
 # 12. Testimi dhe Cilësia
 
-Data: 2026-12-01 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
 
 ## Gjendja e Ekzekutimit dhe Mjedisit
 - **Menaxheri i Paketave & Varësitë:** `package.json` deklaron në mënyrë eksplicite `jspdf` (`^4.2.1`), `jspdf-autotable`, `exceljs`, `qrcode` (+ `@types/qrcode`), `three`, `react` 19 dhe `lucide-react` (`html2pdf.js` është hequr plotësisht). Lockfile-i i repos është `bun.lock` (me përputhshmëri me `npm install`).
@@ -641,7 +641,7 @@ Data: 2026-12-01 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.
 - **Ndarja e Chunks në Vite (`vite.config.ts`):** Bundle-i ndahet në `vendor-three`, `vendor-pdf` (`jspdf`, `jspdf-autotable`, `qrcode`), `vendor-excel` (`exceljs`), `vendor-icons` dhe `vendor-react`, duke garantuar ngarkim të shpejtë të pavarur.
 - **Paralajmërimi WebGL në Teste (`BUG-014`):** `THREE.WebGLRenderer: Error creating WebGL context` shfaqet në stderr gjatë ekzekutimit headless në JSDOM (sepse JSDOM nuk ofron WebGL kontekst të plotë), por izolohet me siguri nga `useWebglGuard` / `ErrorBoundary` dhe nuk pengon kalimin e testeve. Pastrimi i plotë me `disposeThreeSubtree()` shmang rrjedhjet e memories (VRAM leak).
 - **Protokolli MCP & Inspektimi Live:** Serveri `3dpanel-mcp` (20 mjete në portën `3945`) testohet me teste të automatizuara protokollare dhe lejon vërtetim vizual live përmes `capture_viewport`.
-- **Rezultatet e Verifikimit:** **409/409 teste në 31 skedarë** kalojnë 100% me Vitest:
+- **Rezultatet e Verifikimit:** **413/413 teste në 32 skedarë** kalojnë 100% me Vitest:
   - `app.test.tsx` (41): Undo/Redo, eksport PDF/BOM, navigim Home 3×2, presete, kanata hapur/mbyllur, panele të palosshme, eksport 2D White Mode.
   - `specV2.test.tsx` (26): Specifikimet PartSpec v2, katalogu, qoshet, distancat e qarkullimit të ishullit (walkway clearance >= 90cm).
   - `lrgxMath.test.ts` (26): Gjeometria e konturit LRGX, poligonet, llogaritja e mureve dhe niveleve.
@@ -673,6 +673,7 @@ Data: 2026-12-01 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.
   - `lrgxBuilding3d.test.ts` (4): Gjenerimi i gjeometrive 3D të ndërtesës pa operacione CSG.
   - `mcpStdio.test.ts` (7): Transporti i standardeve të hyrje/daljeve për MCP CLI.
   - `p0ParityFixes.test.ts` (4): Pariteti P0 React ⇄ 3ds Max (`LRGX_GableEnds` + `LRGX_TopSlab` + Schema v4 `params`, kontrata *right-handed* `-Max.Y` te Dollapi/Korridori/TV/`BUILD_PROJECT`, `OpenTower` me `hasCurvedEnd`, dhe `LinkageDoor` me zgavër 5-paneleshe + *Pivot & Slide* 3-aksësh).
+  - `v31GeometryParity.test.ts` (4): Pariteti v3.1.0 i detajeve arkitekturore & gjeometrisë 3D (`LRGX_TopSlab` edhe për `roof=2` + shkallët L/U me sheshpushim & parmakë, 4 doreza PBR + `LED` te `OpenShelfBase` + `drawerPullOutCm` 4-vlerësh në Kuzhinë, kanata dekorative `WRD_*` + doreza kompozite + `LED` për raft/shufër në Dollap, dhe pjerrësia `rotationXRad=0.24` e `shoeShelf` në Korridor).
 
 ---
 
