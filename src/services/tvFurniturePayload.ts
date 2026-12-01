@@ -35,6 +35,7 @@ export interface TvFurnitureSceneObjectSpec {
   layer: TvFurnitureSceneLayer;
   bayId: string;
   materialId: string;
+  rotationDeg?: number;
   boundsCm: {
     x: number;
     y: number;
@@ -52,6 +53,9 @@ export interface TvFurnitureBuildPayload {
   schema: '3dpanel.tvFurniture.v1';
   projectId: string;
   units: 'cm';
+  coordinateSystem?: '3dsMax_Zup_RightHanded';
+  axisMapping?: '(x, -z, y)';
+  determinant?: 1;
   highLodBackAndGrooves: boolean;
   viewportState?: {
     doorsOpen: boolean;
@@ -62,6 +66,38 @@ export interface TvFurnitureBuildPayload {
   bomPartRowCount: number;
   bomTotalPieceCount: number;
   hardwareCount: number;
+}
+
+function roundTvCm(val: number): number {
+  const r = Math.round(val * 1000) / 1000;
+  return r === 0 ? 0 : r;
+}
+
+function toRightHandedMaxBox(b: {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+}) {
+  return {
+    x: roundTvCm(b.x),
+    y: roundTvCm(-(b.y + b.d)),
+    z: roundTvCm(b.z),
+    w: roundTvCm(b.w),
+    d: roundTvCm(b.d),
+    h: roundTvCm(b.h),
+  };
+}
+
+function toRightHandedMaxPivot(p: { x: number; y: number; z: number; axis: 'X' | 'Z' }) {
+  return {
+    x: roundTvCm(p.x),
+    y: roundTvCm(-p.y),
+    z: roundTvCm(p.z),
+    axis: p.axis,
+  };
 }
 
 export function buildTvFurniturePayload(
@@ -469,17 +505,38 @@ export function buildTvFurniturePayload(
     });
   }
 
+  // Konvertimi kanonik right-handed (Max.X, Max.Y, Max.Z) = (x, -z_three, y)
+  const rightHandedObjects: TvFurnitureSceneObjectSpec[] = objects.map((obj) => ({
+    ...obj,
+    rotationDeg: obj.rotationDeg ?? 0,
+    boundsCm: toRightHandedMaxBox(obj.boundsCm),
+    ...(obj.hingePivotCm ? { hingePivotCm: toRightHandedMaxPivot(obj.hingePivotCm) } : {}),
+    ...(obj.openState
+      ? {
+          openState: {
+            ...obj.openState,
+            ...(obj.openState.openBoundsCm
+              ? { openBoundsCm: toRightHandedMaxBox(obj.openState.openBoundsCm) }
+              : {}),
+          },
+        }
+      : {}),
+  }));
+
   return {
     schema: '3dpanel.tvFurniture.v1',
     projectId: config.projectId ?? crypto.randomUUID(),
     units: 'cm',
+    coordinateSystem: '3dsMax_Zup_RightHanded',
+    axisMapping: '(x, -z, y)',
+    determinant: 1,
     highLodBackAndGrooves,
     viewportState: {
       doorsOpen,
       doorsHidden,
     },
     config,
-    objects,
+    objects: rightHandedObjects,
     bomPartRowCount: bom.cuttingList.length,
     bomTotalPieceCount: bom.cuttingList.reduce((acc, p) => acc + p.quantity, 0),
     hardwareCount: bom.hardwareList.reduce((acc, h) => acc + Math.ceil(h.quantity), 0),

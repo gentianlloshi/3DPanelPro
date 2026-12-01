@@ -57,6 +57,9 @@ export interface HallwayBuildPayload {
   schema: '3dpanel.hallway.v1';
   projectId: string;
   units: 'cm';
+  coordinateSystem?: '3dsMax_Zup_RightHanded';
+  axisMapping?: '(x, -z, y)';
+  determinant?: 1;
   highLodBackAndGrooves: boolean;
   viewportState?: {
     doorsOpen: boolean;
@@ -72,9 +75,16 @@ export interface HallwayBuildPayload {
 type LocalBox = { x: number; y: number; z: number; w: number; d: number; h: number };
 
 function roundCm(val: number): number {
-  return Math.round(val * 1000) / 1000;
+  const r = Math.round(val * 1000) / 1000;
+  return r === 0 ? 0 : r;
 }
 
+/**
+ * Transformon kutinë lokale (cm) në koordinata 3ds Max Z-up *right-handed* (`det = +1`):
+ *   `(Max.X, Max.Y, Max.Z) = (Three.X, -Three.Z, Three.Y)`
+ * Kështu frontet e Krahut A (`local.y = d`) drejtohen nga `-Max.Y` (`boundsCm.y < 0`),
+ * dhe Krahu B (`+90°` në murin e majtë) shtrihet në `-Max.Y` me frontet drejt `+Max.X`.
+ */
 function transformHallwayArmBox(
   arm: 'A' | 'B',
   originX: number,
@@ -85,7 +95,7 @@ function transformHallwayArmBox(
   if (arm === 'B') {
     return {
       x: roundCm(originX + local.y),
-      y: roundCm(originY + modW - local.x - local.w),
+      y: roundCm(-(originY + modW - local.x)),
       z: roundCm(local.z),
       w: roundCm(local.d),
       d: roundCm(local.w),
@@ -94,7 +104,7 @@ function transformHallwayArmBox(
   }
   return {
     x: roundCm(originX + local.x),
-    y: roundCm(originY + local.y),
+    y: roundCm(-(originY + local.y + local.d)),
     z: roundCm(local.z),
     w: roundCm(local.w),
     d: roundCm(local.d),
@@ -112,14 +122,14 @@ function transformHallwayArmPivot(
   if (arm === 'B') {
     return {
       x: roundCm(originX + local.y),
-      y: roundCm(originY + modW - local.x),
+      y: roundCm(-(originY + modW - local.x)),
       z: roundCm(local.z),
       axis: 'Z',
     };
   }
   return {
     x: roundCm(originX + local.x),
-    y: roundCm(originY + local.y),
+    y: roundCm(-originY - local.y),
     z: roundCm(local.z),
     axis: 'Z',
   };
@@ -682,6 +692,9 @@ export function buildHallwayPayload(
     schema: '3dpanel.hallway.v1',
     projectId: config.projectId ?? crypto.randomUUID(),
     units: 'cm',
+    coordinateSystem: '3dsMax_Zup_RightHanded',
+    axisMapping: '(x, -z, y)',
+    determinant: 1,
     highLodBackAndGrooves,
     viewportState: {
       doorsOpen,

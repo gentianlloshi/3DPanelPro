@@ -23,23 +23,24 @@ Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/services/maxBridge.ts`, `se
 - **Trajtimi i Gabimeve:** Klasa `BridgeError` kap gabimet e urës me kode specifike (`BridgeErrorCode`).
 
 ## 2. Konvertimi i Koordinatave `Y-up` ⇄ `Z-up` & Njësive (`cm → mm`)
-- `kitchenBuildRequest.ts`, Dollapi, Korridori, Mobiljet TV dhe motori arkitekturor LRGX serializojnë përmasat në **`cm`** (`"units": "cm"`), ndërsa `LinkageDoor` operon në **`mm`**.
+- `kitchenBuildRequest.ts`, Dollapi (`wardrobePayload.ts`), Korridori (`hallwayPayload.ts`), Mobiljet TV (`tvFurniturePayload.ts`) dhe motori arkitekturor LRGX serializojnë përmasat në **`cm`** (`"units": "cm"`), ndërsa `LinkageDoor` operon në **`mm`**.
 - Gjatë konvertimit për 3ds Max, shkallëzimi `cm → mm` (`× 10`) aplikohet **para** mapimit të boshteve (`xMm = xCm * 10`, `yMm = yCm * 10`, `zMm = zCm * 10`).
 - **Rregulli i Prerë *Right-Handed* ($\det = +1$, pa pasqyrim):**
   $$(\text{Max.X},\ \text{Max.Y},\ \text{Max.Z}) = (\text{xMm},\ -\text{zMm},\ \text{yMm})$$
-  Ky transformim garanton ruajtjen e normaleve dhe orientimit `L-Shape`/`U-Shape` (një rrotullim rreth boshtit vertikal `Y` në Three.js mapohet në rotacion rreth boshtit vertikal `Z` në 3ds Max).
+  `wardrobePayload.ts`, `hallwayPayload.ts` dhe `tvFurniturePayload.ts` i konvertojnë të gjitha `boundsCm`, `openBoundsCm` dhe `hingePivotCm` në hapësirën kanonike Z-up (`coordinateSystem: '3dsMax_Zup_RightHanded'`, `determinant: 1`), kështu frontet e Krahut A drejtohen drejt **`-Max.Y`**, Krahu B (`+90°`) shtrihet drejt `-Max.Y` duke shikuar `+Max.X` dhe Krahu C (`-90°`) shtrihet drejt `-Max.Y` duke shikuar `-Max.X`.
 
-## 3. Transferimi i Stadit Hapur/Mbyllur (`openState` / `viewportState`)
+## 3. Transferimi i Stadit Hapur/Mbyllur (`openState` / `viewportState`) & Gjeometria e Veçantë
 - Gjendjet e kanatave dhe sirtarëve (`doorsOpen`, `doorsHidden`, `openAngleDeg`, `openRotXDeg`, `pullOutMm`, `slideOffsetMm`) transmetohen automatikisht në payload-et e ndërtimit drejt 3ds Max:
-  - Kanatat rrotulluese eksportojnë këndin real të hapjes (p.sh. 90° ose 135° për bifold).
-  - Sirtarët eksportojnë zhvendosjen e tërheqjes (`pullOutMm = 350 mm`).
-  - Dyer me xhep eksportojnë pozicionet e kanatave teleskopike dhe kapakun e xhepit (`LinkageSystem_CoverDoor`).
+  - Kanatat rrotulluese eksportojnë këndin real të hapjes dhe `hingePivotCm` në `-Max.Y`.
+  - Sirtarët eksportojnë zhvendosjen e tërheqjes dhe `openBoundsCm` të zhvendosura drejt frontit (`-Max.Y`).
+  - `OpenTower` me `hasCurvedEnd: true` (`wardrobePayload.ts`) serializohet me `shape: 'curved'` + `curvedGeometry` (`radiusCm`, `curveSegments: 16`, `contourPointsCm`, `arcPointsCm`) dhe `_ShtyllaKendore` (pa `_AnaDjathtas`).
+  - Dyer me xhep (`generateMaxScriptEmitter` në `linkageDoorSolver.ts`) gjenerojnë xhepin me zgavër 5-paneleshe `18mm` + ndarës, 4 profile `20×40mm` + xham `8mm`, rrota anti-sway, amortizatorë, shirit dyshemeje, dorezë të inkasuar dhe kinematikën 3-aksëshe **Pivot & Slide** (`X_Position`, `Y_Position`, `Z_Rotation`) për `LinkageSystem_CoverDoor`.
 
 ## 4. Receta e Ndërtesës LRGX dhe Placements `1:N` (`encodeLrgxRecipePayload`)
 - `encodeLrgxRecipePayload(settings, placements)` serializon strukturën e plotë shumëkatëshe LRGX në JSON Schema v3/v4 (`engine_version: "0.6"`, `units: "cm"`):
-  - Konturi i jashtëm poligonal dhe nivelet e dyshemesë/tavanit.
-  - Muret ndarëse të brendshme (`interiorWalls`) dhe dhomat/zonat funksionale (`rooms: LrgxRoomZone[]`).
-  - Çatitë (Hip, Gable, Shed, Mansard, Flat), shkallët e drejta dhe hapjet e dyerve/dritareve.
+  - Konturi i jashtëm poligonal, muret ndarëse të brendshme (`interiorWalls`) dhe dhomat/zonat funksionale (`rooms: LrgxRoomZone[]`).
+  - Timpanët trekëndorë të çatisë Gable (`gableEndWalls`: `LRGX_GableEnds_1..2`) dhe pllaka e sipërme (`topSlab`: `LRGX_TopSlab`) nga burimi i unifikuar `lrgxMath.ts`.
+  - Të gjitha fushat Schema v4 në `params` (`entranceSteps`, `entryDrop`, `entryCount`, `entryTread`, `entryMargin`, `entryLanding`, `autoTerraces`, `terraceRail`, `postSpacing`, `infillSpacing`, `levelsJSON`, `terracesJSON`) dhe skripti plotësues `generateLrgxMaxScriptEmitter`.
   - Pozicionimet `modulePlacements` të të gjitha mobiljeve të ndërlidhura me katin, dhomën, murin W# dhe offset-in cm.
 
 ## 5. Serveri Lokal MCP (`3dpanel-mcp` — 20 Mjete)

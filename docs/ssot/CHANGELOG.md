@@ -1,8 +1,22 @@
 # Regjistri i Ndryshimeve (CHANGELOG.md)
 
-Data: 2026-11-30
+Data: 2026-12-01
 Versioni: `v3.0.0`
-Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`
+Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`, `docs/audit/v3.0.0/`
+
+## [3.0.0] - 2026-12-01
+### Rregulluar (HAPI 1 — Pariteti Kritik P0 React ⇄ 3ds Max sipas `AUDIT_REPORT.md`)
+- **`LRGX` Timpanët Gable, `LRGX_TopSlab` & Schema v4 (`src/engine/lrgx/lrgxMath.ts`, `src/components/lrgx/buildLrgxBuilding.ts`, `src/services/maxBridge.ts`):**
+  - Nxjerrë funksionet e unifikuara `lrgxGableEndWalls` dhe `lrgxTopSlabData` në `lrgxMath.ts` për paritet 1:1 mes Three.js dhe 3ds Max.
+  - `encodeLrgxRecipePayload` tani serializon `gableEndWalls` (`LRGX_GableEnds_1..2`), `topSlab` (`LRGX_TopSlab`) dhe ruan të 12 fushat e Schema v4 në `params` (`entranceSteps`, `entryDrop`, `entryCount`, `entryTread`, `entryMargin`, `entryLanding`, `autoTerraces`, `terraceRail`, `postSpacing`, `infillSpacing`, `levelsJSON`, `terracesJSON`).
+  - Eksportuar `generateLrgxMaxScriptEmitter` për gjenerimin e `LRGX_GableEnds_1..2` (`Editable_Poly` + `Shell`) dhe `LRGX_TopSlab` në 3ds Max.
+- **Kontrata Kanonike *Right-Handed* (`-Z_three -> -Max.Y`, $\det = +1$) (`wardrobePayload.ts`, `hallwayPayload.ts`, `tvFurniturePayload.ts`, `projectBuildRequest.ts`):**
+  - Korrigjuar orientimi lokal i krahëve `A`/`B`/`C` dhe `objectsMaxMm` që frontet, dyert, sirtarët, dorezat dhe shiritat LED të dalin drejt `-Max.Y` me `coordinateSystem: '3dsMax_Zup_RightHanded'`, `axisMapping: '(x, -z, y)'`, `determinant: 1` (dhe `rotationDeg` te `tvFurniture`).
+- **`OpenTower` me `hasCurvedEnd: true` (`src/services/wardrobePayload.ts`):**
+  - Serializon gjeometrinë e lakuar (`shape: 'curved'`, `curvedGeometry` me `radiusCm`, `curveSegments: 16`, `contourPointsCm`, `arcPointsCm`) për fundin, tavanin dhe raftet e bay-t të fundit, heq `_AnaDjathtas` dhe shton `_ShtyllaKendore` në përputhje 1:1 me `WardrobeThreeView.tsx`.
+- **`LinkageDoor` (`generateMaxScriptEmitter` në `src/services/linkageDoorSolver.ts`):**
+  - Rregulluar qendra/origjina e paneleve dhe xhepit (`xInit + panelW * 0.5`, baza `Z = 0`, panelet në `bottomWheelGap = 12mm`), ndërtuar xhepi real me zgavër 5-paneleshe `18mm` + `PocketDivider`, shtuar 4 profile `20×40mm` + xham `8mm` + rrota anti-sway + amortizatorë + shirit dyshemeje + dorezë e inkasuar, dhe implementuar kinematika 3-aksëshe **Pivot & Slide** (`X_Position`, `Y_Position`, `Z_Rotation`) për `LinkageSystem_CoverDoor`.
+- **Verifikimi:** Shtuar `tests/p0ParityFixes.test.ts` (4 teste) dhe përditësuar `tests/viewportParityAndStateTransfer.test.tsx`; **409/409 teste në 31 skedarë**, `tsc --noEmit` = 0 gabime, `npm run build` = ✅.
 
 ## [3.0.0] - 2026-11-30
 ### Shtuar & Përmirësuar (FOV 3D, Fullscreen 4K + AI Prompt, 12 Presete AI, Përputhja 1:1 WebView ↔ 3ds Max & Transferimi i Stadit Hapur/Mbyllur)

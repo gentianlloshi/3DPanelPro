@@ -295,37 +295,59 @@ export function exportLinkageBomToCsv(
 
 /**
  * Gjeneron kodin MaxScript për 3ds Max me Parametric Controller (Dummy + Custom Attribute + Float_Script)
+ * sipas specifikimit `SolvedLinkageSpec` (`3dpanel.linkage.spec.v1`), me:
+ * - Karkasë të zgavruar 5-paneleshe 18mm për xhepin (`LinkageSystem_PocketCabinet` + `PocketDivider`)
+ * - 4 profile 20×40mm (6063-T5) + xham 8mm + rrota anti-sway + dorezë e inkasuar për çdo kanatë
+ * - Kinematikë të plotë **Pivot & Slide** (90° Z_Rotation + X/Y rrëshqitje brenda kanalit 60mm) për `LinkageSystem_CoverDoor`
  */
 export function generateMaxScriptEmitter(
   input: LinkageDoorInput,
-  solution: LinkageDoorSolution
+  solution: LinkageDoorSolution,
+  viewportState?: { doorsOpen?: boolean; doorsHidden?: boolean }
 ): string {
+  const C = SYSTEM_CONSTANTS;
   const xClosedStr = `[${solution.kinematics.map((k) => k.xClosed).join(', ')}]`;
   const xOpenStr = `[${solution.kinematics.map((k) => k.xOpen).join(', ')}]`;
   const zOffsetsStr = `[${solution.kinematics.map((k) => k.zOffset).join(', ')}]`;
 
+  const doorsHidden = Boolean(viewportState?.doorsHidden);
+  const defaultOpenPct = doorsHidden
+    ? 0
+    : viewportState?.doorsOpen
+      ? 100
+      : Math.round(input.openRatio * 100);
+  const defaultCoverPct = viewportState?.doorsOpen
+    ? 100
+    : Math.round(input.coverDoorRatio * 100);
+
+  const cavityOffsetMm = input.isPocketMode ? C.dividerThickness + C.sidePocketClearance : 0;
+  const coverDoorW = Math.max(C.coverDoorMinWidth, solution.totalPocketBlockWidth);
+  const coverDoorH = input.H_opening - 24;
+  const coverOpenYAbs = Math.round((solution.totalPocketBlockWidth - C.dividerThickness - C.coverPocketWidth / 2) * 10) / 10;
+  const coverOpenX = Math.round((input.D_pocket / 2 + 10) * 10) / 10;
+
   return `--------------------------------------------------------------------------------
--- 3DPanel Linkage Pocket Door System - Parametric 3ds Max Rig
--- Gjeneruar automatikisht nga 3DPanel Solver
+-- 3DPanel Linkage Pocket Door System - Parametric 3ds Max Rig (Right-Handed Z-up, mm)
+-- Gjeneruar automatikisht nga 3DPanel Solver (${LINKAGE_SPEC_SCHEMA})
 -- Parametrat: L_clear=${input.L_clear}mm, H_opening=${input.H_opening}mm, N=${solution.N} kanate, W_p=${solution.panelWidth}mm
 --------------------------------------------------------------------------------
 
 (
     -- 1. Pastrimi i objekteve të mëparshme nëse ekzistojnë
     delete ($LinkageSystem_* as array)
-    
+
     -- 2. Krijimi i Dummy Kryesor me Custom Attribute
     local ctrlDummy = Dummy pos:[0, 0, ${input.H_opening}] name:"LinkageSystem_Ctrl" boxsize:[120, 120, 120]
-    
+
     local ca = attributes LinkageControls (
         parameters main rollout:params (
-            openRatio type:#float ui:spnOpen default:${Math.round(input.openRatio * 100)}
-            coverDoorRatio type:#float ui:spnCover default:${Math.round(input.coverDoorRatio * 100)}
+            openRatio type:#float ui:spnOpen default:${defaultOpenPct}
+            coverDoorRatio type:#float ui:spnCover default:${defaultCoverPct}
         )
         rollout params "Linkage Pocket Door" (
             group "Simulimi i Hapjes" (
-                spinner spnOpen "Hapja e Xhamave (%)" range:[0, 100, ${Math.round(input.openRatio * 100)}] type:#float
-                spinner spnCover "Derë Mbuluese Druri (%)" range:[0, 100, ${Math.round(input.coverDoorRatio * 100)}] type:#float
+                spinner spnOpen "Hapja e Xhamave (%)" range:[0, 100, ${defaultOpenPct}] type:#float
+                spinner spnCover "Derë Mbuluese Druri (%)" range:[0, 100, ${defaultCoverPct}] type:#float
             )
             on params open do (
                 format "Linkage Rig aktivizuar me N=% kanate.\\n" ${solution.N}
@@ -334,70 +356,183 @@ export function generateMaxScriptEmitter(
     )
     custAttributes.add ctrlDummy ca
 
-    -- 3. Të dhënat kinematike të llogaritura nga Solver-i
+    -- 3. Të dhënat kinematike të llogaritura nga Solver-i (mm)
     local N = ${solution.N}
     local panelW = ${solution.panelWidth}
     local panelH = ${solution.panelHeight}
+    local faceW = ${C.frameFaceWidth}
+    local frameDepth = ${C.frameDepth}
+    local cavityOffset = ${cavityOffsetMm}
+    local bottomWheelGap = ${C.bottomWheelGap}
     local xClosedArr = ${xClosedStr}
     local xOpenArr = ${xOpenStr}
     local zOffsets = ${zOffsetsStr}
     local panelsArray = #()
 
-    -- 4. Krijimi i Kanateve parametrike (Profile alumini + Xham)
+    -- 4. Krijimi i Kanateve parametrike (4 profile 20x40mm + Xham 8mm + Rrota Anti-Sway + Dorezë)
     for i = 1 to N do (
         local zPos = zOffsets[i]
         local xInit = xClosedArr[i]
-        
-        -- Paneli kryesor (Korniza e hollë)
-        local p = Box name:("LinkageSystem_Panel_" + (i as string)) \\
-            length:40 width:panelW height:panelH \\
-            pos:[xInit, zPos, 12] \\
+        local xCenterClosed = xInit + (panelW * 0.5)
+        local yCenter = -(cavityOffset + zPos + (frameDepth * 0.5))
+
+        -- Pivot qendror në boshtin X dhe në bazën e rrotave (bottomWheelGap = 12mm)
+        local p = Dummy name:("LinkageSystem_Panel_" + (i as string)) \\
+            pos:[xCenterClosed, yCenter, bottomWheelGap] boxsize:[40, 40, 40]
+        p.parent = ctrlDummy
+
+        -- 4.1 Profilet vertikale (Left / Right Stiles 20x40mm)
+        local leftStile = Box name:("LinkageSystem_StileLeft_" + (i as string)) \\
+            length:frameDepth width:faceW height:panelH \\
+            pos:[xCenterClosed - (panelW * 0.5) + (faceW * 0.5), yCenter, bottomWheelGap] \\
             wirecolor:(color 45 50 60)
-            
-        -- Xhami i brendshëm 8mm
+        leftStile.parent = p
+
+        local rightStile = Box name:("LinkageSystem_StileRight_" + (i as string)) \\
+            length:frameDepth width:faceW height:panelH \\
+            pos:[xCenterClosed + (panelW * 0.5) - (faceW * 0.5), yCenter, bottomWheelGap] \\
+            wirecolor:(color 45 50 60)
+        rightStile.parent = p
+
+        -- 4.2 Profilet horizontale (Top / Bottom Rails 20x40mm)
+        local innerW = panelW - (2.0 * faceW)
+        local topRail = Box name:("LinkageSystem_RailTop_" + (i as string)) \\
+            length:frameDepth width:innerW height:faceW \\
+            pos:[xCenterClosed, yCenter, bottomWheelGap + panelH - faceW] \\
+            wirecolor:(color 45 50 60)
+        topRail.parent = p
+
+        local bottomRail = Box name:("LinkageSystem_RailBottom_" + (i as string)) \\
+            length:frameDepth width:innerW height:faceW \\
+            pos:[xCenterClosed, yCenter, bottomWheelGap] \\
+            wirecolor:(color 45 50 60)
+        bottomRail.parent = p
+
+        -- 4.3 Fleta e xhamit të temperuar 8mm (në qendër të kanalit)
         local g = Box name:("LinkageSystem_Glass_" + (i as string)) \\
-            length:8 width:${solution.glassW} height:${solution.glassH} \\
-            pos:[xInit + 12, zPos + 16, 28] \\
+            length:${C.glassThickness} width:${solution.glassW} height:${solution.glassH} \\
+            pos:[xCenterClosed, yCenter, bottomWheelGap + faceW - 8.0] \\
             wirecolor:(color 120 180 230)
         g.parent = p
 
-        -- Lidhja parametrike me Float_Script në boshtin X
+        -- 4.4 Rrotat udhëzuese të poshtme (Anti-Sway Guides)
+        local w1 = Cylinder name:("LinkageSystem_Wheel_" + (i as string) + "_1") radius:10 height:14 \\
+            pos:[xCenterClosed - (panelW * 0.5) + (faceW * 2.0), yCenter, 0] wirecolor:(color 150 160 175)
+        rotate w1 (angleaxis 90 [1,0,0])
+        w1.parent = p
+
+        local w2 = Cylinder name:("LinkageSystem_Wheel_" + (i as string) + "_2") radius:10 height:14 \\
+            pos:[xCenterClosed + (panelW * 0.5) - (faceW * 2.0), yCenter, 0] wirecolor:(color 150 160 175)
+        rotate w2 (angleaxis 90 [1,0,0])
+        w2.parent = p
+
+        -- 4.5 Dorezë e inkasuar 320mm vetëm në Panelin 1
+        if i == 1 do (
+            local hdl = Box name:"LinkageSystem_FlushHandle_1" \\
+                length:16 width:6 height:320 \\
+                pos:[xCenterClosed + (panelW * 0.5) - faceW - 4.0, yCenter, bottomWheelGap + (panelH * 0.5) - 160.0] \\
+                wirecolor:(color 210 215 220)
+            hdl.parent = p
+        )
+
+        -- 4.6 Lidhja parametrike me Float_Script në boshtin X (bazuar në qendrën e panelit)
         local fc = float_script()
         fc.addTarget "t" ctrlDummy.LinkageControls[#openRatio]
-        local xC = xClosedArr[i] as string
-        local xO = xOpenArr[i] as string
+        local xC = (xCenterClosed) as string
+        local xO = (xOpenArr[i] + (panelW * 0.5)) as string
         fc.setExpression (xC + " + (t / 100.0) * (" + xO + " - " + xC + ")")
         p.pos.controller.X_Position.controller = fc
 
         append panelsArray p
     )
 
-    -- 5. Krijimi i Shinës së Fshehur në Tavan
+    -- 5. Shina e Fshehur në Tavan + Amortizatorët Soft-Close/Soft-Open
+    local trackCenterY = -(cavityOffset + (${solution.glassCavityWidth} * 0.5) - ${C.sidePocketClearance})
     local topTrack = Box name:"LinkageSystem_TopTrack" \\
-        length:${solution.glassCavityWidth} width:${solution.totalTrackLength} height:50 \\
-        pos:[${solution.totalTrackLength / 2}, 0, ${input.H_opening - 25}] \\
+        length:${solution.glassCavityWidth} width:${solution.totalTrackLength} height:${C.topTrackRecess} \\
+        pos:[${solution.totalTrackLength / 2}, ${-solution.glassCavityWidth / 2}, ${input.H_opening - C.topTrackRecess}] \\
         wirecolor:(color 70 75 85)
+    topTrack.parent = ctrlDummy
 
-    -- 6. Xhepi i Mobiljes (Karkasa prej druri) + Derë Mbuluese Pivot & Slide
+    for i = 1 to N do (
+        local zSlotY = -(cavityOffset + zOffsets[i] + (frameDepth * 0.5))
+        local dIn = Cylinder name:("LinkageSystem_Damper_" + (i as string) + "_In") radius:8 height:120 \\
+            pos:[80, zSlotY, ${input.H_opening - 25}] wirecolor:(color 16 185 129)
+        rotate dIn (angleaxis 90 [0,1,0])
+        dIn.parent = topTrack
+
+        local dOut = Cylinder name:("LinkageSystem_Damper_" + (i as string) + "_Out") radius:8 height:120 \\
+            pos:[${solution.totalTrackLength - 80}, zSlotY, ${input.H_opening - 25}] wirecolor:(color 16 185 129)
+        rotate dOut (angleaxis 90 [0,1,0])
+        dOut.parent = topTrack
+    )
+
+    -- 6. Shiriti Mbrojtës i Dyshemesë (nëse është aktiv)
+    ${
+      input.hasFloorStrip
+        ? `local floorStrip = Box name:"LinkageSystem_FloorStrip" \\
+        length:${solution.glassCavityWidth} width:${solution.totalTrackLength} height:3 \\
+        pos:[${solution.totalTrackLength / 2}, ${-solution.glassCavityWidth / 2}, 0] \\
+        wirecolor:(color 180 120 40)
+    floorStrip.parent = ctrlDummy`
+        : `-- Pa shirit mbrojtës dyshemeje`
+    }
+
+    -- 7. Xhepi me Zgavër Reale (5 panele MDF 18mm + ndarës i brendshëm) + Derë Pivot & Slide
     ${
       input.isPocketMode
-        ? `local pocketBox = Box name:"LinkageSystem_PocketCabinet" \\
-        length:${solution.totalPocketBlockWidth} width:${input.D_pocket} height:${input.H_opening} \\
-        pos:[${input.D_pocket / 2}, 0, ${input.H_opening / 2}] \\
-        wirecolor:(color 140 115 85)`
+        ? `local pocketW = ${solution.totalPocketBlockWidth}
+    local pocketD = ${input.D_pocket}
+    local pocketH = ${input.H_opening}
+    local thk = ${C.dividerThickness}
+    local pocketCabinet = Dummy name:"LinkageSystem_PocketCabinet" pos:[pocketD * 0.5, -(pocketW * 0.5), 0] boxsize:[60, 60, 60]
+    pocketCabinet.parent = ctrlDummy
+
+    local backWall = Box name:"LinkageSystem_PocketBackWall" length:pocketW width:thk height:pocketH \\
+        pos:[thk * 0.5, -(pocketW * 0.5), 0] wirecolor:(color 140 115 85)
+    backWall.parent = pocketCabinet
+
+    local topCap = Box name:"LinkageSystem_PocketTopCap" length:pocketW width:pocketD height:thk \\
+        pos:[pocketD * 0.5, -(pocketW * 0.5), pocketH - thk] wirecolor:(color 140 115 85)
+    topCap.parent = pocketCabinet
+
+    local leftOuter = Box name:"LinkageSystem_PocketLeftOuter" length:thk width:pocketD height:pocketH \\
+        pos:[pocketD * 0.5, -(thk * 0.5), 0] wirecolor:(color 140 115 85)
+    leftOuter.parent = pocketCabinet
+
+    local rightOuter = Box name:"LinkageSystem_PocketRightOuter" length:thk width:pocketD height:pocketH \\
+        pos:[pocketD * 0.5, -(pocketW - (thk * 0.5)), 0] wirecolor:(color 140 115 85)
+    rightOuter.parent = pocketCabinet`
         : `-- Modalitet pa xhep (folding interior)`
     }
     ${
       input.isPocketMode && input.hasCoverDoor
-        ? `local coverW = ${solution.totalPocketBlockWidth}
+        ? `local divider = Box name:"LinkageSystem_PocketDivider" length:thk width:pocketD height:pocketH \\
+        pos:[pocketD * 0.5, -(${solution.glassCavityWidth} + thk + (thk * 0.5)), 0] wirecolor:(color 140 115 85)
+    divider.parent = pocketCabinet
+
+    local coverW = ${coverDoorW}
     local coverDoor = Box name:"LinkageSystem_CoverDoor" \\
-        length:20 width:coverW height:${input.H_opening - 10} \\
-        pos:[${input.D_pocket + 10}, 0, ${(input.H_opening - 10) / 2}] \\
+        length:coverW width:20 height:${coverDoorH} \\
+        pos:[${input.D_pocket + 10}, ${-coverDoorW / 2}, 12] \\
         wirecolor:(color 190 155 110)
+    coverDoor.parent = pocketCabinet
+
+    -- Kinematika e saktë Pivot & Slide: rrotullim 90° rreth boshtit Z + rrëshqitje X/Y në kanalin 60mm
     local fcCoverX = float_script()
     fcCoverX.addTarget "c" ctrlDummy.LinkageControls[#coverDoorRatio]
-    fcCoverX.setExpression ("${input.D_pocket + 10} - (c / 100.0) * (${Math.round(input.D_pocket * 0.72)})")
-    coverDoor.pos.controller.X_Position.controller = fcCoverX`
+    fcCoverX.setExpression ("(${input.D_pocket + 10}) * (1.0 - (c / 100.0)) + (${coverOpenX}) * (c / 100.0)")
+    coverDoor.pos.controller.X_Position.controller = fcCoverX
+
+    local fcCoverY = float_script()
+    fcCoverY.addTarget "c" ctrlDummy.LinkageControls[#coverDoorRatio]
+    fcCoverY.setExpression ("(-${coverDoorW / 2}) * (1.0 - (c / 100.0)) + (-${coverOpenYAbs}) * (c / 100.0)")
+    coverDoor.pos.controller.Y_Position.controller = fcCoverY
+
+    local fcCoverRotZ = float_script()
+    fcCoverRotZ.addTarget "c" ctrlDummy.LinkageControls[#coverDoorRatio]
+    fcCoverRotZ.setExpression ("(c / 100.0) * (pi / 2.0)")
+    coverDoor.rotation.controller.Z_Rotation.controller = fcCoverRotZ`
         : `-- Pa derë mbuluese Pivot & Slide`
     }
 

@@ -9,6 +9,12 @@ import { validateWardrobe } from './wardrobeValidation';
 import { validateHallway } from './hallwayValidation';
 import { validateTvFurniture } from './tvFurnitureValidation';
 import type { LrgxFurnitureModuleType, LrgxModulePlacement, LrgxOpeningType, LrgxSettings } from '../types/lrgx';
+import {
+  lrgxGableEndWalls,
+  lrgxTopSlabData,
+  type LrgxGableEndWallSpec,
+  type LrgxTopSlabSpec,
+} from '../engine/lrgx/lrgxMath';
 
 export const BRIDGE_SCHEMA_REQ = '3dpanel.msg.v2' as const;
 export const BRIDGE_SCHEMA_RES = '3dpanel.res.v2' as const;
@@ -864,6 +870,10 @@ export interface LrgxMaxScriptRecipePayload {
     level: number;
     polygon: Array<{ x: number; y: number; z: number }>;
   }>;
+  /** Timpanët trekëndorë të çatisë Gable (`roof === 4`) në koordinata `cm` (Z-up) */
+  gableEndWalls: LrgxGableEndWallSpec[];
+  /** Pllaka e sipërme (`LRGX_TopSlab`) kur çatia mungon (`roof === 1`) ose kur mbulimi i sipërm mungon */
+  topSlab: LrgxTopSlabSpec | null;
   /** Vendosjet 1:N të moduleve të mobiljeve (kitchen, wardrobe, hallway, tvFurniture, linkageDoor) */
   modulePlacements: Array<{
     moduleType: LrgxFurnitureModuleType;
@@ -877,8 +887,7 @@ export interface LrgxMaxScriptRecipePayload {
 /**
  * Kodifikon gjendjen LRGX 0.6 në recetën e saktë JSON Schema v3/v4 për `Room_Generator_Next_0_6.ms`
  * (indekse 1-based për muret `wall` & `stairWall`, dhe njësitë në cm).
- * Pranon opsionalisht `placements` (1:N) nga `LrgxBuildingContext` për të exportuar
- * vendosjen e të 5 moduleve të mobiljeve në 3ds Max së bashku me ndërtesën.
+ * Përfshin `gableEndWalls`, `topSlab`, të gjitha fushat Schema v4 në `params` dhe `modulePlacements` (`1:N`).
  */
 export function encodeLrgxRecipePayload(
   settings: LrgxSettings,
@@ -892,6 +901,9 @@ export function encodeLrgxRecipePayload(
     settings.levelsJSON !== '' ||
     settings.terracesJSON !== '' ||
     settings.openings.some((o) => o.type === 'SlidingDoor' || o.type === 'Arch');
+
+  const gableEndWalls = lrgxGableEndWalls(settings);
+  const topSlab = lrgxTopSlabData(settings);
 
   return {
     schema: isV4 ? 4 : 3,
@@ -934,6 +946,19 @@ export function encodeLrgxRecipePayload(
       rails: settings.rails,
       railHeight: settings.railHeight,
       visuals: settings.visuals,
+      // Fushat e plota Schema v4 (LRGX 0.6)
+      entranceSteps: settings.entranceSteps,
+      entryDrop: settings.entryDrop,
+      entryCount: settings.entryCount,
+      entryTread: settings.entryTread,
+      entryMargin: settings.entryMargin,
+      entryLanding: settings.entryLanding,
+      autoTerraces: settings.autoTerraces,
+      terraceRail: settings.terraceRail,
+      postSpacing: settings.postSpacing,
+      infillSpacing: settings.infillSpacing,
+      levelsJSON: settings.levelsJSON,
+      terracesJSON: settings.terracesJSON,
     },
     openings: settings.openings.map((op) => ({
       id: op.id,
@@ -965,6 +990,8 @@ export function encodeLrgxRecipePayload(
       level: r.level,
       polygon: r.polygon.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 })),
     })),
+    gableEndWalls,
+    topSlab,
     modulePlacements: placements
       ? (Object.values(placements) as LrgxModulePlacement[]).map((pl) => ({
           moduleType: pl.moduleType,
@@ -976,3 +1003,67 @@ export function encodeLrgxRecipePayload(
       : [],
   };
 }
+
+/**
+ * Gjeneron skriptin komplementar MaxScript (në njësi `cm`, Z-up) për ndërtimin
+ * e timpanëve trekëndorë Gable (`LRGX_GableEnds_1..2` si `Editable_Poly` trekëndor me trashësi muri)
+ * dhe pllakës së sipërme (`LRGX_TopSlab`) në 3ds Max sipas `encodeLrgxRecipePayload`.
+ */
+export function generateLrgxMaxScriptEmitter(
+  settings: LrgxSettings,
+  placements?: Partial<Record<LrgxFurnitureModuleType, LrgxModulePlacement>>
+): string {
+  const recipe = encodeLrgxRecipePayload(settings, placements);
+  const lines: string[] = [
+    '--------------------------------------------------------------------------------',
+    '-- 3DPanel LRGX 0.6 Building Structural Supplement (3ds Max, units = cm, Z-up)',
+    `-- Schema: v${recipe.schema}, Roof=${settings.roof}, Stories=${settings.stories}`,
+    '--------------------------------------------------------------------------------',
+    '(',
+    '    delete ($LRGX_GableEnds* as array)',
+    '    delete ($LRGX_TopSlab* as array)',
+  ];
+
+  if (recipe.gableEndWalls.length > 0) {
+    lines.push('    -- Timpanet trekendore Gable (Editable_Poly me Shell = wallThickness)');
+    recipe.gableEndWalls.forEach((g, idx) => {
+      const [v1, v2, v3] = g.vertices;
+      const varName = `gableMesh_${idx + 1}`;
+      lines.push(
+        `    local ${varName} = mesh name:"${g.name}" \\`,
+        `        vertices:#([${v1.x}, ${v1.y}, ${v1.z}], [${v2.x}, ${v2.y}, ${v2.z}], [${v3.x}, ${v3.y}, ${v3.z}]) \\`,
+        `        faces:#([1, 2, 3])`,
+        `    convertToPoly ${varName}`,
+        `    addModifier ${varName} (Shell innerAmount:${Math.round((g.thicknessCm * 0.5) * 100) / 100} outerAmount:${Math.round((g.thicknessCm * 0.5) * 100) / 100})`,
+        `    ${varName}.wirecolor = (color 225 225 230)`
+      );
+    });
+  } else {
+    lines.push('    -- Asnje timpan Gable per kete konfigurim catie');
+  }
+
+  if (recipe.topSlab && recipe.topSlab.contour.length >= 3) {
+    const slab = recipe.topSlab;
+    lines.push(
+      '    -- Pllaka e siperme (LRGX_TopSlab)',
+      '    local topSlabShape = splineShape name:"LRGX_TopSlab"',
+      '    addNewSpline topSlabShape'
+    );
+    slab.contour.forEach((pt) => {
+      lines.push(`    addKnot topSlabShape 1 #corner #line [${pt.x}, ${pt.y}, ${slab.zBottomCm}]`);
+    });
+    lines.push(
+      '    close topSlabShape 1',
+      '    updateShape topSlabShape',
+      `    addModifier topSlabShape (Extrude amount:${slab.thicknessCm} capStart:true capEnd:true)`,
+      '    convertToPoly topSlabShape',
+      '    topSlabShape.wirecolor = (color 190 195 200)'
+    );
+  } else {
+    lines.push('    -- Pllaka e siperme mbulohet nga tavani ose catia e rrafshet');
+  }
+
+  lines.push(')');
+  return lines.join('\n');
+}
+
