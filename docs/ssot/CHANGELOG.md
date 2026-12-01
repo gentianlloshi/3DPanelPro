@@ -1,8 +1,24 @@
 # Regjistri i Ndryshimeve (CHANGELOG.md)
 
 Data: 2026-12-01
-Versioni: `v3.0.0`
-Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`, `docs/audit/v3.0.0/`
+Versioni: `v3.1.0`
+Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`, `docs/audit/`
+
+## [3.1.0] - 2026-12-01
+### Shtuar & Përmirësuar (Pariteti i Detajeve Arkitekturore & Gjeometrisë 3D — `feat/v3.1-geometry-parity`)
+- **`LRGX` Pllaka e Sipërme & Shkallët L/U (`src/engine/lrgx/lrgxMath.ts`, `src/components/lrgx/buildLrgxBuilding.ts`):**
+  - Pllaka e sipërme `LRGX_TopSlab` tani ndërtohet edhe për çatinë e sheshtë (`settings.roof === 2`) krahas çatisë me dy ujra (`settings.roof === 1`).
+  - `lrgxStairData` dhe `buildLrgxBuilding.ts` tani gjenerojnë gjeometrinë 3D në Three.js për shkallët **L-Shape (`stairKind === 2`)** dhe **U-Shape (`stairKind === 3`)** me `landingDepth`, `stairGap` dhe `turnSide`, inkluziv sheshpushimin (`LRGX_StairLanding_L*`) dhe parmakët shumë-degësh në paritet 1:1 me 3ds Max.
+- **Kuzhina (`src/types/kitchen.ts`, `src/config/catalog.json`, `src/services/unifiedHandleGeometry.ts`, `src/services/kitchenBuildRequest.ts`, `src/components/ThreePerspectiveView.tsx`, `src/components/PreviewMode3D.tsx`):**
+  - Shtuar shiriti `LED` te moduli `OpenShelfBase` (`variant: 'niche'`) në `ThreePerspectiveView.tsx` dhe renderimi i shiritave `LED_OpenShelf_*`, `LED_TallDisplay_*` e `LED_UnderWall_*` në `PreviewMode3D.tsx`, si dhe rregulluar emetimi i fixture `LED` (`niche`) në `extractFixturesFromConfig` (`kitchenBuildRequest.ts`).
+  - Zgjeruar `HandleType`, `catalog.json`, `unifiedHandleGeometry.ts`, `addKitchenHandle` dhe `PreviewMode3D.tsx` për 4 stilet e tjera PBR të dorezave (`LongVerticalBar`, `RingPull`, `HalfMoon`, `Butterfly`).
+  - Përditësuar `drawerPullOutCm` në `kitchenBuildRequest.ts` për 4 vlera individuale (`[22, 18, 14, 10]`) te konfigurimet asimetrike `1+1+2` (`drawerCount >= 4`).
+- **Dollapi (`src/services/wardrobePayload.ts`):**
+  - Eksportimi i detajeve 3D të kanatave dekorative (`Shaker`, `Slatted`, `PartialFluted`, `Arched` me `archedGeometry` 25-pikëshe, `MilledInlay`) si nën-objekte të ndara `WRD_*` në `objects[]` (si për kanatat me mentesha ashtu edhe ato rrëshqitëse).
+  - Shtimi i dorezave të sirtarëve te modulet kompozite (`BedBridge`, `IntegratedDesk`, `VanityTable`, `Nightstand`) dhe emetimi i shiritave `LED` në lartësinë e saktë të çdo rafti (`shelf_edge`) dhe zone varëseje (`inside_hanging`).
+- **Korridori (`src/services/hallwayPayload.ts`):**
+  - Shtuar `rotationXRad: 0.24`, `tiltGeometry` dhe dimensionet e projektuara për raftet e pjerrëta të këpucëve (`shoeShelf`).
+- **Testimi:** Shtuar suita `tests/v31GeometryParity.test.ts` (4 teste për paritetin `v3.1.0`).
 
 ## [3.0.0] - 2026-12-01
 ### Rregulluar (HAPI 1 — Pariteti Kritik P0 React ⇄ 3ds Max sipas `AUDIT_REPORT.md`)

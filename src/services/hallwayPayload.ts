@@ -40,6 +40,13 @@ export interface HallwaySceneObjectSpec {
   materialId: string;
   isReflectiveMirror?: boolean;
   rotationDeg?: number;
+  rotationXRad?: number;
+  tiltGeometry?: {
+    rotationXRad: number;
+    rotationXDeg: number;
+    rawDepthCm: number;
+    rawThicknessCm: number;
+  };
   boundsCm: {
     x: number;
     y: number;
@@ -375,6 +382,14 @@ function buildHallwayModuleObjects(
       });
     });
   }
+  const shoeTiltRad = 0.24;
+  const shoeCos = Math.cos(shoeTiltRad);
+  const shoeSin = Math.sin(shoeTiltRad);
+  const shoeRawD = Math.max(4, d - 4);
+  const shoeRawH = tCm * 0.85;
+  const shoeProjD = roundCm(shoeRawD * shoeCos + shoeRawH * shoeSin);
+  const shoeProjH = roundCm(shoeRawD * shoeSin + shoeRawH * shoeCos);
+  const shoeLocalY = roundCm(2 + (shoeRawD - shoeProjD) * 0.5);
   for (let i = 0; i < mod.shoeShelfCount; i += 1) {
     const sz = plinth + tCm + ((i + 1) * dividerSpanH) / (mod.shoeShelfCount + 1);
     bayList.forEach((bay) => {
@@ -383,7 +398,21 @@ function buildHallwayModuleObjects(
         layer: 'brendësi',
         moduleId: mod.id,
         materialId: matId,
-        localBounds: { x: bay.leftInnerX, y: 2, z: sz - tCm * 0.4, w: bay.innerW, d: d - 4, h: tCm * 0.85 },
+        rotationXRad: shoeTiltRad,
+        tiltGeometry: {
+          rotationXRad: shoeTiltRad,
+          rotationXDeg: roundCm((shoeTiltRad * 180) / Math.PI),
+          rawDepthCm: roundCm(shoeRawD),
+          rawThicknessCm: roundCm(shoeRawH),
+        },
+        localBounds: {
+          x: bay.leftInnerX,
+          y: shoeLocalY,
+          z: sz - shoeProjH * 0.5,
+          w: bay.innerW,
+          d: shoeProjD,
+          h: shoeProjH,
+        },
       });
     });
   }

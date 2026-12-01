@@ -1,6 +1,6 @@
 # 01. Arkitektura
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/costingEngine.ts`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/App.tsx`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/costingEngine.ts`
 
 ## Stack-u Teknologjik
 - **Frontend Framework:** React 19 me TypeScript.

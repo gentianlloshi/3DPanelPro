@@ -418,7 +418,7 @@ function addStyledDoorFront(
   addPanel(width, height, depth, centerX, centerY, centerZ, frontMaterial);
 }
 
-import { computeKitchenHandleBox } from '../services/unifiedHandleGeometry';
+import { computeKitchenHandleBox, createUnifiedHandle3D } from '../services/unifiedHandleGeometry';
 export { computeKitchenHandleBox };
 
 function addKitchenHandle(
@@ -446,6 +446,23 @@ function addKitchenHandle(
     panelCenterY,
   });
   if (!box) return;
+
+  if (
+    handleType === 'LongVerticalBar' ||
+    handleType === 'RingPull' ||
+    handleType === 'HalfMoon' ||
+    handleType === 'Butterfly'
+  ) {
+    const pbrHandle = createUnifiedHandle3D({
+      type: handleType,
+      orientation,
+      lengthCm: orientation === 'horizontal' ? box.w : box.h,
+      material,
+    });
+    pbrHandle.position.set(box.cx, box.cy, z + 0.1);
+    group.add(pbrHandle);
+    return;
+  }
 
   if (handleType === 'Knob') {
     const rose = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 0.4, 16), material);
@@ -1702,6 +1719,19 @@ export const ThreePerspectiveView: React.FC<ThreePerspectiveViewProps> = ({
                 shelfMesh.position.set(width / 2, plinthH + carcassH * f, depth / 2);
                 modGroup.add(shelfMesh);
               });
+              if (mod.hasLedStrip) {
+                const ledBar = new THREE.Mesh(
+                  new THREE.BoxGeometry(Math.max(4, width - 6), 1.0, 1.2),
+                  ledGlowMat
+                );
+                ledBar.name = `LED_OpenShelf_${mod.id}`;
+                ledBar.position.set(width / 2, plinthH + carcassH - 2.3, depth - 4);
+                modGroup.add(ledBar);
+
+                const nicheLight = new THREE.PointLight(0xffeedd, 0.9, 120, 2);
+                nicheLight.position.set(width / 2, plinthH + carcassH - 5, depth / 2);
+                modGroup.add(nicheLight);
+              }
             } else if (mod.baseType === 'CornerBase') {
               const variant = mod.cornerVariant ?? 'meeting';
               if (variant === 'leMans') {

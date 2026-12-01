@@ -357,7 +357,7 @@ export const ModuleLauncherHome: React.FC<ModuleLauncherHomeProps> = ({
         {/* Compact Hero Header */}
         <div className="max-w-3xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-xs font-medium text-blue-300">
-            <span>3DPanel v2.12.0 · Studio &amp; Prodhim</span>
+            <span>3DPanel v3.1.0 · Studio &amp; Prodhim</span>
           </div>
           <h1 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-zinc-50 text-balance">
             Zgjidhni modulin me të cilin dëshironi të punoni

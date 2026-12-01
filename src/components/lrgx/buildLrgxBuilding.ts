@@ -551,7 +551,7 @@ export function buildLrgxBuildingGroup(
     }
   }
 
-  // Soleta e tavanit të katit të fundit (`LRGX_TopSlab`) kur mbulimi i sipërm mungon
+  // Soleta e tavanit të katit të fundit (`LRGX_TopSlab`) për roof === 1 ose roof === 2 (ose kur mungon mbulimi i sipërm)
   const topSlabData = lrgxTopSlabData(settings);
   if (topSlabData) {
     root.add(
@@ -564,12 +564,24 @@ export function buildLrgxBuildingGroup(
         topSlabData.name
       )
     );
+  } else if (settings.floors && settings.roof === 2 && !settings.addCeilings) {
+    const zTop = baseZ + (settings.stories - 1) * storyGap + settings.wallHeight;
+    root.add(
+      buildSlabMesh(
+        outer,
+        [],
+        zTop - settings.floorThickness,
+        settings.floorThickness,
+        mats.floor,
+        'LRGX_TopSlab'
+      )
+    );
   }
 
-  // 2. Shkallët (`InstancedMesh` për hapat & ballinat + stringers & rails)
+  // 2. Shkallët (`InstancedMesh` për hapat & ballinat + sheshpushimet L/U + stringers & rails)
   if (settings.stairs && settings.stories >= 2 && stairData0) {
     const totalFlights = settings.stories - 1;
-    const totalSteps = totalFlights * settings.stairSteps;
+    const totalSteps = totalFlights * stairData0.steps.length;
     const stepGeom = new THREE.BoxGeometry(
       settings.stairWidth,
       Math.min(4, stairData0.riserHeight * 0.3),
@@ -591,62 +603,82 @@ export function buildLrgxBuildingGroup(
     for (let level = 0; level < totalFlights; level++) {
       const data = lrgxStairData(settings, level);
       if (!data) continue;
-      const flightAngle = Math.atan2(data.inward.y, data.inward.x);
 
       for (const st of data.steps) {
+        const stepDir = st.dir ?? data.inward;
+        const flightAngle = Math.atan2(stepDir.y, stepDir.x);
         dummy.position.set(...toThree(st.center.x, st.center.y, st.center.z + st.height * 0.5 - 2));
         dummy.rotation.set(0, flightAngle + Math.PI * 0.5, 0);
         dummy.updateMatrix();
         stepInst.setMatrixAt(idx, dummy.matrix);
 
-        const rx = st.center.x - data.inward.x * (data.treadDepth * 0.5 - 1);
-        const ry = st.center.y - data.inward.y * (data.treadDepth * 0.5 - 1);
+        const rx = st.center.x - stepDir.x * (data.treadDepth * 0.5 - 1);
+        const ry = st.center.y - stepDir.y * (data.treadDepth * 0.5 - 1);
         dummy.position.set(...toThree(rx, ry, st.center.z));
         dummy.updateMatrix();
         riserInst.setMatrixAt(idx, dummy.matrix);
         idx++;
       }
 
-      // Parmakët (Rails + Posts)
+      if (data.landingBox) {
+        const lb = data.landingBox;
+        addOrientedBox(
+          root,
+          `LRGX_StairLanding_L${level}`,
+          lb.depth,
+          lb.width,
+          lb.thickness,
+          [lb.center.x, lb.center.y, lb.center.z],
+          lb.angleRad,
+          mats.stair
+        );
+      }
+
+      // Parmakët (Rails + Posts) për çdo krah (Straight, L-Shape, U-Shape)
       if (settings.rails) {
-        const zFlight = baseZ + level * storyGap;
-        const slopeLen = Math.hypot(settings.stairRun, storyGap);
-        const slopeAngle = Math.atan2(storyGap, settings.stairRun);
+        for (let fIdx = 0; fIdx < data.flights.length; fIdx++) {
+          const fl = data.flights[fIdx];
+          if (fl.runLength <= 0 || fl.steps.length === 0) continue;
+          const flightAngle = Math.atan2(fl.dir.y, fl.dir.x);
+          const dz = fl.zEnd - fl.zStart;
+          const slopeLen = Math.hypot(fl.runLength, dz);
+          const slopeAngle = Math.atan2(dz, fl.runLength);
 
-        for (const sign of [-1, 1]) {
-          const offX = data.tangent.x * sign * (settings.stairWidth * 0.5 - 3);
-          const offY = data.tangent.y * sign * (settings.stairWidth * 0.5 - 3);
-          const aX = data.start.x + offX + data.inward.x * (data.treadDepth * 0.5);
-          const aY = data.start.y + offY + data.inward.y * (data.treadDepth * 0.5);
-          const aZ = zFlight + data.riserHeight + settings.railHeight;
-          const bX = data.start.x + offX + data.inward.x * (settings.stairRun - data.treadDepth * 0.5);
-          const bY = data.start.y + offY + data.inward.y * (settings.stairRun - data.treadDepth * 0.5);
-          const bZ = zFlight + storyGap + settings.railHeight;
+          for (const sign of [-1, 1]) {
+            const offX = fl.lateral.x * sign * (settings.stairWidth * 0.5 - 3);
+            const offY = fl.lateral.y * sign * (settings.stairWidth * 0.5 - 3);
+            const aX = fl.start.x + offX + fl.dir.x * (data.treadDepth * 0.5);
+            const aY = fl.start.y + offY + fl.dir.y * (data.treadDepth * 0.5);
+            const aZ = fl.zStart + data.riserHeight + settings.railHeight;
+            const bX = fl.start.x + offX + fl.dir.x * (fl.runLength - data.treadDepth * 0.5);
+            const bY = fl.start.y + offY + fl.dir.y * (fl.runLength - data.treadDepth * 0.5);
+            const bZ = fl.zEnd + settings.railHeight;
 
-          const railGeom = new THREE.BoxGeometry(slopeLen, 4, 4);
-          const railMesh = new THREE.Mesh(railGeom, mats.rail);
-          railMesh.name = `LRGX_Rail_L${level}_${sign}`;
-          railMesh.position.set(...toThree((aX + bX) * 0.5, (aY + bY) * 0.5, (aZ + bZ) * 0.5));
-          railMesh.rotation.order = 'YXZ';
-          railMesh.rotation.y = flightAngle;
-          railMesh.rotation.z = slopeAngle;
-          railMesh.castShadow = true;
-          root.add(railMesh);
+            const railGeom = new THREE.BoxGeometry(slopeLen, 4, 4);
+            const railMesh = new THREE.Mesh(railGeom, mats.rail);
+            railMesh.name = `LRGX_Rail_L${level}_F${fIdx}_${sign}`;
+            railMesh.position.set(...toThree((aX + bX) * 0.5, (aY + bY) * 0.5, (aZ + bZ) * 0.5));
+            railMesh.rotation.order = 'YXZ';
+            railMesh.rotation.y = flightAngle;
+            railMesh.rotation.z = slopeAngle;
+            railMesh.castShadow = true;
+            root.add(railMesh);
 
-          for (const t of [0, 0.5, 1]) {
-            const qx = aX + (bX - aX) * t;
-            const qy = aY + (bY - aY) * t;
-            const qz = aZ + (bZ - aZ) * t;
-            addOrientedBox(
-              root,
-              `LRGX_Post_L${level}_${sign}_${t}`,
-              4,
-              4,
-              settings.railHeight,
-              [qx, qy, qz - settings.railHeight * 0.5],
-              flightAngle,
-              mats.rail
-            );
+            for (const t of [0, 0.5, 1]) {
+              const qx = aX + (bX - aX) * t;
+              const qy = aY + (bY - aY) * t;
+              const qz = aZ + (bZ - aZ) * t;
+              addOrientedBox(
+                root,
+                `LRGX_Post_L${level}_F${fIdx}_${sign}_${t}`,
+                4,
+                4,
+                settings.railHeight,
+                [qx, qy, qz - settings.railHeight * 0.5],
+                flightAngle,
+                mats.rail
+              );
+            }
           }
         }
       }

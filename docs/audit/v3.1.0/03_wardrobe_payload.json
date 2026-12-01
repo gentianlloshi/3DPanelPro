@@ -1,0 +1,2918 @@
+{
+  "schema": "3dpanel.wardrobe.v1",
+  "kind": "wardrobe",
+  "projectId": "780da683-4e13-4d30-ba10-6295871d9098",
+  "units": "cm",
+  "coordinateSystem": "3dsMax_Zup_RightHanded",
+  "axisMapping": "(x, -z, y)",
+  "determinant": 1,
+  "highLodBackAndGrooves": true,
+  "viewportState": {
+    "doorsOpen": true,
+    "doorsHidden": false
+  },
+  "config": {
+    "kind": "wardrobe",
+    "projectId": "780da683-4e13-4d30-ba10-6295871d9098",
+    "wallLengthCm": 340,
+    "roomHeightCm": 265,
+    "layoutShape": "Straight",
+    "globalDoorSystem": "Hinged",
+    "globalDoorStyle": "Flat",
+    "globalHandle": "LinearBar",
+    "globalMaterial": "OakWood",
+    "modulesA": [
+      {
+        "id": "wrd_arch_arched",
+        "presetKind": "HangLong",
+        "widthCm": 80,
+        "heightCm": 240,
+        "depthCm": 60,
+        "plinthCm": 6,
+        "topBoxCm": 0,
+        "doorSystem": "Hinged",
+        "doorCount": 2,
+        "doorStyle": "Arched",
+        "handle": "LinearBar",
+        "material": "OakWood",
+        "finishType": "melamine",
+        "hasCurvedEnd": false,
+        "plinthSideMode": "onPlinth",
+        "interior": [
+          {
+            "id": "z_e79a8e29",
+            "kind": "HangLong",
+            "heightCm": 188.6
+          },
+          {
+            "id": "z_fcf4cb8f",
+            "kind": "Shelves",
+            "heightCm": 40,
+            "shelfCount": 1
+          }
+        ],
+        "verticalDividers": 0,
+        "bays": [
+          {
+            "id": "bay_46dcf966",
+            "widthCm": 80,
+            "zones": [
+              {
+                "id": "z_e79a8e29",
+                "kind": "HangLong",
+                "heightCm": 188.6
+              },
+              {
+                "id": "z_fcf4cb8f",
+                "kind": "Shelves",
+                "heightCm": 40,
+                "shelfCount": 1
+              }
+            ]
+          }
+        ],
+        "hasLedStrip": true,
+        "ledSensor": true,
+        "ledZones": [
+          "inside_hanging"
+        ]
+      },
+      {
+        "id": "wrd_arch_shaker",
+        "presetKind": "HangLong",
+        "widthCm": 80,
+        "heightCm": 240,
+        "depthCm": 60,
+        "plinthCm": 6,
+        "topBoxCm": 0,
+        "doorSystem": "Hinged",
+        "doorCount": 2,
+        "doorStyle": "Shaker",
+        "handle": "LinearBar",
+        "material": "OakWood",
+        "finishType": "melamine",
+        "hasCurvedEnd": false,
+        "plinthSideMode": "onPlinth",
+        "interior": [
+          {
+            "id": "z_d65bfa91",
+            "kind": "HangLong",
+            "heightCm": 188.6
+          },
+          {
+            "id": "z_c0688f7d",
+            "kind": "Shelves",
+            "heightCm": 40,
+            "shelfCount": 1
+          }
+        ],
+        "verticalDividers": 0,
+        "bays": [
+          {
+            "id": "bay_37213c08",
+            "widthCm": 80,
+            "zones": [
+              {
+                "id": "z_d65bfa91",
+                "kind": "HangLong",
+                "heightCm": 188.6
+              },
+              {
+                "id": "z_c0688f7d",
+                "kind": "Shelves",
+                "heightCm": 40,
+                "shelfCount": 1
+              }
+            ]
+          }
+        ],
+        "hasLedStrip": true,
+        "ledSensor": true,
+        "ledZones": [
+          "inside_hanging"
+        ]
+      },
+      {
+        "id": "wrd_shelves_led",
+        "presetKind": "Shelves",
+        "widthCm": 80,
+        "heightCm": 240,
+        "depthCm": 60,
+        "plinthCm": 6,
+        "topBoxCm": 0,
+        "doorSystem": "Hinged",
+        "doorCount": 2,
+        "doorStyle": "Flat",
+        "handle": "LinearBar",
+        "material": "OakWood",
+        "finishType": "melamine",
+        "hasCurvedEnd": false,
+        "plinthSideMode": "onPlinth",
+        "interior": [
+          {
+            "id": "z_2124bc8f",
+            "kind": "Shelves",
+            "heightCm": 230.4,
+            "shelfCount": 5
+          }
+        ],
+        "verticalDividers": 0,
+        "bays": [
+          {
+            "id": "bay_e4c880ab",
+            "widthCm": 80,
+            "zones": [
+              {
+                "id": "z_2124bc8f",
+                "kind": "Shelves",
+                "heightCm": 230.4,
+                "shelfCount": 5
+              }
+            ]
+          }
+        ],
+        "hasLedStrip": true,
+        "ledSensor": true,
+        "ledZones": [
+          "shelf_edge"
+        ]
+      },
+      {
+        "id": "wrd_vanity",
+        "presetKind": "VanityTable",
+        "widthCm": 100,
+        "heightCm": 240,
+        "depthCm": 60,
+        "plinthCm": 6,
+        "topBoxCm": 0,
+        "doorSystem": "Hinged",
+        "doorCount": 2,
+        "doorStyle": "Flat",
+        "handle": "LinearBar",
+        "material": "OakWood",
+        "finishType": "melamine",
+        "hasCurvedEnd": false,
+        "plinthSideMode": "onPlinth",
+        "interior": [
+          {
+            "id": "z_7169a1a8",
+            "kind": "Empty",
+            "heightCm": 162
+          },
+          {
+            "id": "z_e6e606ec",
+            "kind": "Shelves",
+            "heightCm": 66.6,
+            "shelfCount": 1
+          }
+        ],
+        "verticalDividers": 0,
+        "bays": [
+          {
+            "id": "bay_752f327f",
+            "widthCm": 100,
+            "zones": [
+              {
+                "id": "z_7169a1a8",
+                "kind": "Empty",
+                "heightCm": 162
+              },
+              {
+                "id": "z_e6e606ec",
+                "kind": "Shelves",
+                "heightCm": 66.6,
+                "shelfCount": 1
+              }
+            ]
+          }
+        ],
+        "hasLedStrip": true,
+        "ledSensor": true,
+        "ledZones": [
+          "under_bridge_niche",
+          "shelf_edge"
+        ],
+        "composite": {
+          "bridgeClearanceCm": 76,
+          "hasMirrorLed": true,
+          "mirrorShape": "round",
+          "hasStool": true
+        }
+      }
+    ],
+    "modulesB": [],
+    "modulesC": []
+  },
+  "objects": [
+    {
+      "name": "WRD_A_1_AnaMajtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0,
+        "y": -60,
+        "z": 6,
+        "w": 1.8,
+        "d": 60,
+        "h": 234
+      }
+    },
+    {
+      "name": "WRD_A_1_AnaDjathtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 78.2,
+        "y": -60,
+        "z": 6,
+        "w": 1.8,
+        "d": 60,
+        "h": 234
+      }
+    },
+    {
+      "name": "WRD_A_1_Poshte",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -60,
+        "z": 6,
+        "w": 76.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_1_Lart",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -60,
+        "z": 238.2,
+        "w": 76.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_1_Plinth",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0.2,
+        "y": -56,
+        "z": 0,
+        "w": 79.6,
+        "d": 55,
+        "h": 6
+      }
+    },
+    {
+      "name": "WRD_A_1_ShpinaHDF",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "HDF_4mm",
+      "lod": "high",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.2,
+        "y": -1.8,
+        "z": 7.2,
+        "w": 77.6,
+        "d": 0.4,
+        "h": 231.6
+      }
+    },
+    {
+      "name": "WRD_A_1_B1_Shufer_1",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "Alu_Rod",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -34.5,
+        "z": 191.4,
+        "w": 76.4,
+        "d": 3,
+        "h": 1.5
+      }
+    },
+    {
+      "name": "WRD_A_1_B1_LED_inside_hanging_1",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 2.8,
+        "y": -56.3,
+        "z": 195.75,
+        "w": 74.4,
+        "d": 0.6,
+        "h": 0.45
+      }
+    },
+    {
+      "name": "WRD_A_1_B1_NdaresHoriz_1",
+      "layer": "brendësi",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0.9,
+        "y": -60,
+        "z": 196.4,
+        "w": 78.2,
+        "d": 58,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_1_B1_Raft_2_1",
+      "layer": "brendësi",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 1.8,
+        "y": -58,
+        "z": 217.3,
+        "w": 76.4,
+        "d": 56,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_1_Kanata_1_PanelArchedBaze",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0.1,
+        "y": -61.008,
+        "z": 6.15,
+        "w": 39.8,
+        "d": 1.008,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 0,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_1_Kanata_1_KornizeArched",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "archedGeometry": {
+        "kind": "arched_frame",
+        "frameWidthCm": 5.2,
+        "bottomHeightCm": 6,
+        "archRadiusCm": 14.7,
+        "springZCm": 219.95,
+        "curveSegments": 24,
+        "archPointsCm": [
+          {
+            "x": 34.7,
+            "y": -61.8,
+            "z": 219.95
+          },
+          {
+            "x": 34.574,
+            "y": -61.8,
+            "z": 221.869
+          },
+          {
+            "x": 34.199,
+            "y": -61.8,
+            "z": 223.755
+          },
+          {
+            "x": 33.581,
+            "y": -61.8,
+            "z": 225.575
+          },
+          {
+            "x": 32.731,
+            "y": -61.8,
+            "z": 227.3
+          },
+          {
+            "x": 31.662,
+            "y": -61.8,
+            "z": 228.899
+          },
+          {
+            "x": 30.394,
+            "y": -61.8,
+            "z": 230.344
+          },
+          {
+            "x": 28.949,
+            "y": -61.8,
+            "z": 231.612
+          },
+          {
+            "x": 27.35,
+            "y": -61.8,
+            "z": 232.681
+          },
+          {
+            "x": 25.625,
+            "y": -61.8,
+            "z": 233.531
+          },
+          {
+            "x": 23.805,
+            "y": -61.8,
+            "z": 234.149
+          },
+          {
+            "x": 21.919,
+            "y": -61.8,
+            "z": 234.524
+          },
+          {
+            "x": 20,
+            "y": -61.8,
+            "z": 234.65
+          },
+          {
+            "x": 18.081,
+            "y": -61.8,
+            "z": 234.524
+          },
+          {
+            "x": 16.195,
+            "y": -61.8,
+            "z": 234.149
+          },
+          {
+            "x": 14.375,
+            "y": -61.8,
+            "z": 233.531
+          },
+          {
+            "x": 12.65,
+            "y": -61.8,
+            "z": 232.681
+          },
+          {
+            "x": 11.051,
+            "y": -61.8,
+            "z": 231.612
+          },
+          {
+            "x": 9.606,
+            "y": -61.8,
+            "z": 230.344
+          },
+          {
+            "x": 8.338,
+            "y": -61.8,
+            "z": 228.899
+          },
+          {
+            "x": 7.269,
+            "y": -61.8,
+            "z": 227.3
+          },
+          {
+            "x": 6.419,
+            "y": -61.8,
+            "z": 225.575
+          },
+          {
+            "x": 5.801,
+            "y": -61.8,
+            "z": 223.755
+          },
+          {
+            "x": 5.426,
+            "y": -61.8,
+            "z": 221.869
+          },
+          {
+            "x": 5.3,
+            "y": -61.8,
+            "z": 219.95
+          }
+        ]
+      },
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 0.1,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 39.8,
+        "d": 0.792,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 0,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_1_Doreze_1",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 35.4,
+        "y": -63.8,
+        "z": 104.304,
+        "w": 1.4,
+        "d": 2,
+        "h": 28
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_1_Kanata_2_PanelArchedBaze",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 40.1,
+        "y": -61.008,
+        "z": 6.15,
+        "w": 39.8,
+        "d": 1.008,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_1_Kanata_2_KornizeArched",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "archedGeometry": {
+        "kind": "arched_frame",
+        "frameWidthCm": 5.2,
+        "bottomHeightCm": 6,
+        "archRadiusCm": 14.7,
+        "springZCm": 219.95,
+        "curveSegments": 24,
+        "archPointsCm": [
+          {
+            "x": 74.7,
+            "y": -61.8,
+            "z": 219.95
+          },
+          {
+            "x": 74.574,
+            "y": -61.8,
+            "z": 221.869
+          },
+          {
+            "x": 74.199,
+            "y": -61.8,
+            "z": 223.755
+          },
+          {
+            "x": 73.581,
+            "y": -61.8,
+            "z": 225.575
+          },
+          {
+            "x": 72.731,
+            "y": -61.8,
+            "z": 227.3
+          },
+          {
+            "x": 71.662,
+            "y": -61.8,
+            "z": 228.899
+          },
+          {
+            "x": 70.394,
+            "y": -61.8,
+            "z": 230.344
+          },
+          {
+            "x": 68.949,
+            "y": -61.8,
+            "z": 231.612
+          },
+          {
+            "x": 67.35,
+            "y": -61.8,
+            "z": 232.681
+          },
+          {
+            "x": 65.625,
+            "y": -61.8,
+            "z": 233.531
+          },
+          {
+            "x": 63.805,
+            "y": -61.8,
+            "z": 234.149
+          },
+          {
+            "x": 61.919,
+            "y": -61.8,
+            "z": 234.524
+          },
+          {
+            "x": 60,
+            "y": -61.8,
+            "z": 234.65
+          },
+          {
+            "x": 58.081,
+            "y": -61.8,
+            "z": 234.524
+          },
+          {
+            "x": 56.195,
+            "y": -61.8,
+            "z": 234.149
+          },
+          {
+            "x": 54.375,
+            "y": -61.8,
+            "z": 233.531
+          },
+          {
+            "x": 52.65,
+            "y": -61.8,
+            "z": 232.681
+          },
+          {
+            "x": 51.051,
+            "y": -61.8,
+            "z": 231.612
+          },
+          {
+            "x": 49.606,
+            "y": -61.8,
+            "z": 230.344
+          },
+          {
+            "x": 48.338,
+            "y": -61.8,
+            "z": 228.899
+          },
+          {
+            "x": 47.269,
+            "y": -61.8,
+            "z": 227.3
+          },
+          {
+            "x": 46.419,
+            "y": -61.8,
+            "z": 225.575
+          },
+          {
+            "x": 45.801,
+            "y": -61.8,
+            "z": 223.755
+          },
+          {
+            "x": 45.426,
+            "y": -61.8,
+            "z": 221.869
+          },
+          {
+            "x": 45.3,
+            "y": -61.8,
+            "z": 219.95
+          }
+        ]
+      },
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 40.1,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 39.8,
+        "d": 0.792,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_1_Doreze_2",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_arched",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 43.3,
+        "y": -63.8,
+        "z": 104.304,
+        "w": 1.4,
+        "d": 2,
+        "h": 28
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_AnaMajtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6,
+        "w": 1.8,
+        "d": 60,
+        "h": 234
+      }
+    },
+    {
+      "name": "WRD_A_2_AnaDjathtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 158.2,
+        "y": -60,
+        "z": 6,
+        "w": 1.8,
+        "d": 60,
+        "h": 234
+      }
+    },
+    {
+      "name": "WRD_A_2_Poshte",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 81.8,
+        "y": -60,
+        "z": 6,
+        "w": 76.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_2_Lart",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 81.8,
+        "y": -60,
+        "z": 238.2,
+        "w": 76.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_2_Plinth",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 80.2,
+        "y": -56,
+        "z": 0,
+        "w": 79.6,
+        "d": 55,
+        "h": 6
+      }
+    },
+    {
+      "name": "WRD_A_2_ShpinaHDF",
+      "layer": "karkasë",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "HDF_4mm",
+      "lod": "high",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 81.2,
+        "y": -1.8,
+        "z": 7.2,
+        "w": 77.6,
+        "d": 0.4,
+        "h": 231.6
+      }
+    },
+    {
+      "name": "WRD_A_2_B1_Shufer_1",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "Alu_Rod",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 81.8,
+        "y": -34.5,
+        "z": 191.4,
+        "w": 76.4,
+        "d": 3,
+        "h": 1.5
+      }
+    },
+    {
+      "name": "WRD_A_2_B1_LED_inside_hanging_1",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 82.8,
+        "y": -56.3,
+        "z": 195.75,
+        "w": 74.4,
+        "d": 0.6,
+        "h": 0.45
+      }
+    },
+    {
+      "name": "WRD_A_2_B1_NdaresHoriz_1",
+      "layer": "brendësi",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 80.9,
+        "y": -60,
+        "z": 196.4,
+        "w": 78.2,
+        "d": 58,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_2_B1_Raft_2_1",
+      "layer": "brendësi",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 81.8,
+        "y": -58,
+        "z": 217.3,
+        "w": 76.4,
+        "d": 56,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_1_KornizeMajtas",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 80.1,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 5.5,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_1_KornizeDjathtas",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 114.4,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 5.5,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_1_KornizeLart",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 85.6,
+        "y": -61.8,
+        "z": 234.35,
+        "w": 28.8,
+        "d": 1.8,
+        "h": 5.5
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_1_KornizePoshte",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 85.6,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 28.8,
+        "d": 1.8,
+        "h": 5.5
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_1_PanelBrendshem",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 85.6,
+        "y": -60.8,
+        "z": 11.65,
+        "w": 28.8,
+        "d": 0.8,
+        "h": 222.7
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Doreze_1",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 115.4,
+        "y": -63.8,
+        "z": 104.304,
+        "w": 1.4,
+        "d": 2,
+        "h": 28
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_2_KornizeMajtas",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 120.1,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 5.5,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_2_KornizeDjathtas",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 154.4,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 5.5,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_2_KornizeLart",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 125.6,
+        "y": -61.8,
+        "z": 234.35,
+        "w": 28.8,
+        "d": 1.8,
+        "h": 5.5
+      },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_2_KornizePoshte",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 125.6,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 28.8,
+        "d": 1.8,
+        "h": 5.5
+      },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Kanata_2_PanelBrendshem",
+      "layer": "dyer",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 125.6,
+        "y": -60.8,
+        "z": 11.65,
+        "w": 28.8,
+        "d": 0.8,
+        "h": 222.7
+      },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_2_Doreze_2",
+      "layer": "hardware",
+      "moduleId": "wrd_arch_shaker",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 123.3,
+        "y": -63.8,
+        "z": 104.304,
+        "w": 1.4,
+        "d": 2,
+        "h": 28
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_3_AnaMajtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6,
+        "w": 1.8,
+        "d": 60,
+        "h": 234
+      }
+    },
+    {
+      "name": "WRD_A_3_AnaDjathtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 238.2,
+        "y": -60,
+        "z": 6,
+        "w": 1.8,
+        "d": 60,
+        "h": 234
+      }
+    },
+    {
+      "name": "WRD_A_3_Poshte",
+      "layer": "karkasë",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.8,
+        "y": -60,
+        "z": 6,
+        "w": 76.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_3_Lart",
+      "layer": "karkasë",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.8,
+        "y": -60,
+        "z": 238.2,
+        "w": 76.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_3_Plinth",
+      "layer": "karkasë",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 160.2,
+        "y": -56,
+        "z": 0,
+        "w": 79.6,
+        "d": 55,
+        "h": 6
+      }
+    },
+    {
+      "name": "WRD_A_3_ShpinaHDF",
+      "layer": "karkasë",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "HDF_4mm",
+      "lod": "high",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.2,
+        "y": -1.8,
+        "z": 7.2,
+        "w": 77.6,
+        "d": 0.4,
+        "h": 231.6
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_Raft_1_1",
+      "layer": "brendësi",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.8,
+        "y": -58,
+        "z": 45.3,
+        "w": 76.4,
+        "d": 56,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_LED_shelf_edge_1_1",
+      "layer": "hardware",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 162.8,
+        "y": -56.77,
+        "z": 44.82,
+        "w": 74.4,
+        "d": 0.55,
+        "h": 0.45
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_Raft_1_2",
+      "layer": "brendësi",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.8,
+        "y": -58,
+        "z": 83.7,
+        "w": 76.4,
+        "d": 56,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_LED_shelf_edge_1_2",
+      "layer": "hardware",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 162.8,
+        "y": -56.77,
+        "z": 83.22,
+        "w": 74.4,
+        "d": 0.55,
+        "h": 0.45
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_Raft_1_3",
+      "layer": "brendësi",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.8,
+        "y": -58,
+        "z": 122.1,
+        "w": 76.4,
+        "d": 56,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_LED_shelf_edge_1_3",
+      "layer": "hardware",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 162.8,
+        "y": -56.77,
+        "z": 121.62,
+        "w": 74.4,
+        "d": 0.55,
+        "h": 0.45
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_Raft_1_4",
+      "layer": "brendësi",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.8,
+        "y": -58,
+        "z": 160.5,
+        "w": 76.4,
+        "d": 56,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_LED_shelf_edge_1_4",
+      "layer": "hardware",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 162.8,
+        "y": -56.77,
+        "z": 160.02,
+        "w": 74.4,
+        "d": 0.55,
+        "h": 0.45
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_Raft_1_5",
+      "layer": "brendësi",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 161.8,
+        "y": -58,
+        "z": 198.9,
+        "w": 76.4,
+        "d": 56,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_3_B1_LED_shelf_edge_1_5",
+      "layer": "hardware",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "LED_3000K",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 162.8,
+        "y": -56.77,
+        "z": 198.42,
+        "w": 74.4,
+        "d": 0.55,
+        "h": 0.45
+      }
+    },
+    {
+      "name": "WRD_A_3_Kanata_1",
+      "layer": "dyer",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 160.1,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 39.8,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_3_Doreze_1",
+      "layer": "hardware",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 195.4,
+        "y": -63.8,
+        "z": 104.304,
+        "w": 1.4,
+        "d": 2,
+        "h": 28
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_3_Kanata_2",
+      "layer": "dyer",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 200.1,
+        "y": -61.8,
+        "z": 6.15,
+        "w": 39.8,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "hingePivotCm": {
+        "x": 240,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_3_Doreze_2",
+      "layer": "hardware",
+      "moduleId": "wrd_shelves_led",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 203.3,
+        "y": -63.8,
+        "z": 104.304,
+        "w": 1.4,
+        "d": 2,
+        "h": 28
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_4_AnaMajtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 240,
+        "y": -60,
+        "z": 0,
+        "w": 1.8,
+        "d": 60,
+        "h": 240
+      }
+    },
+    {
+      "name": "WRD_A_4_AnaDjathtas",
+      "layer": "karkasë",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 338.2,
+        "y": -60,
+        "z": 0,
+        "w": 1.8,
+        "d": 60,
+        "h": 240
+      }
+    },
+    {
+      "name": "WRD_A_4_ShpinaHDF",
+      "layer": "karkasë",
+      "moduleId": "wrd_vanity",
+      "materialId": "HDF_4mm",
+      "lod": "high",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 241.8,
+        "y": -2,
+        "z": 0,
+        "w": 96.4,
+        "d": 0.6,
+        "h": 238.2
+      }
+    },
+    {
+      "name": "WRD_A_4_TavolinePune",
+      "layer": "brendësi",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 241.8,
+        "y": -66,
+        "z": 74.6,
+        "w": 96.4,
+        "d": 66,
+        "h": 2.8
+      }
+    },
+    {
+      "name": "WRD_A_4_KutiTavoline",
+      "layer": "karkasë",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 241.8,
+        "y": -58,
+        "z": 62.6,
+        "w": 96.4,
+        "d": 56,
+        "h": 12
+      }
+    },
+    {
+      "name": "WRD_A_4_SirtarTavoline_1",
+      "layer": "dyer",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 241.8,
+        "y": -59.7,
+        "z": 62.9,
+        "w": 47.9,
+        "d": 1.8,
+        "h": 11.4
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "pullOutCm": 20,
+        "openBoundsCm": {
+          "x": 241.8,
+          "y": -79.7,
+          "z": 62.9,
+          "w": 47.9,
+          "d": 1.8,
+          "h": 11.4
+        }
+      }
+    },
+    {
+      "name": "WRD_A_4_DorezeSirtarTavoline_1",
+      "layer": "hardware",
+      "moduleId": "wrd_vanity",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 257.128,
+        "y": -61.5,
+        "z": 67.9,
+        "w": 17.244,
+        "d": 1.8,
+        "h": 1.4
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "pullOutCm": 20,
+        "openBoundsCm": {
+          "x": 257.128,
+          "y": -81.5,
+          "z": 67.9,
+          "w": 17.244,
+          "d": 1.8,
+          "h": 1.4
+        }
+      }
+    },
+    {
+      "name": "WRD_A_4_SirtarTavoline_2",
+      "layer": "dyer",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 290.3,
+        "y": -59.7,
+        "z": 62.9,
+        "w": 47.9,
+        "d": 1.8,
+        "h": 11.4
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "pullOutCm": 20,
+        "openBoundsCm": {
+          "x": 290.3,
+          "y": -79.7,
+          "z": 62.9,
+          "w": 47.9,
+          "d": 1.8,
+          "h": 11.4
+        }
+      }
+    },
+    {
+      "name": "WRD_A_4_DorezeSirtarTavoline_2",
+      "layer": "hardware",
+      "moduleId": "wrd_vanity",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 305.628,
+        "y": -61.5,
+        "z": 67.9,
+        "w": 17.244,
+        "d": 1.8,
+        "h": 1.4
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "pullOutCm": 20,
+        "openBoundsCm": {
+          "x": 305.628,
+          "y": -81.5,
+          "z": 67.9,
+          "w": 17.244,
+          "d": 1.8,
+          "h": 1.4
+        }
+      }
+    },
+    {
+      "name": "WRD_A_4_KabinetSiperPoshte",
+      "layer": "karkasë",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 241.8,
+        "y": -60,
+        "z": 170,
+        "w": 96.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_4_KabinetSiperLart",
+      "layer": "karkasë",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 241.8,
+        "y": -60,
+        "z": 238.2,
+        "w": 96.4,
+        "d": 60,
+        "h": 1.8
+      }
+    },
+    {
+      "name": "WRD_A_4_Kanata_1",
+      "layer": "dyer",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 240.1,
+        "y": -61.8,
+        "z": 170.2,
+        "w": 49.8,
+        "d": 1.8,
+        "h": 69.6
+      },
+      "hingePivotCm": {
+        "x": 240,
+        "y": -60,
+        "z": 170.2,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_4_Doreze_1",
+      "layer": "hardware",
+      "moduleId": "wrd_vanity",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 285.4,
+        "y": -63.8,
+        "z": 199.432,
+        "w": 1.4,
+        "d": 2,
+        "h": 27.84
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": -75.6
+      }
+    },
+    {
+      "name": "WRD_A_4_Kanata_2",
+      "layer": "dyer",
+      "moduleId": "wrd_vanity",
+      "materialId": "OakWood",
+      "isReflectiveMirror": false,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 290.1,
+        "y": -61.8,
+        "z": 170.2,
+        "w": 49.8,
+        "d": 1.8,
+        "h": 69.6
+      },
+      "hingePivotCm": {
+        "x": 340,
+        "y": -60,
+        "z": 170.2,
+        "axis": "Z"
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_4_Doreze_2",
+      "layer": "hardware",
+      "moduleId": "wrd_vanity",
+      "materialId": "Metal_Handle",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 293.3,
+        "y": -63.8,
+        "z": 199.432,
+        "w": 1.4,
+        "d": 2,
+        "h": 27.84
+      },
+      "openState": {
+        "isOpen": true,
+        "isHidden": false,
+        "openAngleDeg": 75.6
+      }
+    },
+    {
+      "name": "WRD_A_4_PasqyreLED",
+      "layer": "dyer",
+      "moduleId": "wrd_vanity",
+      "materialId": "Mirror_Reflective",
+      "isReflectiveMirror": true,
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 262,
+        "y": -4.7,
+        "z": 88,
+        "w": 56,
+        "d": 1.4,
+        "h": 66
+      }
+    },
+    {
+      "name": "WRD_A_4_Stol",
+      "layer": "brendësi",
+      "moduleId": "wrd_vanity",
+      "materialId": "Velvet_Upholstery",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 272,
+        "y": -94,
+        "z": 0,
+        "w": 36,
+        "d": 36,
+        "h": 46
+      }
+    }
+  ],
+  "partSpecs": [
+    {
+      "id": "wrd_arch_arched_sides",
+      "moduleId": "wrd_arch_arched",
+      "moduleIndex": 1,
+      "moduleName": "A#1 Dollap 80×240",
+      "partName": "Anë e karkasës",
+      "role": "side",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2340,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 234
+      },
+      "operations": [],
+      "notes": "Sistem 32 Ø5mm; Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_arch_arched_top_bottom",
+      "moduleId": "wrd_arch_arched",
+      "moduleIndex": 1,
+      "moduleName": "A#1 Dollap 80×240",
+      "partName": "Pllakë lart/poshtë",
+      "role": "top",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 764,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 76.4
+      },
+      "operations": [],
+      "notes": "Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_arch_arched_back",
+      "moduleId": "wrd_arch_arched",
+      "moduleIndex": 1,
+      "moduleName": "A#1 Dollap 80×240",
+      "partName": "Shpinë HDF 4mm",
+      "role": "back",
+      "materialId": "HDF 4mm",
+      "grain": "vertical",
+      "thicknessMm": 4,
+      "lengthMm": 2316,
+      "widthMm": 776,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "front": 0,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 77.6,
+        "d": 0.4,
+        "h": 231.6
+      },
+      "operations": [],
+      "notes": "Futje në kanal 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_arch_arched_bay_46dcf966_hdiv",
+      "moduleId": "wrd_arch_arched",
+      "moduleIndex": 1,
+      "moduleName": "A#1 Dollap 80×240",
+      "partName": "Ndarës horizontal (Bay #1)",
+      "role": "shelf",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 764,
+      "widthMm": 580,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 58,
+        "d": 1.8,
+        "h": 76.4
+      },
+      "operations": [],
+      "notes": "Fiksim me kamera / konfirmat"
+    },
+    {
+      "id": "wrd_arch_arched_bay_46dcf966_shelves",
+      "moduleId": "wrd_arch_arched",
+      "moduleIndex": 1,
+      "moduleName": "A#1 Dollap 80×240",
+      "partName": "Raft i lëvizshëm (Bay #1)",
+      "role": "shelf",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 762,
+      "widthMm": 580,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 58,
+        "d": 1.8,
+        "h": 76.2
+      },
+      "operations": [],
+      "notes": "Sistem 32 · Kunja rafti"
+    },
+    {
+      "id": "wrd_arch_arched_doors",
+      "moduleId": "wrd_arch_arched",
+      "moduleIndex": 1,
+      "moduleName": "A#1 Dollap 80×240",
+      "partName": "Kanatë me menteshë (Me Hark / Kontur (Arched))",
+      "role": "panel",
+      "materialId": "Lisi Natyral (Oak) (Melaminë 18 mm (Fletë))",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2337,
+      "widthMm": 398,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "front": 0,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 39.8,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "operations": [
+        {
+          "kind": "cutout",
+          "label": "CNC_ARCH_TOP",
+          "lengthMm": 2337,
+          "widthMm": 398
+        }
+      ],
+      "notes": "Kupa Ø35×12.5mm · 5 mentesha/kanatë (g=2mm, r=1mm) · CNC: CNC_ARCH_TOP"
+    },
+    {
+      "id": "wrd_arch_arched_plinth",
+      "moduleId": "wrd_arch_arched",
+      "moduleIndex": 1,
+      "moduleName": "A#1 Dollap 80×240",
+      "partName": "Plinth",
+      "role": "plinth",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 796,
+      "widthMm": 60,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 6,
+        "d": 1.8,
+        "h": 79.6
+      },
+      "operations": [],
+      "notes": "Tërheqje 3cm nga fronti"
+    },
+    {
+      "id": "wrd_arch_shaker_sides",
+      "moduleId": "wrd_arch_shaker",
+      "moduleIndex": 2,
+      "moduleName": "A#2 Dollap 80×240",
+      "partName": "Anë e karkasës",
+      "role": "side",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2340,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 234
+      },
+      "operations": [],
+      "notes": "Sistem 32 Ø5mm; Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_arch_shaker_top_bottom",
+      "moduleId": "wrd_arch_shaker",
+      "moduleIndex": 2,
+      "moduleName": "A#2 Dollap 80×240",
+      "partName": "Pllakë lart/poshtë",
+      "role": "top",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 764,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 76.4
+      },
+      "operations": [],
+      "notes": "Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_arch_shaker_back",
+      "moduleId": "wrd_arch_shaker",
+      "moduleIndex": 2,
+      "moduleName": "A#2 Dollap 80×240",
+      "partName": "Shpinë HDF 4mm",
+      "role": "back",
+      "materialId": "HDF 4mm",
+      "grain": "vertical",
+      "thicknessMm": 4,
+      "lengthMm": 2316,
+      "widthMm": 776,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "front": 0,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 77.6,
+        "d": 0.4,
+        "h": 231.6
+      },
+      "operations": [],
+      "notes": "Futje në kanal 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_arch_shaker_bay_37213c08_hdiv",
+      "moduleId": "wrd_arch_shaker",
+      "moduleIndex": 2,
+      "moduleName": "A#2 Dollap 80×240",
+      "partName": "Ndarës horizontal (Bay #1)",
+      "role": "shelf",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 764,
+      "widthMm": 580,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 58,
+        "d": 1.8,
+        "h": 76.4
+      },
+      "operations": [],
+      "notes": "Fiksim me kamera / konfirmat"
+    },
+    {
+      "id": "wrd_arch_shaker_bay_37213c08_shelves",
+      "moduleId": "wrd_arch_shaker",
+      "moduleIndex": 2,
+      "moduleName": "A#2 Dollap 80×240",
+      "partName": "Raft i lëvizshëm (Bay #1)",
+      "role": "shelf",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 762,
+      "widthMm": 580,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 58,
+        "d": 1.8,
+        "h": 76.2
+      },
+      "operations": [],
+      "notes": "Sistem 32 · Kunja rafti"
+    },
+    {
+      "id": "wrd_arch_shaker_doors",
+      "moduleId": "wrd_arch_shaker",
+      "moduleIndex": 2,
+      "moduleName": "A#2 Dollap 80×240",
+      "partName": "Kanatë me menteshë (Kornizë Shaker)",
+      "role": "panel",
+      "materialId": "Lisi Natyral (Oak) (Melaminë 18 mm (Fletë))",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2337,
+      "widthMm": 398,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 2,
+        "bottom": 2,
+        "left": 2,
+        "right": 2,
+        "front": 2,
+        "back": 2
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 39.8,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "operations": [],
+      "notes": "Kupa Ø35×12.5mm · 5 mentesha/kanatë (g=2mm, r=1mm)"
+    },
+    {
+      "id": "wrd_arch_shaker_plinth",
+      "moduleId": "wrd_arch_shaker",
+      "moduleIndex": 2,
+      "moduleName": "A#2 Dollap 80×240",
+      "partName": "Plinth",
+      "role": "plinth",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 796,
+      "widthMm": 60,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 6,
+        "d": 1.8,
+        "h": 79.6
+      },
+      "operations": [],
+      "notes": "Tërheqje 3cm nga fronti"
+    },
+    {
+      "id": "wrd_shelves_led_sides",
+      "moduleId": "wrd_shelves_led",
+      "moduleIndex": 3,
+      "moduleName": "A#3 Dollap 80×240",
+      "partName": "Anë e karkasës",
+      "role": "side",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2340,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 234
+      },
+      "operations": [],
+      "notes": "Sistem 32 Ø5mm; Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_shelves_led_top_bottom",
+      "moduleId": "wrd_shelves_led",
+      "moduleIndex": 3,
+      "moduleName": "A#3 Dollap 80×240",
+      "partName": "Pllakë lart/poshtë",
+      "role": "top",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 764,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 76.4
+      },
+      "operations": [],
+      "notes": "Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_shelves_led_back",
+      "moduleId": "wrd_shelves_led",
+      "moduleIndex": 3,
+      "moduleName": "A#3 Dollap 80×240",
+      "partName": "Shpinë HDF 4mm",
+      "role": "back",
+      "materialId": "HDF 4mm",
+      "grain": "vertical",
+      "thicknessMm": 4,
+      "lengthMm": 2316,
+      "widthMm": 776,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "front": 0,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 77.6,
+        "d": 0.4,
+        "h": 231.6
+      },
+      "operations": [],
+      "notes": "Futje në kanal 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_shelves_led_bay_e4c880ab_shelves",
+      "moduleId": "wrd_shelves_led",
+      "moduleIndex": 3,
+      "moduleName": "A#3 Dollap 80×240",
+      "partName": "Raft i lëvizshëm (Bay #1)",
+      "role": "shelf",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 762,
+      "widthMm": 580,
+      "quantity": 5,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 58,
+        "d": 1.8,
+        "h": 76.2
+      },
+      "operations": [],
+      "notes": "Sistem 32 · Kunja rafti"
+    },
+    {
+      "id": "wrd_shelves_led_doors",
+      "moduleId": "wrd_shelves_led",
+      "moduleIndex": 3,
+      "moduleName": "A#3 Dollap 80×240",
+      "partName": "Kanatë me menteshë (E Sheshtë (Flat))",
+      "role": "panel",
+      "materialId": "Lisi Natyral (Oak) (Melaminë 18 mm (Fletë))",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2337,
+      "widthMm": 398,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 2,
+        "bottom": 2,
+        "left": 2,
+        "right": 2,
+        "front": 2,
+        "back": 2
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 39.8,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "operations": [],
+      "notes": "Kupa Ø35×12.5mm · 5 mentesha/kanatë (g=2mm, r=1mm)"
+    },
+    {
+      "id": "wrd_shelves_led_plinth",
+      "moduleId": "wrd_shelves_led",
+      "moduleIndex": 3,
+      "moduleName": "A#3 Dollap 80×240",
+      "partName": "Plinth",
+      "role": "plinth",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 796,
+      "widthMm": 60,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 6,
+        "d": 1.8,
+        "h": 79.6
+      },
+      "operations": [],
+      "notes": "Tërheqje 3cm nga fronti"
+    },
+    {
+      "id": "wrd_vanity_sides",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Anë e karkasës",
+      "role": "side",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2340,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 234
+      },
+      "operations": [],
+      "notes": "Sistem 32 Ø5mm; Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_vanity_top_bottom",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Pllakë lart/poshtë",
+      "role": "top",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 964,
+      "widthMm": 600,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 1.8,
+        "h": 96.4
+      },
+      "operations": [],
+      "notes": "Kanal shpine 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_vanity_back",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Shpinë HDF 4mm",
+      "role": "back",
+      "materialId": "HDF 4mm",
+      "grain": "vertical",
+      "thicknessMm": 4,
+      "lengthMm": 2316,
+      "widthMm": 976,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 0,
+        "right": 0,
+        "front": 0,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 97.6,
+        "d": 0.4,
+        "h": 231.6
+      },
+      "operations": [],
+      "notes": "Futje në kanal 4×8mm (14mm nga pas)"
+    },
+    {
+      "id": "wrd_vanity_bay_752f327f_hdiv",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Ndarës horizontal (Bay #1)",
+      "role": "shelf",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 964,
+      "widthMm": 580,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 58,
+        "d": 1.8,
+        "h": 96.4
+      },
+      "operations": [],
+      "notes": "Fiksim me kamera / konfirmat"
+    },
+    {
+      "id": "wrd_vanity_bay_752f327f_shelves",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Raft i lëvizshëm (Bay #1)",
+      "role": "shelf",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 962,
+      "widthMm": 580,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 58,
+        "d": 1.8,
+        "h": 96.2
+      },
+      "operations": [],
+      "notes": "Sistem 32 · Kunja rafti"
+    },
+    {
+      "id": "wrd_vanity_desk_top",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Tavolinë tualeti 25mm (C3)",
+      "role": "top",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 25,
+      "lengthMm": 964,
+      "widthMm": 600,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 60,
+        "d": 2.5,
+        "h": 96.4
+      },
+      "operations": [],
+      "notes": "Pllakë tavoline e integruar"
+    },
+    {
+      "id": "wrd_vanity_doors",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Kanatë me menteshë (E Sheshtë (Flat))",
+      "role": "panel",
+      "materialId": "Lisi Natyral (Oak) (Melaminë 18 mm (Fletë))",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 2337,
+      "widthMm": 498,
+      "quantity": 2,
+      "edgeBandsMm": {
+        "top": 2,
+        "bottom": 2,
+        "left": 2,
+        "right": 2,
+        "front": 2,
+        "back": 2
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 49.8,
+        "d": 1.8,
+        "h": 233.7
+      },
+      "operations": [],
+      "notes": "Kupa Ø35×12.5mm · 5 mentesha/kanatë (g=2mm, r=1mm)"
+    },
+    {
+      "id": "wrd_vanity_plinth",
+      "moduleId": "wrd_vanity",
+      "moduleIndex": 4,
+      "moduleName": "A#4 Dollap 100×240",
+      "partName": "Plinth",
+      "role": "plinth",
+      "materialId": "Lisi Natyral (Oak)",
+      "grain": "vertical",
+      "thicknessMm": 18,
+      "lengthMm": 996,
+      "widthMm": 60,
+      "quantity": 1,
+      "edgeBandsMm": {
+        "top": 0,
+        "bottom": 0,
+        "left": 2,
+        "right": 0,
+        "front": 2,
+        "back": 0
+      },
+      "boundsCm": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "w": 6,
+        "d": 1.8,
+        "h": 99.6
+      },
+      "operations": [],
+      "notes": "Tërheqje 3cm nga fronti"
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "fix_led_wrd_arch_arched_inside_hanging",
+      "typeId": "LED",
+      "atModuleId": "wrd_arch_arched",
+      "label": "L1 · Brenda varëses / tavanit",
+      "widthCm": 80,
+      "linearMeters": 2.34,
+      "variant": "inside_hanging"
+    },
+    {
+      "id": "fix_led_wrd_arch_shaker_inside_hanging",
+      "typeId": "LED",
+      "atModuleId": "wrd_arch_shaker",
+      "label": "L1 · Brenda varëses / tavanit",
+      "widthCm": 80,
+      "linearMeters": 2.34,
+      "variant": "inside_hanging"
+    },
+    {
+      "id": "fix_led_wrd_shelves_led_shelf_edge",
+      "typeId": "LED",
+      "atModuleId": "wrd_shelves_led",
+      "label": "L2 · Buzë rafti",
+      "widthCm": 80,
+      "linearMeters": 0.8,
+      "variant": "shelf_edge"
+    },
+    {
+      "id": "fix_vanity_mirror_wrd_vanity",
+      "typeId": "LED",
+      "atModuleId": "wrd_vanity",
+      "label": "Pasqyrë e Rrumbullakët me LED",
+      "widthCm": 80
+    },
+    {
+      "id": "fix_led_wrd_vanity_under_bridge_niche",
+      "typeId": "LED",
+      "atModuleId": "wrd_vanity",
+      "label": "L4 · Nën urë / nikë / pasqyrë",
+      "widthCm": 100,
+      "linearMeters": 1,
+      "variant": "under_bridge_niche"
+    },
+    {
+      "id": "fix_led_wrd_vanity_shelf_edge",
+      "typeId": "LED",
+      "atModuleId": "wrd_vanity",
+      "label": "L2 · Buzë rafti",
+      "widthCm": 100,
+      "linearMeters": 1,
+      "variant": "shelf_edge"
+    }
+  ],
+  "bomPartRowCount": 28,
+  "bomTotalPieceCount": 44,
+  "hardwareCount": 158
+}

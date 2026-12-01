@@ -1,0 +1,283 @@
+{
+  "schema": "3dpanel.kitchen.v2",
+  "catalogVersion": "2026.11.1",
+  "projectId": "v31-kitchen-open-shelf-led",
+  "units": "cm",
+  "viewportState": {
+    "doorsOpen": true,
+    "doorsHidden": false
+  },
+  "room": {
+    "wallA": 140,
+    "wallB": 0,
+    "wallC": 0,
+    "ceilingHeight": 260
+  },
+  "layout": {
+    "type": "Straight",
+    "cornerAB": "none",
+    "cornerAC": "none"
+  },
+  "globals": {
+    "baseDepth": 56,
+    "wallDepth": 35,
+    "tallDepth": 58,
+    "plinthHeight": 10,
+    "plinthVariant": "recessed",
+    "topBoxEnabled": false,
+    "corniceEnabled": false,
+    "backsplashMode": "to_wall",
+    "backsplashMaterial": "stone",
+    "worktop": {
+      "thickness": 3.8,
+      "depth": 59.8,
+      "frontOverhang": 2,
+      "material": "stone",
+      "cornerJoint": "straight"
+    },
+    "wallClearance": 60,
+    "front": {
+      "style": "Flat",
+      "material": "OakWood",
+      "handle": "ring_pull"
+    },
+    "carcassMaterial": "White"
+  },
+  "runs": {
+    "A": [
+      {
+        "id": "k_drw4",
+        "typeId": "BASE_DRAWER",
+        "width": 80,
+        "depth": 56,
+        "height": 82,
+        "openState": {
+          "isOpen": true,
+          "isHidden": false,
+          "hingeAngleDeg": 75.6,
+          "drawerPullOutCm": [
+            22,
+            18,
+            14,
+            10
+          ],
+          "dishwasherTiltDeg": 0,
+          "wallLiftUpDeg": 0,
+          "wallPocketSetbackRatio": 0
+        },
+        "wall": {
+          "typeId": "WALL_DOOR",
+          "height": 72,
+          "depth": 35,
+          "hasLedStrip": true,
+          "glassFinish": "clear",
+          "glassFrame": "alu_black"
+        },
+        "finish": {
+          "front": "OakWood",
+          "carcass": "White",
+          "style": "Flat",
+          "doorThicknessMm": 18,
+          "handle": "ring_pull"
+        },
+        "params": {
+          "drawerCount": 4,
+          "drawerSystem": "metal",
+          "innerDrawerCount": 0,
+          "hasCutleryOrganizer": false,
+          "isFreestandingFridge": false,
+          "hasNicheFrame": false
+        }
+      },
+      {
+        "id": "k_open1",
+        "typeId": "BASE_OPEN",
+        "width": 60,
+        "depth": 56,
+        "height": 82,
+        "openState": {
+          "isOpen": true,
+          "isHidden": false,
+          "hingeAngleDeg": 75.6,
+          "drawerPullOutCm": [
+            22,
+            18,
+            14
+          ],
+          "dishwasherTiltDeg": 0,
+          "wallLiftUpDeg": 0,
+          "wallPocketSetbackRatio": 0
+        },
+        "wall": {
+          "typeId": "NONE",
+          "height": 72,
+          "depth": 35,
+          "hasLedStrip": true,
+          "glassFinish": "clear",
+          "glassFrame": "alu_black"
+        },
+        "finish": {
+          "front": "OakWood",
+          "carcass": "White",
+          "style": "Flat",
+          "doorThicknessMm": 18,
+          "handle": "handleless_push"
+        },
+        "params": {
+          "drawerCount": 3,
+          "drawerSystem": "metal",
+          "innerDrawerCount": 0,
+          "hasCutleryOrganizer": false,
+          "isFreestandingFridge": false,
+          "hasNicheFrame": false
+        }
+      }
+    ]
+  },
+  "islands": [],
+  "fixtures": [
+    {
+      "id": "fix_led_k_drw4",
+      "typeId": "LED",
+      "atModuleId": "k_drw4",
+      "label": "Shirit LED nën Kabinet (3000K)",
+      "widthCm": 80,
+      "linearMeters": 0.8,
+      "variant": "under_wall"
+    },
+    {
+      "id": "fix_led_k_open1",
+      "typeId": "LED",
+      "atModuleId": "k_open1",
+      "label": "Shirit LED Dekorativ",
+      "widthCm": 60,
+      "linearMeters": 0.82,
+      "variant": "niche"
+    }
+  ],
+  "schemaVersion": "3dpanel.kitchen.v2",
+  "productionStandards": {
+    "plinthHeightCm": 10,
+    "baseCarcassHeightCm": 72,
+    "baseDepthCm": 56,
+    "wallDepthCm": 35,
+    "tallDepthCm": 58,
+    "tallOverallHeightCm": 217.8,
+    "tallCarcassHeightCm": 207.8,
+    "ovenBaseHeightCm": 72,
+    "ovenOpeningHeightCm": 59.5,
+    "microwaveOpeningHeightCm": 39,
+    "ovenUpperCabinetHeightCm": 37.3,
+    "fridgeApplianceOpeningHeightCm": 178,
+    "fridgeFreezerHeightCm": 72,
+    "dishwasherPanelHeightCm": 72,
+    "cornerWallBridgeWidthCm": 21,
+    "cornerPostSizeCm": 5,
+    "worktopDepthCm": 59.8,
+    "doorThicknessCm": 1.8,
+    "carcassThicknessCm": 1.8,
+    "backThicknessCm": 0.3,
+    "wallClearanceCm": 60,
+    "defaultCeilingHeightCm": 260,
+    "topBoxGapCm": 0.3
+  },
+  "layoutType": "Straight",
+  "runA": [
+    {
+      "id": "k_drw4",
+      "baseType": "DrawerPack",
+      "widthCm": 80,
+      "depthCm": 56,
+      "heightCm": 82,
+      "wallType": "StandardDoor",
+      "wallHeightCm": 72,
+      "wallDepthCm": 35,
+      "drawerCount": 4,
+      "material": "OakWood",
+      "handle": "RingPull",
+      "hasLedStrip": true,
+      "productionSpec": {
+        "typeId": "BASE_DRAWER",
+        "overallHeightCm": 82,
+        "plinthHeightCm": 10,
+        "innerDrawerCount": 0,
+        "drawerCount": 4,
+        "drawerSystem": "metal",
+        "hasCutleryOrganizer": false
+      }
+    },
+    {
+      "id": "k_open1",
+      "baseType": "OpenShelfBase",
+      "widthCm": 60,
+      "depthCm": 56,
+      "heightCm": 82,
+      "wallType": "None",
+      "wallHeightCm": 72,
+      "wallDepthCm": 35,
+      "material": "OakWood",
+      "handle": "None",
+      "hasLedStrip": true,
+      "productionSpec": {
+        "typeId": "BASE_OPEN",
+        "overallHeightCm": 82,
+        "plinthHeightCm": 10
+      }
+    }
+  ],
+  "cornerWallBridges": [],
+  "cornerPost": {
+    "sizeCm": 5,
+    "runs": []
+  },
+  "wallCabinetCornerClearanceCm": 77,
+  "modules": [
+    {
+      "id": "k_drw4",
+      "baseType": "DrawerPack",
+      "widthCm": 80,
+      "depthCm": 56,
+      "heightCm": 82,
+      "wallType": "StandardDoor",
+      "wallHeightCm": 72,
+      "wallDepthCm": 35,
+      "drawerCount": 4,
+      "material": "OakWood",
+      "handle": "RingPull",
+      "hasLedStrip": true,
+      "productionSpec": {
+        "typeId": "BASE_DRAWER",
+        "overallHeightCm": 82,
+        "plinthHeightCm": 10,
+        "innerDrawerCount": 0,
+        "drawerCount": 4,
+        "drawerSystem": "metal",
+        "hasCutleryOrganizer": false
+      }
+    },
+    {
+      "id": "k_open1",
+      "baseType": "OpenShelfBase",
+      "widthCm": 60,
+      "depthCm": 56,
+      "heightCm": 82,
+      "wallType": "None",
+      "wallHeightCm": 72,
+      "wallDepthCm": 35,
+      "material": "OakWood",
+      "handle": "None",
+      "hasLedStrip": true,
+      "productionSpec": {
+        "typeId": "BASE_OPEN",
+        "overallHeightCm": 82,
+        "plinthHeightCm": 10
+      }
+    }
+  ],
+  "globalHandle": "RingPull",
+  "style": "Flat",
+  "plinthVariant": "recessed",
+  "plinthHeightCm": 10,
+  "worktopThicknessCm": 3.8,
+  "wallLengthCm": 140
+}

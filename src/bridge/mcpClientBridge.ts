@@ -46,7 +46,7 @@ export type McpConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 // ---------------------------------------------------------------------------
 
 /** @internal Versioni i aplikacionit dërguar te serveri MCP me `hello`. */
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.1.0';
 
 /** @internal clientId i qëndrueshëm për gjithë sesionin e tab-it. */
 const SESSION_CLIENT_ID: string = (() => {

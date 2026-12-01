@@ -220,7 +220,11 @@
     "handleless_gola": { "id": "handleless_gola", "legacy": "GolaProfile", "label": "Profil Gola (C/L Shape)", "profileM": true },
     "bar": { "id": "bar", "legacy": "LinearBar", "label": "Shufër Lineare", "profileM": false },
     "knob": { "id": "knob", "legacy": "Knob", "label": "Dorezë Topth (Knob)", "profileM": false },
-    "finger_pull": { "id": "finger_pull", "legacy": "FingerPull", "label": "Profil Kapjeje (Finger Pull)", "profileM": false }
+    "finger_pull": { "id": "finger_pull", "legacy": "FingerPull", "label": "Profil Kapjeje (Finger Pull)", "profileM": false },
+    "long_vertical_bar": { "id": "long_vertical_bar", "legacy": "LongVerticalBar", "label": "Shufër e Gjatë Vertikale", "profileM": false },
+    "ring_pull": { "id": "ring_pull", "legacy": "RingPull", "label": "Pullë Rrethore (Ring)", "profileM": false },
+    "half_moon": { "id": "half_moon", "legacy": "HalfMoon", "label": "Pullë Gjysmëhënë (Half-Moon)", "profileM": false },
+    "butterfly": { "id": "butterfly", "legacy": "Butterfly", "label": "Pullë Dekorative Fluture", "profileM": false }
   },
   "frontStyles": {
     "Flat": { "id": "Flat", "label": "Flat (Slab)" },

@@ -34,7 +34,7 @@ export interface BuildingWorkspaceProps {
 }
 
 export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHome }) => {
-  const { settings, setSettings, enabled, setEnabled } = useLrgxBuilding();
+  const { settings, setSettings, enabled, setEnabled, wallDisplayMode } = useLrgxBuilding();
   const mountRef = useRef<HTMLDivElement | null>(null);
   const groupRef = useRef<THREE.Group | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -173,7 +173,7 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
       root.remove(child);
       disposeThreeSubtree(child);
     }
-    const building = buildLrgxBuildingGroup(settings);
+    const building = buildLrgxBuildingGroup(settings, { wallDisplayMode });
     root.add(building);
 
     const box = new THREE.Box3().setFromObject(building);
@@ -187,7 +187,7 @@ export const BuildingWorkspace: React.FC<BuildingWorkspaceProps> = ({ onBackToHo
       cameraRef.current.position.set(center.x + maxDim * 1.1, center.y + maxDim * 0.85, center.z + maxDim * 1.1);
       controlsRef.current.update();
     }
-  }, [settings]);
+  }, [settings, wallDisplayMode]);
 
   return (
     <div data-testid="building-workspace" className="h-screen w-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">

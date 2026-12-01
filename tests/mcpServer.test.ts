@@ -84,7 +84,7 @@ describe('Sprint 0.3 — 3dpanel-mcp server & WsBridge', () => {
         schema: MCP_SCHEMA,
         type: 'hello',
         clientId: '11111111-1111-4111-8111-111111111111',
-        appVersion: '3.0.0',
+        appVersion: '3.1.0',
         activeModule: 'kitchen',
         actions: ['get_scene_state'],
       })

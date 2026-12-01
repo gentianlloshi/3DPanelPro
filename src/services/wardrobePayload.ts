@@ -44,6 +44,16 @@ export interface WardrobeCurvedGeometrySpec {
   arcPointsCm: Array<{ x: number; y: number; z: number }>;
 }
 
+export interface WardrobeArchedGeometrySpec {
+  kind: 'arched_frame';
+  frameWidthCm: number;
+  bottomHeightCm: number;
+  archRadiusCm: number;
+  springZCm: number;
+  curveSegments: 24;
+  archPointsCm: Array<{ x: number; y: number; z: number }>;
+}
+
 export interface WardrobeSceneObjectSpec {
   name: string; // WRD_<krahu>_<nr>_<pjesa>
   layer: WardrobeSceneLayer;
@@ -53,6 +63,7 @@ export interface WardrobeSceneObjectSpec {
   rotationDeg?: number;
   shape?: 'rect' | 'curved';
   curvedGeometry?: WardrobeCurvedGeometrySpec;
+  archedGeometry?: WardrobeArchedGeometrySpec;
   boundsCm: {
     x: number;
     y: number;
@@ -282,36 +293,223 @@ function buildModuleSceneObjects(
     });
   };
 
+  const emitDecorativeDoorParts = (
+    leafName: string,
+    doorX: number,
+    doorY: number,
+    doorZ: number,
+    doorW: number,
+    doorD: number,
+    doorH: number,
+    doorMatId: string,
+    doorStyle: WardrobeModule['doorStyle'],
+    isMirror: boolean,
+    hingePivot?: { x: number; y: number; z: number },
+    doorOpenState?: { isOpen: boolean; isHidden: boolean; openAngleDeg?: number; slideOffsetCm?: number },
+    slideShiftX = 0,
+    slidingTrackIndex?: 1 | 2
+  ) => {
+    const emitSub = (
+      subName: string,
+      mat: string,
+      box: LocalBox,
+      extra?: Partial<WardrobeSceneObjectSpec>
+    ) => {
+      pushObj({
+        name: subName,
+        layer: 'dyer',
+        moduleId: mod.id,
+        materialId: mat,
+        isReflectiveMirror: isMirror,
+        ...(slidingTrackIndex ? { slidingTrackIndex } : {}),
+        ...(extra ?? {}),
+        localBounds: box,
+        ...(hingePivot ? { localHingePivot: hingePivot } : {}),
+        ...(slideShiftX !== 0 ? { localOpenBounds: { ...box, x: box.x + slideShiftX } } : {}),
+        ...(doorOpenState ? { openState: doorOpenState } : {}),
+      });
+    };
+
+    if (doorStyle === 'Shaker') {
+      const fw = Math.min(5.5, doorW / 4, doorH / 4);
+      const innerW = Math.max(4, doorW - fw * 2);
+      const innerH = Math.max(4, doorH - fw * 2);
+      const innerD = Math.min(0.8, doorD * 0.5);
+      emitSub(`${leafName}_KornizeMajtas`, doorMatId, { x: doorX, y: doorY, z: doorZ, w: fw, d: doorD, h: doorH });
+      emitSub(`${leafName}_KornizeDjathtas`, doorMatId, { x: doorX + doorW - fw, y: doorY, z: doorZ, w: fw, d: doorD, h: doorH });
+      emitSub(`${leafName}_KornizeLart`, doorMatId, { x: doorX + fw, y: doorY, z: doorZ + doorH - fw, w: innerW, d: doorD, h: fw });
+      emitSub(`${leafName}_KornizePoshte`, doorMatId, { x: doorX + fw, y: doorY, z: doorZ, w: innerW, d: doorD, h: fw });
+      emitSub(`${leafName}_PanelBrendshem`, doorMatId, { x: doorX + fw, y: doorY, z: doorZ + fw, w: innerW, d: innerD, h: innerH });
+      return;
+    }
+
+    if (doorStyle === 'Slatted' || doorStyle === 'PartialFluted') {
+      const slatW = 2.4;
+      const slatGap = 1.2;
+      const slatD = Math.min(0.75, doorD * 0.45);
+      const backD = Math.max(0.7, doorD - slatD);
+      const slatH = doorStyle === 'PartialFluted' ? doorH * 0.44 : doorH;
+      const slatZ = doorZ;
+      emitSub(
+        `${leafName}_PanelBaze`,
+        doorStyle === 'PartialFluted' ? doorMatId : secondaryMatId,
+        { x: doorX, y: doorY, z: doorZ, w: doorW, d: backD, h: doorH }
+      );
+      if (doorStyle === 'PartialFluted') {
+        emitSub(`${leafName}_ShiritNdares`, doorMatId, {
+          x: doorX,
+          y: doorY + backD,
+          z: doorZ + doorH * 0.44,
+          w: doorW,
+          d: slatD,
+          h: 1.4,
+        });
+      }
+      const count = Math.max(1, Math.floor((doorW - 2) / (slatW + slatGap)));
+      const totalSlatW = count * slatW + (count - 1) * slatGap;
+      const firstX = doorX + (doorW - totalSlatW) / 2;
+      for (let s = 0; s < count; s += 1) {
+        emitSub(`${leafName}_Listele_${s + 1}`, doorMatId, {
+          x: firstX + s * (slatW + slatGap),
+          y: doorY + backD,
+          z: slatZ,
+          w: slatW,
+          d: slatD,
+          h: slatH,
+        });
+      }
+      return;
+    }
+
+    if (doorStyle === 'Arched') {
+      const backD = Math.round(doorD * 0.56 * 1000) / 1000;
+      const frameD = Math.round((doorD - backD) * 1000) / 1000;
+      const fw = Math.min(5.2, doorW * 0.16);
+      const bh = Math.min(6.0, doorH * 0.08);
+      const innerW = Math.max(8, doorW - fw * 2);
+      const rArch = innerW / 2;
+      const springLocalZ = Math.max(bh + 6, doorH - fw - rArch);
+      const archPointsCm: Array<{ x: number; y: number; z: number }> = [];
+      for (let s = 0; s <= 24; s += 1) {
+        const ang = (s / 24) * Math.PI;
+        archPointsCm.push({
+          x: roundCm(doorX + doorW / 2 + Math.cos(ang) * rArch),
+          y: roundCm(-(doorY + backD + frameD)),
+          z: roundCm(doorZ + springLocalZ + Math.sin(ang) * rArch),
+        });
+      }
+      emitSub(`${leafName}_PanelArchedBaze`, secondaryMatId, {
+        x: doorX,
+        y: doorY,
+        z: doorZ,
+        w: doorW,
+        d: backD,
+        h: doorH,
+      });
+      emitSub(
+        `${leafName}_KornizeArched`,
+        doorMatId,
+        { x: doorX, y: doorY + backD, z: doorZ, w: doorW, d: frameD, h: doorH },
+        {
+          archedGeometry: {
+            kind: 'arched_frame',
+            frameWidthCm: roundCm(fw),
+            bottomHeightCm: roundCm(bh),
+            archRadiusCm: roundCm(rArch),
+            springZCm: roundCm(doorZ + springLocalZ),
+            curveSegments: 24,
+            archPointsCm,
+          },
+        }
+      );
+      return;
+    }
+
+    if (doorStyle === 'MilledInlay') {
+      emitSub(leafName, doorMatId, { x: doorX, y: doorY, z: doorZ, w: doorW, d: doorD, h: doorH });
+      emitSub(`${leafName}_InlayMetalik`, 'alu_bronze', {
+        x: doorX + doorW * 0.7 - 0.375,
+        y: doorY + doorD,
+        z: doorZ + 7,
+        w: 0.75,
+        d: 0.3,
+        h: Math.max(8, doorH - 14),
+      });
+      return;
+    }
+
+    emitSub(leafName, doorMatId, { x: doorX, y: doorY, z: doorZ, w: doorW, d: doorD, h: doorH });
+  };
+
+  const emitCompositeDrawerHandle = (
+    handleName: string,
+    drawerBox: LocalBox,
+    pullOutCm: number
+  ) => {
+    if (mod.handle === 'None') return;
+    const hW = Math.min(18, Math.max(4, drawerBox.w * 0.36));
+    const hH = 1.4;
+    const closedHandle: LocalBox = {
+      x: drawerBox.x + (drawerBox.w - hW) / 2,
+      y: drawerBox.y + drawerBox.d,
+      z: drawerBox.z + (drawerBox.h - hH) / 2,
+      w: hW,
+      d: 1.8,
+      h: hH,
+    };
+    pushObj({
+      name: handleName,
+      layer: 'hardware',
+      moduleId: mod.id,
+      materialId: mod.handle === 'GolaProfile' ? 'MatteAnthracite' : 'Metal_Handle',
+      localBounds: closedHandle,
+      localOpenBounds: { ...closedHandle, y: closedHandle.y + pullOutCm },
+      openState: {
+        isOpen: doorsOpen,
+        isHidden: doorsHidden,
+        pullOutCm,
+      },
+    });
+  };
+
   const emitHingedDoorsRow = (
     rowPrefix: string,
     startZ: number,
     doorH: number,
     cnt: number,
     doorMatId: string,
-    isMirror: boolean
+    isMirror: boolean,
+    styleOverride?: WardrobeModule['doorStyle']
   ) => {
     if (mod.doorSystem === 'Open' || cnt <= 0 || doorH < 14) return;
     const doorW = getHingedDoorWidthMm(w * 10, cnt) / 10;
+    const activeStyle = styleOverride ?? mod.doorStyle;
     for (let i = 0; i < cnt; i += 1) {
       const doorX = i * (w / cnt) + 0.1;
       const hingeOnLeft = i % 2 === 0;
       const openAngleDeg = doorsOpen ? (hingeOnLeft ? -75.6 : 75.6) : 0;
-      const useSec = mod.doorStyle === 'TwoTone' && i % 2 === 1;
+      const useSec = activeStyle === 'TwoTone' && i % 2 === 1;
       const mat = isMirror || useSec ? (useSec && !isMirror ? secondaryMatId : doorMatId) : doorMatId;
-      pushObj({
-        name: `${rowPrefix}_Kanata_${i + 1}`,
-        layer: 'dyer',
-        moduleId: mod.id,
-        materialId: mat,
-        isReflectiveMirror: isMirror,
-        localBounds: { x: doorX, y: d, z: startZ, w: doorW, d: tCm, h: doorH },
-        localHingePivot: { x: hingeOnLeft ? i * (w / cnt) : (i + 1) * (w / cnt), y: d, z: startZ },
-        openState: {
-          isOpen: doorsOpen,
-          isHidden: doorsHidden,
-          openAngleDeg,
-        },
-      });
+      const hingePivot = { x: hingeOnLeft ? i * (w / cnt) : (i + 1) * (w / cnt), y: d, z: startZ };
+      const openState = {
+        isOpen: doorsOpen,
+        isHidden: doorsHidden,
+        openAngleDeg,
+      };
+      emitDecorativeDoorParts(
+        `${rowPrefix}_Kanata_${i + 1}`,
+        doorX,
+        d,
+        startZ,
+        doorW,
+        tCm,
+        doorH,
+        mat,
+        isMirror ? 'Mirror' : activeStyle,
+        isMirror,
+        hingePivot,
+        openState
+      );
       if (mod.handle !== 'None') {
         const hx = hingeOnLeft ? doorX + doorW - 4.5 : doorX + 3.2;
         pushObj({
@@ -442,6 +640,7 @@ function buildModuleSceneObjects(
             localOpenBounds: { ...closedBox, y: closedBox.y + pullOut },
             openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
           });
+          emitCompositeDrawerHandle(`${prefix}_DorezeSirtariShtrati_${di + 1}`, closedBox, pullOut);
         }
         pushObj({
           name: `${prefix}_Dyshek`,
@@ -508,6 +707,7 @@ function buildModuleSceneObjects(
           localOpenBounds: { ...closedBox, y: closedBox.y + pullOut },
           openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
         });
+        emitCompositeDrawerHandle(`${prefix}_DorezeSirtarTavoline_${di + 1}`, closedBox, pullOut);
       }
       pushObj({
         name: `${prefix}_KabinetSiperPoshte`,
@@ -763,6 +963,7 @@ function buildModuleSceneObjects(
           localOpenBounds: { ...closedBox, y: closedBox.y + pullOut },
           openState: { isOpen: doorsOpen, isHidden: doorsHidden, pullOutCm: pullOut },
         });
+        emitCompositeDrawerHandle(`${prefix}_DorezeSirtari_${di + 1}`, closedBox, pullOut);
       }
     }
 
@@ -1041,6 +1242,10 @@ function buildModuleSceneObjects(
   }
 
   // Bays & Zones (N-02 + N-09)
+  const activeLedZones = mod.hasLedStrip
+    ? (mod.ledZones?.length ? mod.ledZones : ['inside_hanging'])
+    : [];
+  let emittedZoneLed = false;
   const bays = getEffectiveModuleBays(mod);
   let bayCursorX = 0;
   let maxExternalDrawerCm = 0;
@@ -1099,6 +1304,23 @@ function buildModuleSceneObjects(
             h: 1.5,
           },
         });
+        if (activeLedZones.includes('inside_hanging')) {
+          emittedZoneLed = true;
+          pushObj({
+            name: `${prefix}_B${bIdx + 1}_LED_inside_hanging_${zIdx + 1}`,
+            layer: 'hardware',
+            moduleId: mod.id,
+            materialId: 'LED_3000K',
+            localBounds: {
+              x: bayCursorX + tCm + 1,
+              y: d - 4.3,
+              z: currentZ + zone.heightCm - 0.65,
+              w: Math.max(10, bw - 2 * tCm - 2),
+              d: 0.6,
+              h: 0.45,
+            },
+          });
+        }
         if (zone.kind === 'HangDouble') {
           pushObj({
             name: `${prefix}_B${bIdx + 1}_ShuferPoshte_${zIdx + 1}`,
@@ -1164,6 +1386,25 @@ function buildModuleSceneObjects(
                 w: Math.max(10, bw - 2 * tCm),
                 d: d - 4,
                 h: tCm,
+              },
+            });
+          }
+          if (activeLedZones.includes('shelf_edge')) {
+            emittedZoneLed = true;
+            const curvedEndBay = isCurvedOpenEnd && bIdx === bays.length - 1;
+            const ledW = Math.max(8, bw - 2 * tCm - (curvedEndBay ? curvedRadius * 0.5 : 2));
+            pushObj({
+              name: `${prefix}_B${bIdx + 1}_LED_shelf_edge_${zIdx + 1}_${s}`,
+              layer: 'hardware',
+              moduleId: mod.id,
+              materialId: 'LED_3000K',
+              localBounds: {
+                x: bayCursorX + tCm + (curvedEndBay ? 0.5 : 1),
+                y: d - 3.78,
+                z: shelfZ - 0.48,
+                w: ledW,
+                d: 0.55,
+                h: 0.45,
               },
             });
           }
@@ -1258,10 +1499,12 @@ function buildModuleSceneObjects(
     bayCursorX += bw;
   });
 
-  // LED zones L1..L4
+  // LED zones L1..L4 (profili vertikal, plinti & fallback nëse nuk ka zona të brendshme)
   if (mod.hasLedStrip) {
-    const ledZones = mod.ledZones?.length ? mod.ledZones : ['inside_hanging'];
-    ledZones.forEach((lz, li) => {
+    activeLedZones.forEach((lz, li) => {
+      if ((lz === 'inside_hanging' || lz === 'shelf_edge') && emittedZoneLed) {
+        return;
+      }
       pushObj({
         name: `${prefix}_LED_${lz}_${li + 1}`,
         layer: 'hardware',
@@ -1270,7 +1513,7 @@ function buildModuleSceneObjects(
         localBounds: {
           x: tCm,
           y: d - 4,
-          z: mod.plinthCm + 4,
+          z: lz === 'plinth_ambient' ? Math.max(0.5, mod.plinthCm - 1) : mod.plinthCm + 4,
           w: lz === 'vertical_profile' ? 0.6 : w - 2 * tCm,
           d: 0.6,
           h: lz === 'vertical_profile' ? hcCm - 6 : 0.6,
@@ -1297,29 +1540,27 @@ function buildModuleSceneObjects(
         const slideOffsetCm = doorsOpen ? (i % 2 === 0 ? doorW * 0.65 : -doorW * 0.65) : 0;
         const doorX = i * (doorW - overlap);
         const trackY = track === 1 ? d - 1.2 - tCm / 2 : d + 1.4 - tCm / 2;
-        const closedLeaf: LocalBox = {
-          x: doorX,
-          y: trackY,
-          z: mod.plinthCm,
-          w: doorW,
-          d: tCm,
-          h: hcCm - 0.4,
-        };
-        pushObj({
-          name: `${prefix}_KanataRreshq_${i + 1}`,
-          layer: 'dyer',
-          moduleId: mod.id,
-          materialId: mod.doorStyle === 'TwoTone' && i % 2 === 1 ? secondaryMatId : doorMat,
-          isReflectiveMirror: isMirror,
-          slidingTrackIndex: track,
-          localBounds: closedLeaf,
-          localOpenBounds: { ...closedLeaf, x: closedLeaf.x + slideOffsetCm },
-          openState: {
+        const leafMat = mod.doorStyle === 'TwoTone' && i % 2 === 1 ? secondaryMatId : doorMat;
+        emitDecorativeDoorParts(
+          `${prefix}_KanataRreshq_${i + 1}`,
+          doorX,
+          trackY,
+          mod.plinthCm,
+          doorW,
+          tCm,
+          hcCm - 0.4,
+          leafMat,
+          isMirror ? 'Mirror' : mod.doorStyle,
+          isMirror,
+          undefined,
+          {
             isOpen: doorsOpen,
             isHidden: doorsHidden,
             slideOffsetCm,
           },
-        });
+          slideOffsetCm,
+          track
+        );
         if (mod.handle !== 'None') {
           const isLeft = i % 2 === 0;
           const closedHandle: LocalBox = {

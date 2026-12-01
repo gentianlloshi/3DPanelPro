@@ -34,7 +34,7 @@
 
 # 00. Përmbledhje e Produktit
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `src/components/ModuleLauncherHome.tsx`, `src/components/lrgx/BuildingWorkspace.tsx`, `src/context/LrgxBuildingContext.tsx`, `server/mcp/`, `src/components/project/ProjectDocumentModal.tsx`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/App.tsx`, `src/components/ModuleLauncherHome.tsx`, `src/components/lrgx/BuildingWorkspace.tsx`, `src/context/LrgxBuildingContext.tsx`, `server/mcp/`, `src/components/project/ProjectDocumentModal.tsx`
 
 ## Çfarë është 3DPanel Studio?
 3DPanel Studio është një platformë web e avancuar (React 19 me TypeScript, Vite 8, Tailwind CSS v4 dhe Three.js) që shërben si konfigurator modular inxhinierik për **5 linja mobiljesh** dhe **1 motor të plotë arkitekturor ndërtese (`LRGX`)**:
@@ -73,7 +73,7 @@ Aplikacioni integron Standardin 4-Zonal UI/UX (`UnifiedTopHeaderBar`, `UnifiedVi
 
 # 01. Arkitektura
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/costingEngine.ts`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/App.tsx`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/context/LrgxBuildingContext.tsx`, `src/components/lrgx/`, `src/services/maxBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/costingEngine.ts`
 
 ## Stack-u Teknologjik
 - **Frontend Framework:** React 19 me TypeScript.
@@ -109,7 +109,7 @@ Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/App.tsx`, `server/mcp/`, `s
 
 # 02. Harta e Kodit
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/`, `server/mcp/`, `tests/`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/`, `server/mcp/`, `tests/`
 
 ## Pema e Skedarëve dhe Përgjegjësitë
 - `src/main.tsx`: Pika e hyrjes së aplikacionit React.
@@ -447,7 +447,7 @@ Data: 2026-11-23 | Versioni: `v2.11.0` | Burimi: `src/services/cad2dStandard.ts`
 
 # 08. Ura me 3ds Max & Serveri MCP
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/services/maxBridge.ts`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx`, `src/services/linkageDoorSolver.ts`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/services/maxBridge.ts`, `server/mcp/`, `src/bridge/mcpClientBridge.ts`, `src/services/projectBuildRequest.ts`, `src/services/kitchenBuildRequest.ts`, `src/services/tvFurniturePayload.ts`, `src/components/BridgeConsoleModal.tsx`, `src/services/linkageDoorSolver.ts`
 
 ## 1. Protokolli i Komunikimit WebView2 (`3dpanel.msg.v2`)
 - **Skema e Kërkesës (Request Schema):** `BRIDGE_SCHEMA_REQ = '3dpanel.msg.v2'` (`src/services/maxBridge.ts` & `src/services/kitchenBuildRequest.ts` me 18 `BaseModuleType` të katalogut `2026.11.1`).
@@ -529,7 +529,7 @@ Të 5 vertikalet (`Kuzhinë`, `Dollap`, `Garderobë`, `Mobilje TV`, `Dyer Pocket
 
 # 10. Katalogu i Veçorive dhe Statusi
 
-Data: 2026-11-30 | Versioni: `v3.0.0` | Burimi: `src/`, `server/mcp/`, `tests/`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/`, `server/mcp/`, `tests/`
 
 | Veçoria | Statusi | Skedarët Kryesorë | Testet |
 | :--- | :--- | :--- | :--- |
@@ -633,7 +633,7 @@ Data: 2026-11-21 | Versioni: `v2.8.5` | Burimi: `src/`
 
 # 12. Testimi dhe Cilësia
 
-Data: 2026-12-01 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
+Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
 
 ## Gjendja e Ekzekutimit dhe Mjedisit
 - **Menaxheri i Paketave & Varësitë:** `package.json` deklaron në mënyrë eksplicite `jspdf` (`^4.2.1`), `jspdf-autotable`, `exceljs`, `qrcode` (+ `@types/qrcode`), `three`, `react` 19 dhe `lucide-react` (`html2pdf.js` është hequr plotësisht). Lockfile-i i repos është `bun.lock` (me përputhshmëri me `npm install`).
@@ -641,7 +641,7 @@ Data: 2026-12-01 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.
 - **Ndarja e Chunks në Vite (`vite.config.ts`):** Bundle-i ndahet në `vendor-three`, `vendor-pdf` (`jspdf`, `jspdf-autotable`, `qrcode`), `vendor-excel` (`exceljs`), `vendor-icons` dhe `vendor-react`, duke garantuar ngarkim të shpejtë të pavarur.
 - **Paralajmërimi WebGL në Teste (`BUG-014`):** `THREE.WebGLRenderer: Error creating WebGL context` shfaqet në stderr gjatë ekzekutimit headless në JSDOM (sepse JSDOM nuk ofron WebGL kontekst të plotë), por izolohet me siguri nga `useWebglGuard` / `ErrorBoundary` dhe nuk pengon kalimin e testeve. Pastrimi i plotë me `disposeThreeSubtree()` shmang rrjedhjet e memories (VRAM leak).
 - **Protokolli MCP & Inspektimi Live:** Serveri `3dpanel-mcp` (20 mjete në portën `3945`) testohet me teste të automatizuara protokollare dhe lejon vërtetim vizual live përmes `capture_viewport`.
-- **Rezultatet e Verifikimit:** **409/409 teste në 31 skedarë** kalojnë 100% me Vitest:
+- **Rezultatet e Verifikimit:** **413/413 teste në 32 skedarë** kalojnë 100% me Vitest:
   - `app.test.tsx` (41): Undo/Redo, eksport PDF/BOM, navigim Home 3×2, presete, kanata hapur/mbyllur, panele të palosshme, eksport 2D White Mode.
   - `specV2.test.tsx` (26): Specifikimet PartSpec v2, katalogu, qoshet, distancat e qarkullimit të ishullit (walkway clearance >= 90cm).
   - `lrgxMath.test.ts` (26): Gjeometria e konturit LRGX, poligonet, llogaritja e mureve dhe niveleve.
@@ -673,6 +673,7 @@ Data: 2026-12-01 | Versioni: `v3.0.0` | Burimi: `tests/`, `package.json`, `vite.
   - `lrgxBuilding3d.test.ts` (4): Gjenerimi i gjeometrive 3D të ndërtesës pa operacione CSG.
   - `mcpStdio.test.ts` (7): Transporti i standardeve të hyrje/daljeve për MCP CLI.
   - `p0ParityFixes.test.ts` (4): Pariteti P0 React ⇄ 3ds Max (`LRGX_GableEnds` + `LRGX_TopSlab` + Schema v4 `params`, kontrata *right-handed* `-Max.Y` te Dollapi/Korridori/TV/`BUILD_PROJECT`, `OpenTower` me `hasCurvedEnd`, dhe `LinkageDoor` me zgavër 5-paneleshe + *Pivot & Slide* 3-aksësh).
+  - `v31GeometryParity.test.ts` (4): Pariteti v3.1.0 i detajeve arkitekturore & gjeometrisë 3D (`LRGX_TopSlab` edhe për `roof=2` + shkallët L/U me sheshpushim & parmakë, 4 doreza PBR + `LED` te `OpenShelfBase` + `drawerPullOutCm` 4-vlerësh në Kuzhinë, kanata dekorative `WRD_*` + doreza kompozite + `LED` për raft/shufër në Dollap, dhe pjerrësia `rotationXRad=0.24` e `shoeShelf` në Korridor).
 
 ---
 

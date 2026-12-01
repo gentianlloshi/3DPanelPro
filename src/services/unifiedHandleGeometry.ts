@@ -359,6 +359,34 @@ export function computeKitchenHandleBox(params: {
     return { ...placeWithinPanel(x, y, w, h, 1.0, 1.0), w, h };
   }
 
+  if (handleType === 'RingPull') {
+    const size = Math.max(1.2, Math.min(5.2, panelW - 1.6, panelH - 1.6));
+    return { ...placeWithinPanel(x, y, size, size, 0.8, 0.8), w: size, h: size };
+  }
+
+  if (handleType === 'HalfMoon') {
+    const w = Math.max(1.2, Math.min(3.5, panelW - 1.4));
+    const h = Math.max(2.0, Math.min(8.4, panelH - 1.6));
+    return { ...placeWithinPanel(x, y, w, h, 0.7, 0.8), w, h };
+  }
+
+  if (handleType === 'Butterfly') {
+    const w = Math.max(2.0, Math.min(7.2, panelW - 1.4));
+    const h = Math.max(2.0, Math.min(5.6, panelH - 1.4));
+    return { ...placeWithinPanel(x, y, w, h, 0.7, 0.7), w, h };
+  }
+
+  if (handleType === 'LongVerticalBar') {
+    if (orientation === 'horizontal') {
+      const w = Math.max(4, Math.min(panelW * 0.45, 28, panelW - 2.0));
+      const h = Math.min(1.4, Math.max(0.5, panelH - 1.0));
+      return { ...placeWithinPanel(x, y, w, h, 0.8, 0.5), w, h };
+    }
+    const w = Math.min(1.4, Math.max(0.5, panelW - 1.2));
+    const h = Math.max(6, Math.min(65, panelH * 0.72, panelH - 2.0));
+    return { ...placeWithinPanel(x, y, w, h, 0.6, 0.8), w, h };
+  }
+
   if (handleType === 'ProfileIncaso') {
     if (orientation === 'horizontal') {
       const w = Math.max(4, panelW - 1.2);

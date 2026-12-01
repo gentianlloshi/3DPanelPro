@@ -105,7 +105,11 @@ export type HandleType =
   | 'ProfileIncaso'
   | 'GolaProfile'
   | 'Knob'
-  | 'FingerPull';
+  | 'FingerPull'
+  | 'LongVerticalBar'
+  | 'RingPull'
+  | 'HalfMoon'
+  | 'Butterfly';
 
 export type HandleTypeV2 =
   | 'handleless_push'
@@ -113,7 +117,11 @@ export type HandleTypeV2 =
   | 'handleless_gola'
   | 'bar'
   | 'knob'
-  | 'finger_pull';
+  | 'finger_pull'
+  | 'long_vertical_bar'
+  | 'ring_pull'
+  | 'half_moon'
+  | 'butterfly';
 
 export type DoorStyle =
   | 'Flat'
@@ -414,6 +422,10 @@ export const HANDLE_LEGACY_TO_V2: Record<HandleType, HandleTypeV2> = {
   LinearBar: 'bar',
   Knob: 'knob',
   FingerPull: 'finger_pull',
+  LongVerticalBar: 'long_vertical_bar',
+  RingPull: 'ring_pull',
+  HalfMoon: 'half_moon',
+  Butterfly: 'butterfly',
 };
 
 export const HANDLE_V2_TO_LEGACY: Record<HandleTypeV2, HandleType> = {
@@ -423,6 +435,10 @@ export const HANDLE_V2_TO_LEGACY: Record<HandleTypeV2, HandleType> = {
   bar: 'LinearBar',
   knob: 'Knob',
   finger_pull: 'FingerPull',
+  long_vertical_bar: 'LongVerticalBar',
+  ring_pull: 'RingPull',
+  half_moon: 'HalfMoon',
+  butterfly: 'Butterfly',
 };
 
 export const WALL_LEGACY_TO_V2: Record<WallModuleType, WallTypeIdV2> = {
@@ -1364,5 +1380,25 @@ export const HANDLE_METAS: Record<HandleType, { label: string; v2Id: HandleTypeV
     label: 'Profil Kapjeje (Finger Pull)',
     v2Id: 'finger_pull',
     desc: 'Profil i frezuar në buzë të frontit',
+  },
+  LongVerticalBar: {
+    label: 'Shufër e Gjatë Vertikale',
+    v2Id: 'long_vertical_bar',
+    desc: 'Pullë e gjatë vertikale PBR për kanata të larta',
+  },
+  RingPull: {
+    label: 'Pullë Rrethore (Ring)',
+    v2Id: 'ring_pull',
+    desc: 'Dorezë dekorative rrethore / unazë PBR',
+  },
+  HalfMoon: {
+    label: 'Pullë Gjysmëhënë (Half-Moon)',
+    v2Id: 'half_moon',
+    desc: 'Gjysmëhënë PBR e bashkuar në çiftin e kanatave',
+  },
+  Butterfly: {
+    label: 'Pullë Dekorative Fluture',
+    v2Id: 'butterfly',
+    desc: 'Dorezë dekorative me profil fluture PBR',
   },
 };

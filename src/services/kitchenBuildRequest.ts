@@ -177,9 +177,11 @@ export function extractFixturesFromConfig(config: KitchenBuildConfig): FixtureSp
           variant: 'under_wall',
         });
       }
-    } else if (mod.hasLedStrip && (mod.baseType === 'TallDisplay' || mod.baseType === 'OpenShelfBase')) {
+    }
+    if (mod.hasLedStrip && (mod.baseType === 'TallDisplay' || mod.baseType === 'OpenShelfBase')) {
+      const hasWallLed = !isTallModuleType(mod.baseType) && mod.wallType !== 'None';
       fixtures.push({
-        id: `fix_led_${mod.id}`,
+        id: hasWallLed ? `fix_led_niche_${mod.id}` : `fix_led_${mod.id}`,
         typeId: 'LED',
         atModuleId: mod.id,
         label: 'Shirit LED Dekorativ',
@@ -232,6 +234,13 @@ export function buildKitchenConfigV2(config: KitchenBuildConfig): KitchenConfigV
   const serializeModule = (m: ModularItem): Record<string, unknown> => {
     const modDoorsHidden = m.doorsHidden ?? globalDoorsHidden;
     const modDoorsOpen = !modDoorsHidden && (m.doorsOpen ?? globalDoorsOpen);
+    const drawerCount = m.drawerCount ?? 3;
+    const drawerPullOutCm =
+      drawerCount >= 4
+        ? (modDoorsOpen ? [22, 18, 14, 10] : [0, 0, 0, 0])
+        : drawerCount === 2
+          ? (modDoorsOpen ? [22, 18] : [0, 0])
+          : (modDoorsOpen ? [22, 18, 14] : [0, 0, 0]);
     return {
       id: m.id,
       typeId: LEGACY_TO_V2_TYPE[m.baseType] ?? m.baseType,
@@ -242,7 +251,7 @@ export function buildKitchenConfigV2(config: KitchenBuildConfig): KitchenConfigV
         isOpen: modDoorsOpen,
         isHidden: modDoorsHidden,
         hingeAngleDeg: modDoorsOpen ? 75.6 : 0,
-        drawerPullOutCm: modDoorsOpen ? [22, 18, 14] : [0, 0, 0],
+        drawerPullOutCm,
         dishwasherTiltDeg: m.baseType === 'DishwasherPanel' && modDoorsOpen ? 50.4 : 0,
         wallLiftUpDeg: m.wallType === 'LiftUp' && modDoorsOpen ? 45 : 0,
         wallPocketSetbackRatio: m.wallType === 'PocketDoors' && modDoorsOpen ? 0.55 : 0,
