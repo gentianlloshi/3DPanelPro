@@ -88,7 +88,8 @@ class LocalMaxHostTransport implements WebViewTransport {
   private readonly statusListeners = new Set<(status: HostConnectionStatus) => void>();
 
   connect(): void {
-    if (typeof window === 'undefined' ||
+    if (import.meta.env.MODE === 'test' ||
+        typeof window === 'undefined' ||
         !['http://localhost:3000', 'http://127.0.0.1:3000'].includes(window.location.origin) ||
         typeof WebSocket === 'undefined' || this.socket?.readyState === WebSocket.OPEN ||
         this.socket?.readyState === WebSocket.CONNECTING) return;
