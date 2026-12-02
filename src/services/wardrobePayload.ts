@@ -518,6 +518,7 @@ function buildModuleSceneObjects(
           moduleId: mod.id,
           materialId: mod.handle === 'GolaProfile' ? 'MatteAnthracite' : 'Metal_Handle',
           localBounds: { x: hx, y: d + tCm, z: startZ + doorH * 0.42, w: 1.4, d: 2.0, h: Math.min(28, doorH * 0.4) },
+          localHingePivot: hingePivot,
           openState: {
             isOpen: doorsOpen,
             isHidden: doorsHidden,

@@ -200,6 +200,60 @@ describe('Wardrobe ("Dollap Dhome Gjumi") specification v1 & v2', () => {
     expect(badRes.error?.code).toBe('PROJECT_NOT_OWNED');
   });
 
+  it('keeps open-door handles on the hinge transform and wardrobe parts within module height', () => {
+    const left = createWardrobeModule('HangLong', {
+      id: 'left-hanging',
+      widthCm: 80,
+      heightCm: 240,
+      plinthCm: 6,
+      topBoxCm: 0,
+      doorCount: 2,
+      doorStyle: 'Arched',
+      handle: 'LinearBar',
+    });
+    const center = createWardrobeModule('Shelves', {
+      id: 'center-shelves',
+      widthCm: 80,
+      heightCm: 240,
+      plinthCm: 6,
+      topBoxCm: 0,
+      doorStyle: 'Shaker',
+    });
+    const right = createWardrobeModule('VanityTable', {
+      id: 'right-vanity',
+      widthCm: 80,
+      heightCm: 240,
+      plinthCm: 6,
+      topBoxCm: 0,
+    });
+    const payload = buildWardrobePayload({
+      kind: 'wardrobe',
+      wallLengthCm: 240,
+      roomHeightCm: 265,
+      layoutShape: 'Straight',
+      globalDoorSystem: 'Hinged',
+      globalDoorStyle: 'Flat',
+      globalHandle: 'LinearBar',
+      globalMaterial: 'OakWood',
+      modulesA: [left, center, right],
+      modulesB: [],
+      modulesC: [],
+    }, true, { doorsOpen: true });
+
+    const firstDoor = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('Kanata_1') && obj.layer === 'dyer');
+    const firstHandle = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('Doreze_1'));
+    expect(firstDoor?.hingePivotCm).toEqual(firstHandle?.hingePivotCm);
+    expect(firstHandle?.openState?.isOpen).toBe(true);
+    expect(firstHandle?.openState?.openAngleDeg).toBe(firstDoor?.openState?.openAngleDeg);
+
+    expect(new Set(payload.objects.map((obj) => obj.moduleId))).toEqual(new Set([left.id, center.id, right.id]));
+    for (const obj of payload.objects) {
+      const bounds = obj.openState?.openBoundsCm ?? obj.boundsCm;
+      expect(bounds.z, `${obj.name} starts below the module`).toBeGreaterThanOrEqual(0);
+      expect(bounds.z + bounds.h, `${obj.name} exceeds its module height`).toBeLessThanOrEqual(240);
+    }
+  });
+
   it('Criterion 2 & 5: NumberField rejects out-of-range widths, updates live, and Undo restores interior edits', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Dollap/ }));

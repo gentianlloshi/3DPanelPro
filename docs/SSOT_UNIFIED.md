@@ -3,7 +3,7 @@
 > **Shënim:** Ky skedar gjenerohet automatikisht nga kapitujt modularë në `docs/ssot/` përmes komandës `npm run build:docs` (`scripts/compileSsot.mjs`). Mos e editoni direkt këtë skedar — editoni kapitujt përkatës në `docs/ssot/`.
 
 - **Versioni:** `v3.0.0`
-- **Data e Kompilimit:** 2026-12-01
+- **Data e Kompilimit:** 2026-12-02
 - **Kapituj të Përfshirë:** 20
 
 ## Tabela e Përmbajtjes
