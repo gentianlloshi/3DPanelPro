@@ -1,6 +1,6 @@
 # 12. Testimi dhe Cilësia
 
-Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `tests/`, `package.json`, `vite.config.ts`
+Data: 2026-12-02 | Versioni: `v3.1.2` | Burimi: `tests/`, `package.json`, `vite.config.ts`
 
 ## Gjendja e Ekzekutimit dhe Mjedisit
 - **Menaxheri i Paketave & Varësitë:** `package.json` deklaron në mënyrë eksplicite `jspdf` (`^4.2.1`), `jspdf-autotable`, `exceljs`, `qrcode` (+ `@types/qrcode`), `three`, `react` 19 dhe `lucide-react` (`html2pdf.js` është hequr plotësisht). Lockfile-i i repos është `bun.lock` (me përputhshmëri me `npm install`).

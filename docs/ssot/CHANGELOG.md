@@ -1,8 +1,16 @@
 # Regjistri i Ndryshimeve (CHANGELOG.md)
 
-Data: 2026-12-01
-Versioni: `v3.1.0`
+Data: 2026-12-02
+Versioni: `v3.1.2`
 Shtrihet në skedarët burim: `src/`, `tests/`, `server/mcp/`, `docs/ssot/`, `docs/audit/`
+
+## [3.1.2] - 2026-12-02
+### Rregulluar & Verifikuar (Wardrobe Arched/Open-Sync dhe ura e hostit 3ds Max)
+- Kornizat `Arched` të kanatave të dollapit gjenerohen si volume perimetrale të mbyllura me quads, reliev ballor dhe pa Z-fighting; dorezat ndjekin transformin e kanatave të hapura.
+- Pasqyra e `VanityTable` gjenerohet si disk `Cylinder` me unazë `Torus`; stoli ka sedilje cilindrike dhe katër këmbë cilindrike.
+- Ura WebView2 dhe endpoint-i lokal `ws://127.0.0.1:8766/bridge` heqin gjendjen `DEMO` dhe ndërtojnë realisht skenën në instancën aktive të 3ds Max 2024.
+- Verifikimi live konfirmoi 2 korniza Arched me nga 108 quads dhe 0 open edges, 8 doreza të sinkronizuara dhe kufij strukturorë `Z=0–240 cm`.
+- Testimi final: 32 skedarë / 414 teste Vitest, TypeScript me 0 gabime, build prodhimi i pastër dhe 177/177 teste C#.
 
 ## [3.1.0] - 2026-12-01
 ### Shtuar & Përmirësuar (Pariteti i Detajeve Arkitekturore & Gjeometrisë 3D — `feat/v3.1-geometry-parity`)
