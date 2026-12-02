@@ -404,10 +404,10 @@
       "rotationDeg": 0,
       "boundsCm": {
         "x": 0.1,
-        "y": -61.008,
+        "y": -61.8,
         "z": 6.15,
         "w": 39.8,
-        "d": 1.008,
+        "d": 1.8,
         "h": 233.7
       },
       "hingePivotCm": {
@@ -430,6 +430,7 @@
       "isReflectiveMirror": false,
       "archedGeometry": {
         "kind": "arched_frame",
+        "coordinateSpace": "max_world",
         "frameWidthCm": 5.2,
         "bottomHeightCm": 6,
         "archRadiusCm": 14.7,
@@ -566,10 +567,10 @@
       "rotationDeg": 0,
       "boundsCm": {
         "x": 0.1,
-        "y": -61.8,
+        "y": -62.3,
         "z": 6.15,
         "w": 39.8,
-        "d": 0.792,
+        "d": 0.5,
         "h": 233.7
       },
       "hingePivotCm": {
@@ -598,6 +599,12 @@
         "d": 2,
         "h": 28
       },
+      "hingePivotCm": {
+        "x": 0,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
       "openState": {
         "isOpen": true,
         "isHidden": false,
@@ -613,10 +620,10 @@
       "rotationDeg": 0,
       "boundsCm": {
         "x": 40.1,
-        "y": -61.008,
+        "y": -61.8,
         "z": 6.15,
         "w": 39.8,
-        "d": 1.008,
+        "d": 1.8,
         "h": 233.7
       },
       "hingePivotCm": {
@@ -639,6 +646,7 @@
       "isReflectiveMirror": false,
       "archedGeometry": {
         "kind": "arched_frame",
+        "coordinateSpace": "max_world",
         "frameWidthCm": 5.2,
         "bottomHeightCm": 6,
         "archRadiusCm": 14.7,
@@ -775,10 +783,10 @@
       "rotationDeg": 0,
       "boundsCm": {
         "x": 40.1,
-        "y": -61.8,
+        "y": -62.3,
         "z": 6.15,
         "w": 39.8,
-        "d": 0.792,
+        "d": 0.5,
         "h": 233.7
       },
       "hingePivotCm": {
@@ -806,6 +814,12 @@
         "w": 1.4,
         "d": 2,
         "h": 28
+      },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
       },
       "openState": {
         "isOpen": true,
@@ -1113,6 +1127,12 @@
         "d": 2,
         "h": 28
       },
+      "hingePivotCm": {
+        "x": 80,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
       "openState": {
         "isOpen": true,
         "isHidden": false,
@@ -1267,6 +1287,12 @@
         "w": 1.4,
         "d": 2,
         "h": 28
+      },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
       },
       "openState": {
         "isOpen": true,
@@ -1556,6 +1582,12 @@
         "d": 2,
         "h": 28
       },
+      "hingePivotCm": {
+        "x": 160,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
+      },
       "openState": {
         "isOpen": true,
         "isHidden": false,
@@ -1602,6 +1634,12 @@
         "w": 1.4,
         "d": 2,
         "h": 28
+      },
+      "hingePivotCm": {
+        "x": 240,
+        "y": -60,
+        "z": 6.15,
+        "axis": "Z"
       },
       "openState": {
         "isOpen": true,
@@ -1868,6 +1906,12 @@
         "d": 2,
         "h": 27.84
       },
+      "hingePivotCm": {
+        "x": 240,
+        "y": -60,
+        "z": 170.2,
+        "axis": "Z"
+      },
       "openState": {
         "isOpen": true,
         "isHidden": false,
@@ -1915,6 +1959,12 @@
         "d": 2,
         "h": 27.84
       },
+      "hingePivotCm": {
+        "x": 340,
+        "y": -60,
+        "z": 170.2,
+        "axis": "Z"
+      },
       "openState": {
         "isOpen": true,
         "isHidden": false,
@@ -1927,29 +1977,125 @@
       "moduleId": "wrd_vanity",
       "materialId": "Mirror_Reflective",
       "isReflectiveMirror": true,
+      "primitive": "cylinder",
+      "radiusCm": 28.000000000000004,
+      "axis": "Y",
       "rotationDeg": 0,
       "boundsCm": {
         "x": 262,
-        "y": -4.7,
-        "z": 88,
+        "y": -5.2,
+        "z": 118,
         "w": 56,
         "d": 1.4,
-        "h": 66
+        "h": 1.4
       }
     },
     {
-      "name": "WRD_A_4_Stol",
+      "name": "WRD_A_4_PasqyreLED_Ring",
+      "layer": "hardware",
+      "moduleId": "wrd_vanity",
+      "materialId": "LED_3000K",
+      "primitive": "torus",
+      "radiusCm": 28.800000000000004,
+      "axis": "Y",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 261.2,
+        "y": -5.2,
+        "z": 118,
+        "w": 57.6,
+        "d": 1.4,
+        "h": 1.4
+      }
+    },
+    {
+      "name": "WRD_A_4_Stol_Sedilje",
       "layer": "brendësi",
       "moduleId": "wrd_vanity",
       "materialId": "Velvet_Upholstery",
+      "primitive": "cylinder",
+      "radiusCm": 18,
+      "axis": "Z",
       "rotationDeg": 0,
       "boundsCm": {
         "x": 272,
         "y": -94,
-        "z": 0,
+        "z": 38,
         "w": 36,
         "d": 36,
-        "h": 46
+        "h": 8
+      }
+    },
+    {
+      "name": "WRD_A_4_Stol_Kembe_1",
+      "layer": "brendësi",
+      "moduleId": "wrd_vanity",
+      "materialId": "alu_bronze",
+      "primitive": "cylinder",
+      "radiusCm": 1.2,
+      "axis": "Z",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 277.8,
+        "y": -66.2,
+        "z": 0,
+        "w": 2.4,
+        "d": 2.4,
+        "h": 38
+      }
+    },
+    {
+      "name": "WRD_A_4_Stol_Kembe_2",
+      "layer": "brendësi",
+      "moduleId": "wrd_vanity",
+      "materialId": "alu_bronze",
+      "primitive": "cylinder",
+      "radiusCm": 1.2,
+      "axis": "Z",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 277.8,
+        "y": -88.2,
+        "z": 0,
+        "w": 2.4,
+        "d": 2.4,
+        "h": 38
+      }
+    },
+    {
+      "name": "WRD_A_4_Stol_Kembe_3",
+      "layer": "brendësi",
+      "moduleId": "wrd_vanity",
+      "materialId": "alu_bronze",
+      "primitive": "cylinder",
+      "radiusCm": 1.2,
+      "axis": "Z",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 299.8,
+        "y": -66.2,
+        "z": 0,
+        "w": 2.4,
+        "d": 2.4,
+        "h": 38
+      }
+    },
+    {
+      "name": "WRD_A_4_Stol_Kembe_4",
+      "layer": "brendësi",
+      "moduleId": "wrd_vanity",
+      "materialId": "alu_bronze",
+      "primitive": "cylinder",
+      "radiusCm": 1.2,
+      "axis": "Z",
+      "rotationDeg": 0,
+      "boundsCm": {
+        "x": 299.8,
+        "y": -88.2,
+        "z": 0,
+        "w": 2.4,
+        "d": 2.4,
+        "h": 38
       }
     }
   ],

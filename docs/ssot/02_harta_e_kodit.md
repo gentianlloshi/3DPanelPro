@@ -1,6 +1,6 @@
 # 02. Harta e Kodit
 
-Data: 2026-12-01 | Versioni: `v3.1.0` | Burimi: `src/`, `server/mcp/`, `tests/`
+Data: 2026-12-02 | Versioni: `v3.1.2` | Burimi: `src/`, `server/mcp/`, `tests/`
 
 ## Pema e Skedarëve dhe Përgjegjësitë
 - `src/main.tsx`: Pika e hyrjes së aplikacionit React.

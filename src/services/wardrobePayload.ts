@@ -46,6 +46,7 @@ export interface WardrobeCurvedGeometrySpec {
 
 export interface WardrobeArchedGeometrySpec {
   kind: 'arched_frame';
+  coordinateSpace: 'max_world';
   frameWidthCm: number;
   bottomHeightCm: number;
   archRadiusCm: number;
@@ -60,6 +61,9 @@ export interface WardrobeSceneObjectSpec {
   moduleId: string;
   materialId: string;
   isReflectiveMirror?: boolean;
+  primitive?: 'cylinder' | 'torus';
+  radiusCm?: number;
+  axis?: 'X' | 'Y' | 'Z';
   rotationDeg?: number;
   shape?: 'rect' | 'curved';
   curvedGeometry?: WardrobeCurvedGeometrySpec;
@@ -151,6 +155,17 @@ function transformArmBox(
     d: roundCm(local.d),
     h: roundCm(local.h),
   };
+}
+
+function transformArmPoint(
+  arm: 'A' | 'B' | 'C',
+  originX: number,
+  originY: number,
+  modW: number,
+  local: { x: number; y: number; z: number }
+): { x: number; y: number; z: number } {
+  const point = transformArmPivot(arm, originX, originY, modW, local);
+  return { x: point.x, y: point.y, z: point.z };
 }
 
 function transformArmPivot(
@@ -277,6 +292,17 @@ function buildModuleSceneObjects(
       ...rest,
       rotationDeg,
       boundsCm: transformArmBox(arm, xOffsetCm, yOffsetCm, w, localBounds),
+      ...(rest.archedGeometry
+        ? {
+            archedGeometry: {
+              ...rest.archedGeometry,
+              coordinateSpace: 'max_world' as const,
+              archPointsCm: rest.archedGeometry.archPointsCm.map((point) =>
+                transformArmPoint(arm, xOffsetCm, yOffsetCm, w, point)
+              ),
+            },
+          }
+        : {}),
       ...(localHingePivot
         ? { hingePivotCm: transformArmPivot(arm, xOffsetCm, yOffsetCm, w, localHingePivot) }
         : {}),
@@ -382,8 +408,8 @@ function buildModuleSceneObjects(
     }
 
     if (doorStyle === 'Arched') {
-      const backD = Math.round(doorD * 0.56 * 1000) / 1000;
-      const frameD = Math.round((doorD - backD) * 1000) / 1000;
+      const frameReliefCm = 0.5;
+      const backD = doorD;
       const fw = Math.min(5.2, doorW * 0.16);
       const bh = Math.min(6.0, doorH * 0.08);
       const innerW = Math.max(8, doorW - fw * 2);
@@ -394,7 +420,7 @@ function buildModuleSceneObjects(
         const ang = (s / 24) * Math.PI;
         archPointsCm.push({
           x: roundCm(doorX + doorW / 2 + Math.cos(ang) * rArch),
-          y: roundCm(-(doorY + backD + frameD)),
+          y: roundCm(doorY + doorD),
           z: roundCm(doorZ + springLocalZ + Math.sin(ang) * rArch),
         });
       }
@@ -409,10 +435,11 @@ function buildModuleSceneObjects(
       emitSub(
         `${leafName}_KornizeArched`,
         doorMatId,
-        { x: doorX, y: doorY + backD, z: doorZ, w: doorW, d: frameD, h: doorH },
+        { x: doorX, y: doorY + backD, z: doorZ, w: doorW, d: frameReliefCm, h: doorH },
         {
           archedGeometry: {
             kind: 'arched_frame',
+            coordinateSpace: 'max_world',
             frameWidthCm: roundCm(fw),
             bottomHeightCm: roundCm(bh),
             archRadiusCm: roundCm(rArch),
@@ -518,6 +545,7 @@ function buildModuleSceneObjects(
           moduleId: mod.id,
           materialId: mod.handle === 'GolaProfile' ? 'MatteAnthracite' : 'Metal_Handle',
           localBounds: { x: hx, y: d + tCm, z: startZ + doorH * 0.42, w: 1.4, d: 2.0, h: Math.min(28, doorH * 0.4) },
+          localHingePivot: hingePivot,
           openState: {
             isOpen: doorsOpen,
             isHidden: doorsHidden,
@@ -728,23 +756,90 @@ function buildModuleSceneObjects(
 
       if (mod.presetKind === 'VanityTable') {
         if (mod.composite?.hasMirrorLed !== false) {
-          pushObj({
-            name: `${prefix}_PasqyreLED`,
-            layer: 'dyer',
-            moduleId: mod.id,
-            materialId: 'Mirror_Reflective',
-            isReflectiveMirror: true,
-            localBounds: { x: w * 0.22, y: 3.3, z: clearCm + 12, w: w * 0.56, d: 1.4, h: 66 },
-          });
+          if (mod.composite?.mirrorShape === 'rect') {
+            pushObj({
+              name: `${prefix}_PasqyreLED`,
+              layer: 'dyer',
+              moduleId: mod.id,
+              materialId: 'Mirror_Reflective',
+              isReflectiveMirror: true,
+              localBounds: { x: w * 0.22, y: 3.3, z: clearCm + 12, w: w * 0.56, d: 1.4, h: 66 },
+            });
+          } else {
+            const mirrorRadius = Math.min(w * 0.28, 32);
+            const mirrorCenterZ = clearCm + mirrorRadius + 14;
+            const mirrorCenterDepth = 4.5;
+            pushObj({
+              name: `${prefix}_PasqyreLED`,
+              layer: 'dyer',
+              moduleId: mod.id,
+              materialId: 'Mirror_Reflective',
+              isReflectiveMirror: true,
+              primitive: 'cylinder',
+              radiusCm: mirrorRadius,
+              axis: 'Y',
+              localBounds: {
+                x: w / 2 - mirrorRadius,
+                y: mirrorCenterDepth - 0.7,
+                z: mirrorCenterZ,
+                w: mirrorRadius * 2,
+                d: 1.4,
+                h: 1.4,
+              },
+            });
+            pushObj({
+              name: `${prefix}_PasqyreLED_Ring`,
+              layer: 'hardware',
+              moduleId: mod.id,
+              materialId: 'LED_3000K',
+              primitive: 'torus',
+              radiusCm: mirrorRadius + 0.8,
+              axis: 'Y',
+              localBounds: {
+                x: w / 2 - mirrorRadius - 0.8,
+                y: mirrorCenterDepth - 0.7,
+                z: mirrorCenterZ,
+                w: (mirrorRadius + 0.8) * 2,
+                d: 1.4,
+                h: 1.4,
+              },
+            });
+          }
         }
         if (mod.composite?.hasStool !== false) {
           pushObj({
-            name: `${prefix}_Stol`,
+            name: `${prefix}_Stol_Sedilje`,
             layer: 'brendësi',
             moduleId: mod.id,
             materialId: 'Velvet_Upholstery',
-            localBounds: { x: w / 2 - 18, y: d - 2, z: 0, w: 36, d: 36, h: 46 },
+            primitive: 'cylinder',
+            radiusCm: 18,
+            axis: 'Z',
+            localBounds: { x: w / 2 - 18, y: d - 2, z: 38, w: 36, d: 36, h: 8 },
           });
+          let legIndex = 0;
+          for (const offsetX of [-11, 11]) {
+            for (const offsetDepth of [-11, 11]) {
+              legIndex += 1;
+              pushObj({
+                name: `${prefix}_Stol_Kembe_${legIndex}`,
+                layer: 'brendësi',
+                moduleId: mod.id,
+                materialId: 'alu_bronze',
+                primitive: 'cylinder',
+                radiusCm: 1.2,
+                axis: 'Z',
+                localBounds: {
+                  x: w / 2 + offsetX - 1.2,
+                  y: d + 16 + offsetDepth - 1.2,
+                  z: 0,
+                  w: 2.4,
+                  d: 2.4,
+                  h: 38,
+                },
+              });
+            }
+          }
         }
       } else if (mod.composite?.hasFloatingShelves !== false) {
         pushObj({

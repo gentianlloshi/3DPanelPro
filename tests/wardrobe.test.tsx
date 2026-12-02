@@ -200,6 +200,77 @@ describe('Wardrobe ("Dollap Dhome Gjumi") specification v1 & v2', () => {
     expect(badRes.error?.code).toBe('PROJECT_NOT_OWNED');
   });
 
+  it('keeps open-door handles on the hinge transform and wardrobe parts within module height', () => {
+    const left = createWardrobeModule('HangLong', {
+      id: 'left-hanging',
+      widthCm: 80,
+      heightCm: 240,
+      plinthCm: 6,
+      topBoxCm: 0,
+      doorCount: 2,
+      doorStyle: 'Arched',
+      handle: 'LinearBar',
+    });
+    const center = createWardrobeModule('Shelves', {
+      id: 'center-shelves',
+      widthCm: 80,
+      heightCm: 240,
+      plinthCm: 6,
+      topBoxCm: 0,
+      doorStyle: 'Shaker',
+    });
+    const right = createWardrobeModule('VanityTable', {
+      id: 'right-vanity',
+      widthCm: 80,
+      heightCm: 240,
+      plinthCm: 6,
+      topBoxCm: 0,
+    });
+    const payload = buildWardrobePayload({
+      kind: 'wardrobe',
+      wallLengthCm: 240,
+      roomHeightCm: 265,
+      layoutShape: 'Straight',
+      globalDoorSystem: 'Hinged',
+      globalDoorStyle: 'Flat',
+      globalHandle: 'LinearBar',
+      globalMaterial: 'OakWood',
+      modulesA: [left, center, right],
+      modulesB: [],
+      modulesC: [],
+    }, true, { doorsOpen: true });
+
+    const firstDoor = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('Kanata_1') && obj.layer === 'dyer');
+    const firstHandle = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('Doreze_1'));
+    expect(firstDoor?.hingePivotCm).toEqual(firstHandle?.hingePivotCm);
+    expect(firstHandle?.openState?.isOpen).toBe(true);
+    expect(firstHandle?.openState?.openAngleDeg).toBe(firstDoor?.openState?.openAngleDeg);
+    const doorPanel = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('PanelArchedBaze'));
+    const archFrame = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('KornizeArched'));
+    expect(archFrame?.boundsCm.d).toBe(0.5);
+    expect(archFrame?.archedGeometry?.coordinateSpace).toBe('max_world');
+    expect(archFrame?.archedGeometry?.archPointsCm[0].y).toBeCloseTo(doorPanel?.boundsCm.y ?? 0, 3);
+    expect((archFrame?.boundsCm.y ?? 0) + (archFrame?.boundsCm.d ?? 0)).toBeCloseTo(doorPanel?.boundsCm.y ?? 0, 3);
+    expect((firstHandle?.boundsCm.y ?? 0) + (firstHandle?.boundsCm.d ?? 0)).toBeCloseTo(doorPanel?.boundsCm.y ?? 0, 3);
+
+    expect(new Set(payload.objects.map((obj) => obj.moduleId))).toEqual(new Set([left.id, center.id, right.id]));
+    const vanityPrefix = `WRD_A_3`;
+    const mirror = payload.objects.find((obj) => obj.name === `${vanityPrefix}_PasqyreLED`);
+    const mirrorRing = payload.objects.find((obj) => obj.name === `${vanityPrefix}_PasqyreLED_Ring`);
+    const stoolSeat = payload.objects.find((obj) => obj.name === `${vanityPrefix}_Stol_Sedilje`);
+    const stoolLegs = payload.objects.filter((obj) => obj.name.startsWith(`${vanityPrefix}_Stol_Kembe_`));
+    expect(mirror).toMatchObject({ primitive: 'cylinder', axis: 'Y', isReflectiveMirror: true });
+    expect(mirrorRing).toMatchObject({ primitive: 'torus', axis: 'Y' });
+    expect(stoolSeat).toMatchObject({ primitive: 'cylinder', axis: 'Z', radiusCm: 18 });
+    expect(stoolLegs).toHaveLength(4);
+    expect(stoolLegs.every((leg) => leg.primitive === 'cylinder' && leg.axis === 'Z')).toBe(true);
+    for (const obj of payload.objects) {
+      const bounds = obj.openState?.openBoundsCm ?? obj.boundsCm;
+      expect(bounds.z, `${obj.name} starts below the module`).toBeGreaterThanOrEqual(0);
+      expect(bounds.z + bounds.h, `${obj.name} exceeds its module height`).toBeLessThanOrEqual(240);
+    }
+  });
+
   it('Criterion 2 & 5: NumberField rejects out-of-range widths, updates live, and Undo restores interior edits', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Dollap/ }));

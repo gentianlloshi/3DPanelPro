@@ -37,7 +37,7 @@ import {
   type CustomHallwayPreset,
 } from '../../services/hallwayStorage';
 import { buildHallwayPayload } from '../../services/hallwayPayload';
-import { BridgeError, sendTo3dsMax } from '../../services/maxBridge';
+import { BridgeError, sendTo3dsMax, useMaxHostConnection } from '../../services/maxBridge';
 import { HallwayHeader } from './HallwayHeader';
 import { HallwaySchematicView } from './HallwaySchematicView';
 import { HallwayTimeline } from './HallwayTimeline';
@@ -243,8 +243,7 @@ export const HallwayWorkspace: React.FC<HallwayWorkspaceProps> = ({
   const validation = useMemo(() => validateHallway(config), [config]);
   const bom = useMemo(() => generateHallwayBom(config), [config]);
   const totalRunLengthCm = currentRunModules.reduce((s, m) => s + m.widthCm, 0);
-  const isWebView2Available =
-    typeof window !== 'undefined' && !!window.chrome?.webview?.postMessage;
+  const isWebView2Available = useMaxHostConnection();
 
   const handleUpdateLayoutShape = (shape: HallwayLayoutShape) => {
     applyConfig((prev) => {

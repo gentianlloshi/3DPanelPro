@@ -42,7 +42,7 @@ import {
   type CustomWardrobePreset,
 } from '../../services/wardrobeStorage';
 import { buildWardrobePayload } from '../../services/wardrobePayload';
-import { BridgeError, sendTo3dsMax } from '../../services/maxBridge';
+import { BridgeError, sendTo3dsMax, useMaxHostConnection } from '../../services/maxBridge';
 import { WardrobeHeader } from './WardrobeHeader';
 import { WardrobeSchematicView } from './WardrobeSchematicView';
 import { WardrobeTimeline } from './WardrobeTimeline';
@@ -578,7 +578,7 @@ export const WardrobeWorkspace: React.FC<WardrobeWorkspaceProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedId, handleUndo, handleRedo, handleBuildIn3dsMax]);
 
-  const isWebView2Available = typeof window !== 'undefined' && !!window.chrome?.webview?.postMessage;
+  const isWebView2Available = useMaxHostConnection();
   const safePayload = useMemo(() => {
     try {
       return validation.valid ? buildWardrobePayload(config, true, { doorsOpen, doorsHidden }) : undefined;

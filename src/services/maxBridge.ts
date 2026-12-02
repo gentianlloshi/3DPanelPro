@@ -4,6 +4,7 @@
  */
 
 import { CATALOG_CONFIG, RULES_CONFIG } from '../types/kitchen';
+import { useEffect, useState } from 'react';
 import { validateKitchenV2, type BridgeErrorCode } from './kitchenValidation';
 import { validateWardrobe } from './wardrobeValidation';
 import { validateHallway } from './hallwayValidation';
@@ -73,6 +74,149 @@ declare global {
   interface Window {
     chrome?: { webview?: WebViewTransport };
   }
+}
+
+type HostConnectionStatus = 'disconnected' | 'connecting' | 'connected';
+
+class LocalMaxHostTransport implements WebViewTransport {
+  private socket: WebSocket | null = null;
+  private handshakeRequestId: string | null = null;
+  private handshakeTimer: ReturnType<typeof setTimeout> | null = null;
+  private status: HostConnectionStatus = 'disconnected';
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly listeners = new Set<(event: { data: unknown }) => void>();
+  private readonly statusListeners = new Set<(status: HostConnectionStatus) => void>();
+
+  connect(): void {
+    if (import.meta.env.MODE === 'test' ||
+        typeof window === 'undefined' ||
+        !['http://localhost:3000', 'http://127.0.0.1:3000'].includes(window.location.origin) ||
+        typeof WebSocket === 'undefined' || this.socket?.readyState === WebSocket.OPEN ||
+        this.socket?.readyState === WebSocket.CONNECTING) return;
+    this.setStatus('connecting');
+    let socket: WebSocket;
+    try {
+      socket = new WebSocket('ws://127.0.0.1:8766/bridge');
+    } catch {
+      this.setStatus('disconnected');
+      this.scheduleReconnect();
+      return;
+    }
+    this.socket = socket;
+    socket.onopen = () => {
+      if (this.socket !== socket) return;
+      const requestId = crypto.randomUUID();
+      this.handshakeRequestId = requestId;
+      this.handshakeTimer = setTimeout(() => socket.close(), 5000);
+      socket.send(JSON.stringify({
+        schema: BRIDGE_SCHEMA_REQ,
+        requestId,
+        action: 'HELLO',
+        sentAt: new Date().toISOString(),
+        origin: EXPECTED_ORIGIN,
+        payload: {},
+      } satisfies BridgeRequestEnvelope));
+    };
+    socket.onmessage = (message) => {
+      if (this.socket !== socket || typeof message.data !== 'string') return;
+      try {
+        const data = JSON.parse(message.data) as unknown;
+        if (this.handshakeRequestId) {
+          const response = data as Partial<BridgeResponseEnvelope> | null;
+          if (response?.requestId !== this.handshakeRequestId) return;
+          this.handshakeRequestId = null;
+          if (this.handshakeTimer !== null) clearTimeout(this.handshakeTimer);
+          this.handshakeTimer = null;
+          if (
+            response.schema !== BRIDGE_SCHEMA_RES ||
+            response.state !== 'DONE' ||
+            typeof response.result?.hostVersion !== 'string' ||
+            response.result.maxVersion !== '3ds Max 2024'
+          ) {
+            socket.close();
+            return;
+          }
+          this.setStatus('connected');
+          return;
+        }
+        this.listeners.forEach((listener) => listener({ data }));
+      } catch {
+        socket.close();
+      }
+    };
+    socket.onerror = () => {
+      // The close event handles reconnecting and status updates.
+    };
+    socket.onclose = () => {
+      if (this.socket !== socket) return;
+      this.socket = null;
+      this.handshakeRequestId = null;
+      if (this.handshakeTimer !== null) clearTimeout(this.handshakeTimer);
+      this.handshakeTimer = null;
+      this.setStatus('disconnected');
+      this.scheduleReconnect();
+    };
+  }
+
+  postMessage(message: unknown): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN || !this.isConnected()) {
+      this.connect();
+      throw new Error('3ds Max host WebSocket is not connected.');
+    }
+    this.socket.send(JSON.stringify(message));
+  }
+
+  addEventListener(event: string, handler: (event: { data: unknown }) => void): void {
+    if (event === 'message') this.listeners.add(handler);
+  }
+
+  subscribeStatus(listener: (status: HostConnectionStatus) => void): () => void {
+    this.statusListeners.add(listener);
+    listener(this.status);
+    return () => this.statusListeners.delete(listener);
+  }
+
+  isConnected(): boolean {
+    return this.status === 'connected';
+  }
+
+  private setStatus(status: HostConnectionStatus): void {
+    if (this.status === status) return;
+    this.status = status;
+    this.statusListeners.forEach((listener) => listener(status));
+  }
+
+  private scheduleReconnect(): void {
+    if (typeof WebSocket === 'undefined' || this.reconnectTimer !== null) return;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect();
+    }, 2000);
+  }
+}
+
+let localMaxHostTransport: LocalMaxHostTransport | null = null;
+
+function getLocalMaxHostTransport(): LocalMaxHostTransport {
+  if (!localMaxHostTransport) localMaxHostTransport = new LocalMaxHostTransport();
+  return localMaxHostTransport;
+}
+
+export function useMaxHostConnection(): boolean {
+  const [connected, setConnected] = useState(
+    () => typeof window !== 'undefined' && !!window.chrome?.webview?.postMessage
+  );
+  useEffect(() => {
+    const transport = getLocalMaxHostTransport();
+    const update = () => setConnected(
+      !!window.chrome?.webview?.postMessage || transport.isConnected()
+    );
+    const unsubscribe = transport.subscribeStatus(update);
+    transport.connect();
+    update();
+    return unsubscribe;
+  }, []);
+  return connected;
 }
 
 export interface BridgeLogEntry {
@@ -787,7 +931,7 @@ export function createMaxBridge(
       logBridge(action, envelope, 'outgoing', undefined, requestId);
       throw new BridgeError(
         'HOST_UNAVAILABLE',
-        '3ds Max nuk është i lidhur (Gjendje DEMO). Hapeni panelin brenda 3ds Max ose kontrolloni Bridge Monitor.'
+        '3ds Max nuk është i lidhur (Gjendje DEMO). Hapni panelin në Max ose kontrolloni urën lokale në portën 8766.'
       );
     }
 
@@ -823,9 +967,14 @@ export function createMaxBridge(
   return send;
 }
 
-export const sendTo3dsMax = createMaxBridge(() =>
-  typeof window === 'undefined' ? undefined : window.chrome?.webview
-);
+export const sendTo3dsMax = createMaxBridge(() => {
+  if (typeof window === 'undefined') return undefined;
+  const webView = window.chrome?.webview;
+  if (webView?.postMessage) return webView;
+  const localTransport = getLocalMaxHostTransport();
+  localTransport.connect();
+  return localTransport.isConnected() ? localTransport : undefined;
+});
 
 const LRGX_OPENING_KIND_MAP: Record<LrgxOpeningType, 1 | 2 | 3 | 4> = {
   Door: 1,
