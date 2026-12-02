@@ -764,7 +764,13 @@ export const WardrobeThreeView: React.FC<WardrobeThreeViewProps> = ({
               const stoolSeat = new THREE.Mesh(new THREE.CylinderGeometry(18, 18, 8, 20), fabricMat);
               stoolSeat.position.set(w / 2, 42, d + 16);
               grp.add(stoolSeat);
-              addBox(4, 38, 4, w / 2, 19, d + 16, goldMat);
+              for (const offsetX of [-11, 11]) {
+                for (const offsetZ of [-11, 11]) {
+                  const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 38, 12), goldMat);
+                  leg.position.set(w / 2 + offsetX, 19, d + 16 + offsetZ);
+                  grp.add(leg);
+                }
+              }
             }
           } else if (mod.composite?.hasFloatingShelves !== false) {
             addBox(w - 2 * t, 2.2, 24, w / 2, clearCm + 38, 13, bodyMat);

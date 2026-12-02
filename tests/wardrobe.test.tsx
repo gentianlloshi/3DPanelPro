@@ -245,8 +245,25 @@ describe('Wardrobe ("Dollap Dhome Gjumi") specification v1 & v2', () => {
     expect(firstDoor?.hingePivotCm).toEqual(firstHandle?.hingePivotCm);
     expect(firstHandle?.openState?.isOpen).toBe(true);
     expect(firstHandle?.openState?.openAngleDeg).toBe(firstDoor?.openState?.openAngleDeg);
+    const doorPanel = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('PanelArchedBaze'));
+    const archFrame = payload.objects.find((obj) => obj.moduleId === left.id && obj.name.includes('KornizeArched'));
+    expect(archFrame?.boundsCm.d).toBe(0.5);
+    expect(archFrame?.archedGeometry?.coordinateSpace).toBe('max_world');
+    expect(archFrame?.archedGeometry?.archPointsCm[0].y).toBeCloseTo(doorPanel?.boundsCm.y ?? 0, 3);
+    expect((archFrame?.boundsCm.y ?? 0) + (archFrame?.boundsCm.d ?? 0)).toBeCloseTo(doorPanel?.boundsCm.y ?? 0, 3);
+    expect((firstHandle?.boundsCm.y ?? 0) + (firstHandle?.boundsCm.d ?? 0)).toBeCloseTo(doorPanel?.boundsCm.y ?? 0, 3);
 
     expect(new Set(payload.objects.map((obj) => obj.moduleId))).toEqual(new Set([left.id, center.id, right.id]));
+    const vanityPrefix = `WRD_A_3`;
+    const mirror = payload.objects.find((obj) => obj.name === `${vanityPrefix}_PasqyreLED`);
+    const mirrorRing = payload.objects.find((obj) => obj.name === `${vanityPrefix}_PasqyreLED_Ring`);
+    const stoolSeat = payload.objects.find((obj) => obj.name === `${vanityPrefix}_Stol_Sedilje`);
+    const stoolLegs = payload.objects.filter((obj) => obj.name.startsWith(`${vanityPrefix}_Stol_Kembe_`));
+    expect(mirror).toMatchObject({ primitive: 'cylinder', axis: 'Y', isReflectiveMirror: true });
+    expect(mirrorRing).toMatchObject({ primitive: 'torus', axis: 'Y' });
+    expect(stoolSeat).toMatchObject({ primitive: 'cylinder', axis: 'Z', radiusCm: 18 });
+    expect(stoolLegs).toHaveLength(4);
+    expect(stoolLegs.every((leg) => leg.primitive === 'cylinder' && leg.axis === 'Z')).toBe(true);
     for (const obj of payload.objects) {
       const bounds = obj.openState?.openBoundsCm ?? obj.boundsCm;
       expect(bounds.z, `${obj.name} starts below the module`).toBeGreaterThanOrEqual(0);

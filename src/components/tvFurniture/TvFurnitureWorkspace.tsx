@@ -40,7 +40,7 @@ import {
   type CustomTvFurniturePreset,
 } from '../../services/tvFurnitureStorage';
 import { buildTvFurniturePayload } from '../../services/tvFurniturePayload';
-import { BridgeError, sendTo3dsMax } from '../../services/maxBridge';
+import { BridgeError, sendTo3dsMax, useMaxHostConnection } from '../../services/maxBridge';
 import { TvFurnitureHeader } from './TvFurnitureHeader';
 import { TvFurnitureSchematicView } from './TvFurnitureSchematicView';
 import { TvFurnitureTimeline } from './TvFurnitureTimeline';
@@ -210,8 +210,7 @@ export const TvFurnitureWorkspace: React.FC<TvFurnitureWorkspaceProps> = ({
 
   const validation = useMemo(() => validateTvFurniture(config), [config]);
   const bom = useMemo(() => generateTvFurnitureBom(config), [config]);
-  const isWebView2Available =
-    typeof window !== 'undefined' && !!window.chrome?.webview?.postMessage;
+  const isWebView2Available = useMaxHostConnection();
 
   const selectedLowboardBay = useMemo(
     () => config.lowboardBays.find((b) => b.id === selectedBayId) ?? null,

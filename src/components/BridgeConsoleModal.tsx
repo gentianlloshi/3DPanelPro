@@ -130,7 +130,11 @@ export const BridgeConsoleModal: React.FC<BridgeConsoleModalProps> = ({
                       : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
                   }`}
                 >
-                  {isWebView2Available ? 'WebView2 Aktive' : 'Gjendje DEMO (pa host)'}
+                  {isWebView2Available
+                    ? typeof window !== 'undefined' && window.chrome?.webview?.postMessage
+                      ? 'WebView2 Aktive'
+                      : '3ds Max Host Lidhur'
+                    : 'Gjendje DEMO (pa host)'}
                 </span>
               </div>
               <div className="text-xs text-zinc-400">

@@ -29,7 +29,7 @@ import {
   GolaConfig,
   DEFAULT_GOLA_CONFIG,
 } from './types/kitchen';
-import { sendTo3dsMax, encodeLrgxRecipePayload } from './services/maxBridge';
+import { sendTo3dsMax, encodeLrgxRecipePayload, useMaxHostConnection } from './services/maxBridge';
 import { getMcpBridge } from './bridge/mcpClientBridge';
 import { LrgxBuildingProvider, useLrgxBuilding } from './context/LrgxBuildingContext';
 import { RoomPlacementBar } from './components/lrgx/RoomPlacementBar';
@@ -415,7 +415,7 @@ function AppInner() {
     }
   }, [activeModule]);
 
-  const isWebView2Available = typeof window !== 'undefined' && !!window.chrome?.webview?.postMessage;
+  const isWebView2Available = useMaxHostConnection();
 
   const currentRunModules = useMemo(() => {
     if (activeRun === 'B') return modulesB;
